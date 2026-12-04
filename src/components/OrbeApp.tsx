@@ -129,16 +129,16 @@ export function OrbeApp({ initial }: { initial: Workspace }) {
   const chooseIdentity = (id: string) => { setActiveIdentity(id); writeLS('orbe:active-identity', id); };
   const activeIdentityId = activeIdentity && identities.has(activeIdentity) ? activeIdentity : w.ws.identities.find((i) => i.is_owner)?.id ?? null;
 
-  // ── Seleção inicial: URL → último canal usado → primeiro disponível ──
+  // ── Seleção inicial: link de mensagem → canal "painel" → primeiro disponível ──
+  // O ORBE sempre abre no painel (online e offline); só um link para uma mensagem leva direto a ela.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const c = params.get('c');
-    const s = params.get('s');
-    const ch = c ? w.ws.channels.find((x) => x.id === c) : undefined;
     const m = params.get('m');
-    if (ch && m && /^[0-9a-f-]{36}$/i.test(m)) setJumpTo(m);
-    if (ch) { setSpaceId(ch.space_id); setChannelId(ch.id); }
-    else if (s && w.ws.spaces.some((x) => x.id === s)) selectSpace(s);
+    const link = c && m && /^[0-9a-f-]{36}$/i.test(m) ? w.ws.channels.find((x) => x.id === c) : undefined;
+    const painel = w.ws.channels.find((x) => x.name.trim().toLowerCase() === 'painel');
+    if (link && m) { setJumpTo(m); setSpaceId(link.space_id); setChannelId(link.id); }
+    else if (painel) { setSpaceId(painel.space_id); setChannelId(painel.id); }
     else if (w.spaces[0]) selectSpace(w.spaces[0].id);
     setNavHidden(readLS(LS_NAV, false));
     setReady(true);
