@@ -7,7 +7,8 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { api } from '@/lib/client/api';
+import { api, RequestError } from '@/lib/client/api';
+import { descartar, enfileirarEdicao, enfileirarExclusao, enfileirarMensagem, filaItens, ouvirFila, type ItemFila, type ItemMensagem } from '@/lib/client/fila';
 import { plainText, renderMarkdown } from '@/lib/markdown';
 import type { Attachment, Channel, Identity, Message, MessagePage, ReplyPreview, SortMode } from '@/lib/types';
 import { IconAlert, IconCheckSquare, IconClock, IconDownload, IconEdit, IconExternal, IconGrip, IconHash, IconLink, IconMore, IconMove, IconPaperclip, IconPin, IconRefresh, IconReply, IconSort, IconTrash } from './ui/Icons';
@@ -45,9 +46,27 @@ interface Props {
 /** Mensagem local ainda não confirmada pelo servidor */
 interface Pending {
   tmp: string; content: string; identity_id: string | null; reply_to_id: string | null; display_at: string;
-  status: 'sending' | 'failed'; error?: string;
+  status: 'sending' | 'failed' | 'queued'; error?: string;
   files: File[]; done: number; current?: string; progress?: number;
   messageId?: string; created?: Message;
+  filaId?: string; // na fila de envios offline
+}
+
+/** Falha de conexão (e não uma recusa do servidor). */
+const semConexao = (e: unknown) => e instanceof RequestError && e.status === 0;
+
+const daFila = (it: ItemMensagem): Pending => ({
+  tmp: `fila-${it.id}`, filaId: it.id, content: it.body.content, identity_id: it.body.identity_id, reply_to_id: it.body.reply_to_id,
+  display_at: it.body.display_at, status: 'queued', files: it.arquivos, done: it.feitos ?? 0,
+});
+
+/** Aplica sobre as mensagens carregadas o que foi editado/apagado offline e ainda não subiu. */
+function comFila(list: Message[], fila: ItemFila[], channelId: string): Message[] {
+  const meus = fila.filter((x) => x.channel_id === channelId);
+  if (!meus.length) return list;
+  const apagadas = new Set(meus.filter((x) => x.tipo === 'apagar').map((x) => (x as { message_id: string }).message_id));
+  const edits = new Map(meus.flatMap((x) => (x.tipo === 'editar' ? [[x.message_id, x.body.content] as const] : [])));
+  return list.filter((m) => !apagadas.has(m.id)).map((m) => (edits.has(m.id) ? { ...m, content: edits.get(m.id)! } : m));
 }
 
 const GROUP_MS = 7 * 60 * 1000;
@@ -297,11 +316,40 @@ export function MessageList(props: Props) {
 
   const modeRef = useRef(channel.sort_mode);
   modeRef.current = channel.sort_mode;
+  const channelIdRef = useRef(channel.id);
+  channelIdRef.current = channel.id;
+  const filaRef = useRef<ItemFila[]>([]);
+
+  // Fila offline: o que foi enviado sem conexão aparece como pendente; quando sobe, vira mensagem
+  useEffect(() => {
+    let vivo = true;
+    void filaItens().then((l) => {
+      if (!vivo) return;
+      filaRef.current = l;
+      const minhas = l.filter((x): x is ItemMensagem => x.tipo === 'mensagem' && x.channel_id === channel.id);
+      setPending((p) => [...p, ...minhas.filter((it) => !p.some((x) => x.filaId === it.id)).map(daFila)]);
+      setMessages((m) => comFila(m, l, channel.id));
+    });
+    const sair = ouvirFila((e) => {
+      void filaItens().then((l) => { filaRef.current = l; });
+      if (e.item.channel_id !== channel.id) return;
+      if (e.tipo === 'mensagem') {
+        setPending((p) => p.filter((x) => x.filaId !== e.item.id));
+        setMessages((list) => sortMessages([...list.filter((x) => x.id !== e.message.id), e.message], modeRef.current));
+        if (e.attachments.length) setAtts((prev) => new Map(prev).set(e.message.id, e.attachments));
+      } else if (e.tipo === 'editar') {
+        setMessages((list) => sortMessages(list.map((x) => (x.id === e.message.id ? e.message : x)), modeRef.current));
+      } else if (e.tipo === 'descartado' && e.item.tipo === 'mensagem') {
+        setPending((p) => p.map((x) => (x.filaId === e.item.id ? { ...x, filaId: undefined, status: 'failed', error: e.erro } : x)));
+      }
+    });
+    return () => { vivo = false; sair(); };
+  }, [channel.id]);
 
   const merge = useCallback((page: MessagePage, older: boolean) => {
     setMessages((m) => {
       const map = new Map((older ? [...page.messages, ...m] : page.messages).map((x) => [x.id, x]));
-      return sortMessages([...map.values()], modeRef.current);
+      return sortMessages(comFila([...map.values()], filaRef.current, channelIdRef.current), modeRef.current);
     });
     setAtts((prev) => {
       const next = new Map(older ? prev : []);
@@ -421,6 +469,10 @@ export function MessageList(props: Props) {
     let messageId = p.messageId;
     let created: Message | null = null;
     try {
+      // Mantém a ordem: se ainda há mensagens deste canal na fila offline, esta entra atrás delas
+      if (!messageId && (await filaItens()).some((x) => x.tipo === 'mensagem' && x.channel_id === channel.id)) {
+        throw new RequestError(0, 'Na fila');
+      }
       if (!messageId) {
         created = await api<Message>(`/api/channels/${channel.id}/messages`, {
           method: 'POST',
@@ -447,6 +499,14 @@ export function MessageList(props: Props) {
         if (src) setReplies((r) => new Map(r).set(src.id, { id: src.id, identity_id: src.identity_id, content: src.content.slice(0, 200) }));
       }
     } catch (e) {
+      // Sem conexão: guarda no aparelho e envia sozinho quando a conexão voltar
+      if (semConexao(e) && !p.messageId) {
+        try {
+          const it = await enfileirarMensagem(channel.id, { content: p.content, identity_id: p.identity_id, reply_to_id: p.reply_to_id, display_at: p.display_at }, p.files);
+          updPending(p.tmp, { status: 'queued', filaId: it.id, error: undefined });
+          return;
+        } catch { /* sem onde guardar: segue como falha */ }
+      }
       updPending(p.tmp, { status: 'failed', error: (e as Error).message });
     }
   }
@@ -472,7 +532,18 @@ export function MessageList(props: Props) {
       replace(await api<Message>(`/api/messages/${m.id}`, { method: 'PATCH', body }));
       if (ok) toast.success(ok);
       return true;
-    } catch (e) { toast.error((e as Error).message); return false; }
+    } catch (e) {
+      // Edição de texto offline: fica na fila e já aparece editada
+      const keys = Object.keys(body);
+      if (semConexao(e) && keys.length === 1 && keys[0] === 'content') {
+        await enfileirarEdicao(channel.id, m.id, String(body.content));
+        replace({ ...m, content: String(body.content), edited_at: new Date().toISOString() });
+        toast.success('Sem conexão: a edição foi guardada e sobe quando a conexão voltar.');
+        return true;
+      }
+      toast.error(semConexao(e) ? 'Sem conexão: offline dá para enviar, editar o texto e excluir mensagens; isto precisa de internet.' : (e as Error).message);
+      return false;
+    }
   }
 
   async function saveEdit() {
@@ -499,7 +570,15 @@ export function MessageList(props: Props) {
       await api(`/api/messages/${m.id}`, { method: 'DELETE' });
       setMessages((list) => list.filter((x) => x.id !== m.id));
       toast.success('Mensagem excluída.');
-    } catch (e) { toast.error((e as Error).message); }
+    } catch (e) {
+      if (semConexao(e)) {
+        await enfileirarExclusao(channel.id, m.id);
+        setMessages((list) => list.filter((x) => x.id !== m.id));
+        toast.success('Sem conexão: a exclusão foi guardada e é feita quando a conexão voltar.');
+        return;
+      }
+      toast.error((e as Error).message);
+    }
   }
 
   async function duplicate(m: Message) {
@@ -808,12 +887,13 @@ export function MessageList(props: Props) {
             {pending.map((p) => {
               const idn = p.identity_id ? identities.get(p.identity_id) : undefined;
               return (
-                <article key={p.tmp} className={`msg msg--pending ${p.status === 'failed' ? 'is-failed' : ''}`} style={{ '--idc': idn?.color ?? 'var(--text)' } as React.CSSProperties}>
+                <article key={p.tmp} className={`msg msg--pending ${p.status === 'failed' ? 'is-failed' : ''} ${p.status === 'queued' ? 'is-queued' : ''}`} style={{ '--idc': idn?.color ?? 'var(--text)' } as React.CSSProperties}>
                   <Avatar identity={idn} />
                   <div className="msg__body">
                     <div className="msg__head">
                       <span className="msg__author">{idn?.name ?? 'Sem autor'}</span>
-                      <span className="msg__time">{p.status === 'sending' ? 'enviando…' : p.messageId ? 'anexos pendentes' : 'não enviada'}</span>
+                      <span className="msg__time">{p.status === 'sending' ? 'enviando…' : p.status === 'queued' ? 'guardada offline · sobe quando a conexão voltar' : p.messageId ? 'anexos pendentes' : 'não enviada'}</span>
+                      {p.status === 'queued' && <button className="link-btn" style={{ marginLeft: 8 }} onClick={async () => { if (p.filaId) await descartar(p.filaId); setPending((l) => l.filter((x) => x.tmp !== p.tmp)); }}>Descartar</button>}
                     </div>
                     {p.content && <div className="md" dangerouslySetInnerHTML={{ __html: renderMarkdown(p.content) }} />}
                     {p.files.length > 0 && (

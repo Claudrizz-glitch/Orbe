@@ -16,6 +16,8 @@ import { useToast } from './ui/Toasts';
 import { useConfirm } from './ui/ConfirmDialog';
 import type { MenuEntry } from './ui/ContextMenu';
 import { apagarCopiaLocal, useOffline } from '@/lib/client/offline';
+import { iniciarCopiaCompleta } from '@/lib/client/copiaCompleta';
+import { ouvirFila, sincronizarFila, useFila } from '@/lib/client/fila';
 import { IconDown, IconEdit, IconExport, IconFolder, IconHash, IconPage, IconTrash, IconUp, IconCloudOff } from './ui/Icons';
 
 type Dialog =
@@ -75,6 +77,21 @@ export function OrbeApp({ initial }: { initial: Workspace }) {
     document.addEventListener('touchend', end, { passive: true });
     return () => { document.removeEventListener('touchstart', start); document.removeEventListener('touchend', end); };
   }, []);
+  // Offline: cópia completa no aparelho + fila de envios feitos sem conexão
+  const fila = useFila();
+  useEffect(() => iniciarCopiaCompleta(), []);
+  useEffect(() => {
+    void sincronizarFila();
+    return ouvirFila((e) => {
+      if (e.tipo === 'descartado') toast.error(`Um envio feito offline foi recusado pelo servidor: ${e.erro}`);
+    });
+  }, [toast]);
+  const filaAnterior = useRef(0);
+  useEffect(() => {
+    if (filaAnterior.current > 0 && fila.length === 0 && offline === null) toast.success('Tudo o que você fez offline foi enviado.');
+    filaAnterior.current = fila.length;
+  }, [fila.length, offline, toast]);
+
   const [ready, setReady] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [job, setJob] = useState<ImportJob | null>(null);
@@ -383,7 +400,13 @@ export function OrbeApp({ initial }: { initial: Workspace }) {
       {offline !== null && (
         <div className="offline-bar" role="status">
           <IconCloudOff size={14} />
-          <span>Offline · {offline ? `cópia de ${new Date(offline).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : 'mostrando a última cópia'} · só leitura</span>
+          <span>Offline · {offline ? `cópia de ${new Date(offline).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : 'mostrando a última cópia'} · {fila.length ? `${plural(fila.length, 'envio', 'envios')} na fila` : 'envios ficam na fila'}</span>
+        </div>
+      )}
+      {offline === null && fila.length > 0 && (
+        <div className="offline-bar offline-bar--sync" role="status">
+          <span className="spinner" />
+          <span>Enviando o que foi feito offline… {plural(fila.length, 'pendente', 'pendentes')}</span>
         </div>
       )}
       <div className="nav">
