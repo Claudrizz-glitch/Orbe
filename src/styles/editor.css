@@ -227,6 +227,9 @@
 .att-wrap .att-file + .att-x { top: -8px; right: -8px; width: 22px; height: 22px; border-radius: 50%; }
 .atts--edit { margin-top: 10px; }
 .atts--edit .att-img { max-height: 140px; }
+.att-edit { display: inline-flex; flex-direction: column; gap: 6px; max-width: 100%; }
+.att-edit__bar { display: flex; gap: 6px; flex-wrap: wrap; }
+.att-edit__bar .btn { gap: 5px; cursor: pointer; }
 
 /* Progresso do envio */
 .upl { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; max-width: 420px; }

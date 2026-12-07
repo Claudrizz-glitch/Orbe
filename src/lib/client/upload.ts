@@ -21,7 +21,8 @@ async function imageSize(file: File): Promise<{ w: number; h: number } | null> {
  * Envia um arquivo como anexo de uma mensagem, em partes de 3 MB.
  * onProgress recebe de 0 a 1. Lança RequestError com mensagem legível em caso de falha.
  */
-export async function uploadAttachment(messageId: string, file: File, onProgress?: (p: number) => void): Promise<Attachment> {
+/** replaceId: troca esse anexo pelo novo, na mesma posição. */
+export async function uploadAttachment(messageId: string, file: File, onProgress?: (p: number) => void, replaceId?: string): Promise<Attachment> {
   if (file.size > MAX_FILE) throw new RequestError(413, `“${file.name}” passa de 25 MB.`);
   if (!file.size) throw new RequestError(400, `“${file.name}” está vazio.`);
   const upload = crypto.randomUUID();
@@ -35,6 +36,7 @@ export async function uploadAttachment(messageId: string, file: File, onProgress
       upload, name: file.name, type: file.type || 'application/octet-stream',
       size: String(file.size), part: String(part), parts: String(parts),
       ...(dims ? { w: String(dims.w), h: String(dims.h) } : {}),
+      ...(replaceId ? { replace: replaceId } : {}),
     });
     let res: Response | null = null;
     for (let attempt = 0; attempt < 3; attempt++) {
