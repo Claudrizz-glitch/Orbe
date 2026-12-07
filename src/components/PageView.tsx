@@ -8,7 +8,8 @@ import { Modal } from './ui/Modal';
 import { useToast } from './ui/Toasts';
 import { useConfirm } from './ui/ConfirmDialog';
 import { IconClock, IconDownload, IconEdit, IconExternal, IconFolder, IconPaperclip } from './ui/Icons';
-import { api } from '@/lib/client/api';
+import { api, RequestError } from '@/lib/client/api';
+import { enfileirarPagina, filaItens, ouvirFila, paginaPendente } from '@/lib/client/fila';
 import { PageHistory } from './PageHistory';
 import { PageFiles, loadPageFiles } from './PageFiles';
 import { FileViewer, viewKind } from './FileViewer';
@@ -21,6 +22,21 @@ interface Props {
   onOpenDrawer?: () => void;
   onChannelUpdated: (c: Channel) => void;
   onConvertToChat: () => void;
+}
+
+// Os dados da página vêm injetados no HTML entre estas marcas (ver storageShim no servidor)
+const MARCA = '/*orbe-itens*/';
+const jsonSeguro = (x: unknown) => JSON.stringify(x)
+  .replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')
+  .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+/** Lê os dados injetados e, se houver alterações offline ainda na fila, põe essas no lugar. */
+function prepararDoc(html: string, pendentes: Record<string, string> | null): { html: string; base: Record<string, string> } {
+  const i = html.indexOf(MARCA), j = i >= 0 ? html.indexOf(MARCA, i + MARCA.length) : -1;
+  if (j < 0) return { html, base: {} };
+  let base: Record<string, string> = {};
+  try { base = JSON.parse(html.slice(i + MARCA.length, j)); } catch { /* mantém vazio */ }
+  if (!pendentes) return { html, base };
+  return { html: html.slice(0, i + MARCA.length) + jsonSeguro(pendentes) + html.slice(j), base };
 }
 
 const TEMPLATE = (title: string) => `<!doctype html>
@@ -70,6 +86,8 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
   // assim a última versão fica guardada no aparelho e abre mesmo sem internet.
   const [doc, setDoc] = useState<string | null>(null);
   const [docErr, setDocErr] = useState<string | null>(null);
+  // Dados da página como estão no servidor (base para juntar o que for mudado offline)
+  const baseRef = useRef<Record<string, string>>({});
   useEffect(() => {
     if (!src) return;
     let vivo = true;
@@ -80,7 +98,13 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
         if (r.status === 401) { window.location.href = '/login'; return; }
         if (!r.ok) throw new Error(r.status === 503 ? 'off' : 'erro');
         const t = await r.text();
-        if (vivo) setDoc(t);
+        await filaItens().catch(() => []);
+        const pend = paginaPendente(channel.id);
+        const pronto = prepararDoc(t, pend);
+        if (!vivo) return;
+        baseRef.current = pronto.base;
+        if (pend) setSaveState('offline');
+        setDoc(pronto.html);
       })
       .catch((e) => { if (vivo) setDocErr((e as Error).message === 'erro' ? 'Não foi possível abrir a página.' : 'Sem conexão, e esta página ainda não foi aberta neste aparelho.'); });
     return () => { vivo = false; };
@@ -98,17 +122,37 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
     let timer: ReturnType<typeof setTimeout> | null = null;
     let inflight = Promise.resolve();
     let avisado = false;
+    // Sem conexão: guarda no aparelho; a fila envia quando a conexão voltar
+    const guardarOffline = (items: Record<string, string>) => {
+      setSaveState('offline');
+      return enfileirarPagina(channel.id, baseRef.current, items).then(() => {
+        if (!avisado) { avisado = true; toast.success('Sem conexão: o que você mudar nesta página fica salvo no aparelho e sobe quando a conexão voltar.'); }
+      }).catch(() => { setSaveState('error'); toast.error('Não foi possível guardar os dados da página neste aparelho.'); });
+    };
     const flush = () => {
       timer = null;
       const items = pending; pending = null;
       if (!items) return;
-      // Offline o ORBE é só leitura: o que a página mudar agora não é enviado
-      if (estaOffline()) { setSaveState('offline'); if (!avisado) { avisado = true; toast.error('Sem conexão: o que você mudar nesta página não será salvo.'); } return; }
-      setSaveState('saving');
-      inflight = inflight.then(() => api(`/api/channels/${channel.id}/page/state`, { method: 'PUT', body: { items } })
-        .then(() => setSaveState('saved'))
-        .catch(() => { setSaveState('error'); toast.error('A página não conseguiu salvar no ORBE. Tente de novo.'); }));
+      inflight = inflight.then(async () => {
+        // Com alterações offline ainda na fila, as novas entram nela também (sobem juntas, na ordem)
+        await filaItens().catch(() => []);
+        if (estaOffline() || paginaPendente(channel.id)) { await guardarOffline(items); return; }
+        setSaveState('saving');
+        try {
+          await api(`/api/channels/${channel.id}/page/state`, { method: 'PUT', body: { items } });
+          baseRef.current = items;
+          setSaveState('saved');
+        } catch (e) {
+          if (e instanceof RequestError && e.status === 0) { await guardarOffline(items); return; }
+          setSaveState('error'); toast.error('A página não conseguiu salvar no ORBE. Tente de novo.');
+        }
+      });
     };
+    const semFila = ouvirFila((e) => {
+      if (e.item.channel_id !== channel.id) return;
+      if (e.tipo === 'pagina') setSaveState('saved');
+      if (e.tipo === 'descartado') { setSaveState('error'); toast.error(`Os dados da página guardados offline foram recusados: ${e.erro}`); }
+    });
     // Lista dos arquivos da página, reaproveitada entre pedidos (a página pode pedir dezenas de imagens)
     let filesCache: ReturnType<typeof loadPageFiles> | null = null;
     const pageFiles = () => (filesCache ??= loadPageFiles(channel.id).catch((err) => { filesCache = null; throw err; }));
@@ -161,7 +205,7 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
       if (!timer) timer = setTimeout(flush, 400);
     };
     window.addEventListener('message', onMsg);
-    return () => { window.removeEventListener('message', onMsg); if (timer) { clearTimeout(timer); flush(); } };
+    return () => { semFila(); window.removeEventListener('message', onMsg); if (timer) { clearTimeout(timer); flush(); } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [channel.id]);
 
@@ -206,7 +250,7 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
   const actions = slot && createPortal(
     <>
       {busy && <span className="hbtn"><span className="spinner" /><span>{busy}</span></span>}
-      {src && saveState !== 'idle' && <span className="hbtn page__saved" title="Os dados desta página ficam salvos no ORBE">{saveState === 'saving' ? 'Salvando…' : saveState === 'offline' ? 'Offline · não salvo' : saveState === 'error' ? 'Não salvo' : 'Salvo no ORBE'}</span>}
+      {src && saveState !== 'idle' && <span className="hbtn page__saved" title="Os dados desta página ficam salvos no ORBE">{saveState === 'saving' ? 'Salvando…' : saveState === 'offline' ? 'Salvo no aparelho · sobe ao conectar' : saveState === 'error' ? 'Não salvo' : 'Salvo no ORBE'}</span>}
       {src && <button className="hbtn" onClick={() => setShowFiles(true)} title="Arquivos da página: PDFs e anexos que ela pode abrir"><IconFolder size={16} /><span>Arquivos{fileCount ? ` (${fileCount})` : ''}</span></button>}
       {src && <button className="hbtn" onClick={() => setShowHistory(true)} title="Histórico dos dados salvos pela página"><IconClock size={16} /><span>Histórico</span></button>}
       <button className="hbtn" onClick={openEditor} title="Editar o código HTML desta página"><IconEdit size={16} /><span>Editar HTML</span></button>

@@ -12,6 +12,9 @@ next-env.d.ts
 # Dados locais (backup do Discord, anexos) — pessoais, nunca versionar
 orbe-data/
 
+# Páginas dos canais (painel, currículo, estudos…) — pessoais, nunca versionar
+/paginas/
+
 .vercel
 .DS_Store
 npm-debug.log*

@@ -1,9 +1,11 @@
 /*
- * ORBE offline (somente leitura).
+ * ORBE offline.
  * - Guarda no aparelho o que já foi aberto online: a interface, o espaço de trabalho,
  *   mensagens, páginas e arquivos vistos. Sem internet, mostra essa última cópia.
  * - Rede primeiro para os dados; a cópia só é usada quando a rede falha.
- * - Envios (POST/PUT/PATCH/DELETE) nunca são guardados nem repetidos.
+ * - O app faz uma cópia completa (todos os canais, páginas e arquivos) passando por aqui.
+ * - Envios (POST/PUT/PATCH/DELETE) não passam pelo service worker: o que é feito offline
+ *   fica numa fila do próprio app (IndexedDB) e é enviado quando a conexão volta.
  * - Sair do ORBE, ou uma sessão recusada (401), apaga toda a cópia do aparelho.
  */
 const VERSAO = 'v1';
