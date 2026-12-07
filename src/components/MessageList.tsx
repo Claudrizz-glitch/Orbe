@@ -172,6 +172,7 @@ interface RowProps {
   onOpenImage: (a: Attachment) => void;
   onViewFile: (a: Attachment) => void;
   onRemoveAttachment: (a: Attachment) => void;
+  onReplaceAttachment: (a: Attachment, file: File) => void;
   onAddFiles: (files: File[]) => void;
   uploading: string | null;
   selecting: boolean;
@@ -241,12 +242,23 @@ const MessageRow = memo(function MessageRow(p: RowProps) {
                 {' · '}
                 <label className="link-btn" style={{ cursor: 'pointer' }}>
                   <input type="file" multiple hidden onChange={(e) => { p.onAddFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
-                  anexar arquivo
+                  adicionar anexo
                 </label>
                 {p.uploading && <span className="muted"> · enviando {p.uploading}…</span>}
               </div>
               {p.atts && p.atts.length > 0 && (
-                <div className="atts atts--edit">{p.atts.map((a) => <AttachmentView key={a.id} a={a} onRemove={() => p.onRemoveAttachment(a)} />)}</div>
+                <div className="atts atts--edit">{p.atts.map((a) => (
+                  <div key={a.id} className="att-edit">
+                    <AttachmentView a={a} onOpen={() => p.onOpenImage(a)} onView={() => p.onViewFile(a)} />
+                    <div className="att-edit__bar">
+                      <label className="btn btn--sm" title="Escolher outro arquivo para ficar no lugar deste (o atual fica guardado no LOG)">
+                        <input type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) p.onReplaceAttachment(a, f); }} />
+                        <IconRefresh size={14} /> Trocar
+                      </label>
+                      <button type="button" className="btn btn--sm btn--danger" onClick={() => p.onRemoveAttachment(a)}><IconTrash size={14} /> Remover</button>
+                    </div>
+                  </div>
+                ))}</div>
               )}
             </div>
           ) : (
@@ -309,6 +321,9 @@ export function MessageList(props: Props) {
   const pendingJump = useRef<string | null>(null);
   const confirm = useConfirm();
   const toast = useToast();
+  // Seletor de arquivos para "Adicionar anexo…" no menu da mensagem
+  const addInput = useRef<HTMLInputElement>(null);
+  const addTarget = useRef<string | null>(null);
   const idList = useMemo(() => [...identities.values()], [identities]);
   const manual = channel.sort_mode === 'manual';
 
@@ -604,6 +619,20 @@ export function MessageList(props: Props) {
     } catch (e) { toast.error((e as Error).message); }
   }
 
+  /** Troca o arquivo de um anexo por outro, na mesma posição; o anterior vai para LOG › #log. */
+  async function replaceAttachment(old: Attachment, file: File) {
+    setUploadingTo({ id: old.message_id, name: file.name });
+    try {
+      const a = await uploadAttachment(old.message_id, file, undefined, old.id);
+      setAtts((prev) => new Map(prev).set(old.message_id, (prev.get(old.message_id) ?? []).map((x) => (x.id === old.id ? a : x))));
+      toast.success(`Anexo trocado por “${a.file_name}”. O anterior ficou guardado em LOG › #log.`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setUploadingTo(null);
+    }
+  }
+
   async function addFilesTo(messageId: string, files: File[]) {
     for (const f of files) {
       setUploadingTo({ id: messageId, name: f.name });
@@ -671,6 +700,10 @@ export function MessageList(props: Props) {
   const menuFor = (m: Message): MenuEntry[] => [
     { label: 'Responder', icon: <IconReply size={16} />, onSelect: () => setReplyTo(m) },
     { label: 'Editar texto', icon: <IconEdit size={16} />, onSelect: () => setEditing({ id: m.id, text: m.content, saving: false }) },
+    ...((atts.get(m.id)?.length ?? 0) > 0
+      ? [{ label: 'Trocar ou remover anexos', icon: <IconPaperclip size={16} />, onSelect: () => setEditing({ id: m.id, text: m.content, saving: false }) }]
+      : []),
+    { label: 'Adicionar anexo…', icon: <span className="ctx-glyph">＋</span>, onSelect: () => { addTarget.current = m.id; addInput.current?.click(); } },
     { label: m.pinned_at ? 'Desafixar' : 'Fixar mensagem', icon: <IconPin size={16} />, onSelect: () => patch(m, { pinned: !m.pinned_at }, m.pinned_at ? 'Mensagem desafixada.' : 'Mensagem fixada.') },
     'separator',
     { label: 'Alterar autor', icon: <span className="ctx-glyph">@</span>, onSelect: () => setAuthorFor(m) },
@@ -830,6 +863,7 @@ export function MessageList(props: Props) {
           <button className="btn" onClick={() => load(0)}><IconRefresh size={15} /> Tentar novamente</button>
         </div></div>
         {composer}
+      <input ref={addInput} type="file" multiple hidden onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ''; if (addTarget.current && files.length) void addFilesTo(addTarget.current, files); }} />
       </>
     );
   }
@@ -878,6 +912,7 @@ export function MessageList(props: Props) {
                       onEditSave={saveEdit} onEditCancel={() => setEditing(null)}
                       onReply={() => setReplyTo(m)} onJump={jumpTo} onDateEdit={() => setDateFor(m)}
                       onOpenImage={openImage} onViewFile={setViewFile} onRemoveAttachment={removeAttachment}
+                      onReplaceAttachment={(a, f) => void replaceAttachment(a, f)}
                       onAddFiles={(files) => void addFilesTo(m.id, files)}
                       uploading={uploadingTo?.id === m.id ? uploadingTo.name : null} />
                   );
