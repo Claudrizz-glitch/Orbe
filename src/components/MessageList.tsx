@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import {
   DndContext, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent,
@@ -103,11 +103,11 @@ function AttachmentView({ a, onOpen, onRemove, onView }: { a: Attachment; onOpen
   );
   if (isImage(a)) {
     // Reserva o espaço pela proporção real (evita a tela "pular" ao carregar)
-    const ratio = a.width && a.height ? `${a.width} / ${a.height}` : undefined;
+    const size = a.width && a.height ? { '--w': `${a.width}px`, '--r': a.width / a.height } as CSSProperties : undefined;
     return (
       <div className="att-wrap">
         <button type="button" className="att-imgbtn" onClick={onOpen} title={`${a.file_name} — clique para ampliar`}>
-          <img className="att-img" src={url} alt={a.file_name} loading="lazy" style={{ aspectRatio: ratio }} width={a.width ?? undefined} height={a.height ?? undefined} />
+          <img className={`att-img ${size ? 'att-img--sized' : ''}`} src={url} alt={a.file_name} loading="lazy" style={size} width={a.width ?? undefined} height={a.height ?? undefined} />
         </button>
         <a className="att-dl" href={dl} title="Baixar imagem" aria-label={`Baixar ${a.file_name}`} onClick={(e) => e.stopPropagation()}><IconDownload size={15} /></a>
         {remove}

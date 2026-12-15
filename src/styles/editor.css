@@ -213,6 +213,8 @@
 .att-wrap { position: relative; display: inline-flex; max-width: 100%; }
 .att-imgbtn { display: block; padding: 0; border-radius: 10px; cursor: zoom-in; max-width: 100%; }
 .att-img { height: auto; }
+/* Cabe em 420 × --maxh mantendo a proporção da própria imagem (sem faixas nas laterais) */
+.att-img--sized { --maxh: 420px; width: min(var(--w), 420px, var(--maxh) * var(--r)); max-height: none; aspect-ratio: var(--r); }
 .att-dl, .att-x {
   position: absolute; top: 6px; width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center;
   background: rgba(7, 8, 12, .72); backdrop-filter: blur(6px); color: #fff; opacity: 0; transition: opacity .15s, background .15s;
@@ -227,6 +229,7 @@
 .att-wrap .att-file + .att-x { top: -8px; right: -8px; width: 22px; height: 22px; border-radius: 50%; }
 .atts--edit { margin-top: 10px; }
 .atts--edit .att-img { max-height: 140px; }
+.atts--edit .att-img--sized { --maxh: 140px; max-height: none; }
 .att-edit { display: inline-flex; flex-direction: column; gap: 6px; max-width: 100%; }
 .att-edit__bar { display: flex; gap: 6px; flex-wrap: wrap; }
 .att-edit__bar .btn { gap: 5px; cursor: pointer; }
