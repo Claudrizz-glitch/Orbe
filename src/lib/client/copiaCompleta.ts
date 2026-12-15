@@ -1,5 +1,6 @@
 'use client';
 
+import { useSyncExternalStore } from 'react';
 import type { Channel, MessagePage, Workspace } from '../types';
 
 /**
@@ -10,19 +11,28 @@ import type { Channel, MessagePage, Workspace } from '../types';
  * As URLs pedidas aqui são exatamente as que a interface usa — o service worker guarda
  * cada resposta pela URL e a devolve quando a rede falhar.
  */
-const MAIOR_ARQUIVO = 25 * 1024 * 1024;
+const MAIOR_ARQUIVO = 100 * 1024 * 1024; // igual ao de public/sw.js
 const INTERVALO = 20 * 60 * 1000; // refaz a cópia a cada 20 min com o app aberto
 const CHAVE = 'orbe-copia-completa';
 const arquivo = (path: string) => `/api/files/${path.split('/').map(encodeURIComponent).join('/')}`;
 
 let rodando = false;
 
+/** Situação da cópia, mostrada no rodapé da lista de canais. */
+export type EstadoCopia = { fase: 'nada' | 'copiando' | 'pronta' | 'incompleta'; feitos: number; total: number };
+let estado: EstadoCopia = { fase: 'nada', feitos: 0, total: 0 };
+const ouvintes = new Set<() => void>();
+function mudar(e: EstadoCopia) { estado = e; ouvintes.forEach((f) => f()); }
+export function useCopia(): EstadoCopia {
+  return useSyncExternalStore((f) => { ouvintes.add(f); return () => { ouvintes.delete(f); }; }, () => estado, () => estado);
+}
+
 async function pegar(url: string, arquivo = false): Promise<Response | null> {
   try {
     const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
     if (r.status === 401) throw new Error('sessão');
     // Resposta da cópia (sem rede): não adianta continuar
-    if (!arquivo && r.headers.get('x-orbe-copia')) throw new Error('offline');
+    if (r.headers.get('x-orbe-copia') === 'nenhuma' || (!arquivo && r.headers.get('x-orbe-copia'))) throw new Error('offline');
     return r.ok ? r : null;
   } catch (e) {
     if ((e as Error).message === 'sessão' || (e as Error).message === 'offline') throw e;
@@ -38,21 +48,60 @@ async function emLotes<T>(lista: T[], n: number, f: (x: T) => Promise<void>) {
   }));
 }
 
+/** Tela inicial e código do app: na primeira visita eles carregam antes do service worker existir. */
+async function copiarInterface() {
+  const html = await (await pegar('/'))?.text();
+  if (!html) return;
+  const achar = (t: string) => t.match(/\/_next\/static\/[^"'\\\s)<>?]+/g) ?? [];
+  const pecas = new Set([...achar(html), '/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png', '/manifest.webmanifest']);
+  await emLotes([...pecas], 4, async (u) => {
+    const r = await pegar(u, true);
+    if (!r || !u.endsWith('.css')) { await r?.body?.cancel(); return; }
+    // Fontes citadas no CSS
+    for (const m of (await r.text()).matchAll(/url\(["']?([^"')]+)["']?\)/g)) {
+      const f = new URL(m[1], new URL(u, location.origin));
+      if (f.origin === location.origin) await (await pegar(f.pathname, true))?.body?.cancel();
+    }
+  });
+}
+
+/** Tira da cópia arquivos e versões de páginas que não existem mais no ORBE. */
+async function limparAntigos(arquivos: Set<string>, paginas: Set<string>) {
+  const dados = await caches.open('orbe-dados');
+  for (const k of await dados.keys()) {
+    const u = k.url.slice(location.origin.length);
+    if (u.includes('/page/view?') && !paginas.has(u)) await dados.delete(k);
+  }
+  const arq = await caches.open('orbe-arquivos');
+  for (const k of await arq.keys()) if (!arquivos.has(k.url.slice(location.origin.length))) await arq.delete(k);
+}
+
 export async function copiarTudo(): Promise<void> {
   if (rodando || typeof navigator === 'undefined' || !navigator.onLine) return;
   if (!navigator.serviceWorker?.controller) return; // sem service worker não há onde guardar
   rodando = true;
+  let feitos = 0, total = 0;
   try {
+    void navigator.storage?.persist?.().catch(() => false); // pede ao navegador para não descartar a cópia
     const ws = (await (await pegar('/api/workspace'))?.json()) as Workspace | undefined;
     if (!ws) return;
-    const arquivos = new Set<string>();
+    await copiarInterface();
+    await pegar('/api/identities');
+    const arquivos = new Set<string>(), paginas = new Set<string>();
+    let falhas = 0;
+    for (const s of ws.spaces) if (s.icon_path) arquivos.add(arquivo(s.icon_path));
     for (const i of ws.identities ?? []) if (i.avatar_path) arquivos.add(arquivo(i.avatar_path));
 
     const canal = async (c: Channel) => {
       if (c.kind === 'page') {
         if (!c.page_path) return;
-        await pegar(`/api/channels/${c.id}/page/view?v=${encodeURIComponent(c.page_path)}`);
+        const ver = `/api/channels/${c.id}/page/view?v=${encodeURIComponent(c.page_path)}`;
+        paginas.add(ver);
+        arquivos.add(arquivo(c.page_path)); // o HTML original, para baixar
+        if (!(await pegar(ver))) falhas++;
+        await pegar(`/api/channels/${c.id}/page/state`); // histórico
         const f = await pegar(`/api/channels/${c.id}/page/files`);
+        if (!f) falhas++;
         const lista = f ? ((await f.json()) as { files: { storage_path: string; size_bytes: number }[] }).files : [];
         for (const a of lista) if (a.size_bytes <= MAIOR_ARQUIVO) arquivos.add(arquivo(a.storage_path));
         return;
@@ -60,19 +109,38 @@ export async function copiarTudo(): Promise<void> {
       // Mensagens: as mesmas páginas de 100 que a conversa carrega (offset 0, 100, 200…)
       for (let offset = 0; offset < 20000; offset += 100) {
         const r = await pegar(`/api/channels/${c.id}/messages?offset=${offset}&limit=100`);
-        if (!r) break;
+        if (!r) { falhas++; break; }
         const p = (await r.json()) as MessagePage;
         for (const a of p.attachments) if (a.size_bytes <= MAIOR_ARQUIVO) arquivos.add(arquivo(a.storage_path));
         if (!p.has_more) break;
       }
       await pegar(`/api/channels/${c.id}/pins`);
+      await pegar(`/api/channels/${c.id}/attachments`);
     };
     await emLotes(ws.channels, 4, canal);
 
     // Arquivos: o service worker guarda cada um uma vez só (o conteúdo de um caminho nunca muda)
-    await emLotes([...arquivos], 4, async (u) => { const r = await pegar(u, true); await r?.arrayBuffer(); });
-    try { localStorage.setItem(CHAVE, new Date().toISOString()); } catch { /* ignore */ }
-  } catch { /* sem conexão ou sessão encerrada: tenta de novo mais tarde */ }
+    const guardados = async () => new Set((await (await caches.open('orbe-arquivos')).keys()).map((k) => k.url.slice(location.origin.length)));
+    let tem = await guardados();
+    total = arquivos.size;
+    feitos = [...arquivos].filter((u) => tem.has(u)).length;
+    if (feitos < total) mudar({ fase: 'copiando', feitos, total });
+    await emLotes([...arquivos].filter((u) => !tem.has(u)), 4, async (u) => {
+      const r = await pegar(u, true);
+      await r?.body?.cancel(); // o service worker só responde depois de guardar
+      mudar({ fase: 'copiando', feitos: ++feitos, total });
+    });
+    if (!falhas) await limparAntigos(arquivos, paginas); // com falha, a lista pode estar incompleta
+
+    // Confere o que realmente ficou no aparelho (o navegador pode recusar por falta de espaço)
+    tem = await guardados();
+    feitos = [...arquivos].filter((u) => tem.has(u)).length;
+    const completa = feitos === total && !falhas;
+    mudar({ fase: completa ? 'pronta' : 'incompleta', feitos, total });
+    if (completa) try { localStorage.setItem(CHAVE, new Date().toISOString()); } catch { /* ignore */ }
+  } catch { // sem conexão ou sessão encerrada: tenta de novo mais tarde
+    if (estado.fase === 'copiando') mudar({ fase: 'incompleta', feitos, total });
+  }
   finally { rodando = false; }
 }
 

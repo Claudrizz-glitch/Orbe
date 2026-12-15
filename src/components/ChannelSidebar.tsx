@@ -10,6 +10,7 @@ import { CSS } from '@dnd-kit/utilities';
 import type { Category, Channel, Space } from '@/lib/types';
 import { childrenOf, descendantsOf, rootsOf } from '@/lib/categoryTree';
 import type { SyncState } from '@/lib/client/useWorkspace';
+import { useCopia } from '@/lib/client/copiaCompleta';
 import { useContextMenu, type MenuEntry } from './ui/ContextMenu';
 import { IconAlert, IconCheck, IconChevron, IconCloudOff, IconFolder, IconHash, IconLogout, IconMore, IconPage, IconPlus, IconRefresh, IconUsers } from './ui/Icons';
 
@@ -291,6 +292,7 @@ export function ChannelSidebar(p: Props) {
 }
 
 function SyncBadge({ state, onRetry }: { state: SyncState; onRetry: () => void }) {
+  const copia = useCopia();
   if (state === 'offline') return <span className="sync sync--offline"><IconCloudOff size={15} /> Sem conexão</span>;
   if (state === 'saving') return <span className="sync sync--saving"><span className="spinner" /> Salvando…</span>;
   if (state === 'error') {
@@ -300,5 +302,7 @@ function SyncBadge({ state, onRetry }: { state: SyncState; onRetry: () => void }
       </button>
     );
   }
-  return <span className="sync sync--ok"><IconCheck size={15} /> Sincronizado</span>;
+  if (copia.fase === 'copiando') return <span className="sync sync--saving"><span className="spinner" /> Cópia offline {copia.feitos}/{copia.total}</span>;
+  if (copia.fase === 'incompleta') return <span className="sync sync--offline"><IconCloudOff size={15} /> Cópia offline incompleta</span>;
+  return <span className="sync sync--ok"><IconCheck size={15} /> {copia.fase === 'pronta' ? 'Pronto para offline' : 'Sincronizado'}</span>;
 }
