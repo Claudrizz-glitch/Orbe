@@ -12,9 +12,12 @@ const VERSAO = 'v1';
 const INTERFACE = `orbe-interface-${VERSAO}`; // código do app (_next/static, ícones)
 const DADOS = 'orbe-dados';                    // respostas da API e a página inicial
 const ARQUIVOS = 'orbe-arquivos';              // anexos e imagens já vistos
-const LIMITE_ARQUIVOS = 200 * 1024 * 1024;     // 200 MB
-const MAIOR_ARQUIVO = 25 * 1024 * 1024;
+const LIMITE_ARQUIVOS = 600 * 1024 * 1024;     // 600 MB
+const MAIOR_ARQUIVO = 100 * 1024 * 1024;       // igual ao de copiaCompleta.ts
 const MARCA = 'x-orbe-copia';                  // data em que a resposta foi guardada
+const TAMANHO = 'x-orbe-tamanho';              // o servidor envia em partes, sem content-length
+// Igual a SANDBOX_CSP (src/lib/server/files.ts): HTML aberto da cópia continua isolado do ORBE
+const SANDBOX_CSP = "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads; frame-ancestors 'self'";
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -40,9 +43,12 @@ async function guardar(cacheName, key, res) {
   const headers = new Headers(res.headers);
   headers.set(MARCA, new Date().toISOString());
   const body = await res.blob();
-  const cache = await caches.open(cacheName);
-  await cache.put(key, new Response(body, { status: res.status, statusText: res.statusText, headers }));
-  return body.size;
+  headers.set(TAMANHO, String(body.size));
+  try {
+    const cache = await caches.open(cacheName);
+    await cache.put(key, new Response(body, { status: res.status, statusText: res.statusText, headers }));
+    return body.size;
+  } catch { return 0; } // sem espaço no aparelho: segue online, só não fica na cópia
 }
 
 async function aparar() {
@@ -52,7 +58,7 @@ async function aparar() {
   const tamanhos = [];
   for (const k of keys) {
     const r = await cache.match(k);
-    const n = Number(r && r.headers.get('content-length')) || 0;
+    const n = Number(r && r.headers.get(TAMANHO)) || 0;
     tamanhos.push([k, n]);
     total += n;
   }
@@ -80,6 +86,10 @@ async function navegacao(req) {
   const url = new URL(req.url);
   try {
     const res = await fetch(req);
+    if (res.status >= 500) { // servidor ou banco fora do ar: melhor a cópia do que uma tela de erro
+      const copia = await caches.match('/', { cacheName: DADOS });
+      if (copia) return copia;
+    }
     if (url.pathname === '/') {
       if (res.ok && !res.redirected && res.type === 'basic') await guardar(DADOS, '/', res.clone());
       else if (res.redirected && new URL(res.url).pathname === '/login') await apagarCopia(); // sessão encerrada
@@ -98,28 +108,88 @@ async function dados(req) {
     const res = await fetch(req);
     if (res.status === 401) { await apagarCopia(); return res; }
     if (res.ok) await guardar(DADOS, req.url, res.clone());
+    if (res.status >= 500) return (await copiaDosDados(req.url)) || res;
     return res;
   } catch {
-    return (await caches.match(req.url, { cacheName: DADOS })) || semConexao(req);
+    return (await copiaDosDados(req.url)) || semConexao(req);
   }
 }
 
-/** Arquivos: o caminho de cada arquivo nunca muda de conteúdo, então a cópia vale sempre. */
-async function arquivo(req) {
-  const copia = await caches.match(req.url, { cacheName: ARQUIVOS });
+/** Cópia de uma resposta da API. Saltos para uma mensagem são montados com as páginas guardadas. */
+async function copiaDosDados(href) {
+  const copia = await caches.match(href, { cacheName: DADOS });
   if (copia) return copia;
+  const url = new URL(href);
+  const local = url.pathname.match(/^\/api\/messages\/([^/]+)\/locate$/);
+  const canal = url.pathname.match(/^\/api\/channels\/([^/]+)\/messages$/);
+  const alvo = local ? local[1] : canal && url.searchParams.get('around');
+  if (!alvo) return null;
+
+  const cache = await caches.open(DADOS);
+  const paginas = [];
+  for (const k of await cache.keys()) {
+    const u = new URL(k.url);
+    const m = u.pathname.match(/^\/api\/channels\/([^/]+)\/messages$/);
+    if (!m || !u.searchParams.has('offset') || (canal && m[1] !== canal[1])) continue;
+    const r = await cache.match(k);
+    paginas.push({ offset: Number(u.searchParams.get('offset')), data: r.headers.get(MARCA), p: await r.json() });
+  }
+  const dona = paginas.flatMap((x) => x.p.messages).find((m) => m.id === alvo);
+  if (!dona) return null;
+  let corpo = [{ id: dona.id, channel_id: dona.channel_id }];
+  if (canal) {
+    paginas.sort((a, b) => b.offset - a.offset); // da mais antiga para a mais recente
+    corpo = { messages: paginas.flatMap((x) => x.p.messages), attachments: paginas.flatMap((x) => x.p.attachments), replies: paginas.flatMap((x) => x.p.replies), has_more: false };
+  }
+  return new Response(JSON.stringify(corpo), { headers: { 'Content-Type': 'application/json; charset=utf-8', [MARCA]: paginas[0].data } });
+}
+
+/** Arquivos: o caminho de cada arquivo nunca muda de conteúdo, então a cópia vale sempre. */
+let desdeApara = 0;
+async function arquivo(req) {
+  const url = new URL(req.url);
+  const chave = url.origin + url.pathname; // ?view e ?download usam a mesma cópia
+  const copia = await caches.match(chave, { cacheName: ARQUIVOS });
+  if (copia) return entregar(copia, req, url);
   try {
     const res = await fetch(req);
     if (res.status === 401) { await apagarCopia(); return res; }
-    const n = Number(res.headers.get('content-length')) || 0;
-    if (res.ok && res.status === 200 && n > 0 && n <= MAIOR_ARQUIVO) {
-      await guardar(ARQUIVOS, req.url, res.clone());
-      aparar().catch(() => {});
+    const n = Number(res.headers.get('content-length')) || 0; // 0 = desconhecido
+    if (res.status === 200 && !url.search && !req.headers.has('range') && n <= MAIOR_ARQUIVO) {
+      desdeApara += await guardar(ARQUIVOS, chave, res.clone());
+      if (desdeApara > 20 * 1024 * 1024) { desdeApara = 0; aparar().catch(() => {}); }
     }
     return res;
   } catch {
     return semConexao(req);
   }
+}
+
+/** Entrega a cópia como o servidor faria: inteira, um trecho (áudio e vídeo), exibição isolada ou download. */
+async function entregar(copia, req, url) {
+  const headers = new Headers(copia.headers);
+  const baixar = url.searchParams.get('download');
+  const ext = url.pathname.split('.').pop().toLowerCase();
+  if (baixar !== null) {
+    headers.set('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(baixar || 'arquivo')}`);
+    return new Response(copia.body, { headers });
+  }
+  if (url.searchParams.get('view') === '1' && /^(html?|xhtml|svg|xml)$/.test(ext)) {
+    headers.set('Content-Type', ext === 'svg' ? 'image/svg+xml' : ext === 'xml' ? 'application/xml' : 'text/html; charset=utf-8');
+    headers.set('Content-Security-Policy', SANDBOX_CSP);
+    headers.delete('Content-Disposition');
+    return new Response(copia.body, { headers });
+  }
+  const trecho = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') || '');
+  if (!trecho || (!trecho[1] && !trecho[2])) return copia;
+  const blob = await copia.blob();
+  const ini = trecho[1] ? Number(trecho[1]) : Math.max(0, blob.size - Number(trecho[2]));
+  const fim = trecho[1] && trecho[2] ? Math.min(Number(trecho[2]), blob.size - 1) : blob.size - 1;
+  if (ini > fim) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${blob.size}` } });
+  headers.set('Content-Range', `bytes ${ini}-${fim}/${blob.size}`);
+  headers.set('Content-Length', String(fim - ini + 1));
+  headers.set('Accept-Ranges', 'bytes');
+  return new Response(blob.slice(ini, fim + 1), { status: 206, headers });
 }
 
 /** Código do app: o nome dos arquivos muda a cada versão, então a cópia vale sempre. */
@@ -142,13 +212,14 @@ self.addEventListener('fetch', (e) => {
     if (url.pathname === '/api/auth/logout') e.waitUntil(apagarCopia());
     return;
   }
-  if (req.headers.has('range') || url.searchParams.has('download')) return;
   if (url.pathname.startsWith('/api/auth/') || url.pathname === '/sw.js') return;
 
-  if (req.mode === 'navigate') {
-    if (url.pathname === '/' || url.pathname === '/login') e.respondWith(navegacao(req));
+  // A cópia completa também pede "/" (sem ser navegação), para guardar a tela inicial
+  if (url.pathname === '/' || url.pathname === '/login') {
+    if (req.mode === 'navigate' || (url.pathname === '/' && !url.search)) e.respondWith(navegacao(req));
     return;
   }
+  // Arquivos e páginas abertos em quadro ou em nova aba são navegações: passam pela cópia também
   if (url.pathname.startsWith('/api/files/')) { e.respondWith(arquivo(req)); return; }
   if (url.pathname.startsWith('/api/')) { e.respondWith(dados(req)); return; }
   if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/') ||

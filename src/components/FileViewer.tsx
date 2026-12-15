@@ -53,8 +53,10 @@ export function FileViewer({ attachment: a, onClose, onMakePage }: Props) {
   }, [onClose]);
 
   useEffect(() => {
-    if (kind !== 'text' && kind !== 'markdown') return;
-    if (a.size_bytes > MAX_TEXT) { setErr('Arquivo grande demais para pré-visualizar. Baixe para abrir.'); return; }
+    // HTML também é buscado aqui e exibido via srcdoc: um quadro isolado não passa pelo
+    // service worker, então offline o endereço direto abriria em branco
+    if (kind !== 'text' && kind !== 'markdown' && kind !== 'html') return;
+    if (kind !== 'html' && a.size_bytes > MAX_TEXT) { setErr('Arquivo grande demais para pré-visualizar. Baixe para abrir.'); return; }
     fetch(url, { credentials: 'same-origin' })
       .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
       .then(setText)
@@ -78,7 +80,11 @@ export function FileViewer({ attachment: a, onClose, onMakePage }: Props) {
         <button className="icon-btn" onClick={onClose} aria-label="Fechar" title="Fechar (Esc)"><IconClose size={18} /></button>
       </header>
       <div className="fv__body">
-        {kind === 'html' && <iframe className="fv__frame fv__frame--page" src={`${url}?view=1`} sandbox={SANDBOX} title={a.file_name} />}
+        {kind === 'html' && (
+          err ? <p className="form-error">{err}</p>
+            : text === null ? <span className="spinner" />
+              : <iframe className="fv__frame fv__frame--page" srcDoc={text} sandbox={SANDBOX} title={a.file_name} />
+        )}
         {kind === 'pdf' && <iframe className="fv__frame" src={url} title={a.file_name} />}
         {kind === 'image' && <img className="fv__img" src={url} alt={a.file_name} />}
         {kind === 'video' && <video className="fv__img" src={url} controls autoPlay />}
