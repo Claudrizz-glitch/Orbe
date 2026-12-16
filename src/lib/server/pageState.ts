@@ -64,8 +64,26 @@ export async function saveItems(channelId: string, items: Items, note?: string):
   return row;
 }
 
+/**
+ * Dados que a página pede para ler de outras páginas do mesmo espaço (só leitura), com
+ * <meta name="orbe-le" content="Nome do canal:chave">. Devolve { id do canal: { chave: valor } }.
+ */
+export async function outrasPaginas(html: string, channelId: string, spaceId: string): Promise<Record<string, Items>> {
+  const pedidos = [...html.matchAll(/<meta\s+name="orbe-le"\s+content="([^":]{1,100}):([^"]{1,200})"/gi)].slice(0, 10);
+  const out: Record<string, Items> = {};
+  if (!pedidos.length) return out;
+  const canais = await store().select<{ id: string; name: string }>('channels', { cols: 'id, name', eq: { space_id: spaceId } });
+  for (const [, nome, chave] of pedidos) {
+    const c = canais.find((x) => x.id !== channelId && x.name.normalize() === nome.trim().normalize());
+    if (!c) continue;
+    const valor = (await currentItems(c.id))[chave];
+    out[c.id] = { ...out[c.id], [chave]: valor ?? '' };
+  }
+  return out;
+}
+
 /** Script injetado no topo da página: troca o localStorage pelo do ORBE. */
-export function storageShim(items: Items, parentOrigin: string): string {
+export function storageShim(items: Items, parentOrigin: string, outras: Record<string, Items> = {}): string {
   const json = (x: unknown) => JSON.stringify(x)
     .replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')
     .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
@@ -83,7 +101,8 @@ addEventListener("message",function(e){if(e.source!==window.parent)return;var d=
 function ask(t,a,ms){return new Promise(function(res,rej){if(!IN){rej(new Error("Disponível só dentro do ORBE."));return}var id=++N;Q[id]=[res,rej];
 window.parent.postMessage({orbe:t,id:id,args:a||null},O);setTimeout(function(){if(Q[id]){delete Q[id];rej(new Error("O ORBE não respondeu. Recarregue a página do ORBE (Ctrl+F5) e tente de novo."))}},ms||10000)})}
 var U={};
-window.orbe={inside:IN,files:function(){return ask("files")},open:function(id){return ask("open",{id:String(id)})},
+var OU=/*orbe-outras*/${json(outras)}/*orbe-outras*/,OV={};for(var oi in OU)for(var ok in OU[oi])OV[ok]=OU[oi][ok];
+window.orbe={inside:IN,outras:OV,files:function(){return ask("files")},open:function(id){return ask("open",{id:String(id)})},
 read:function(id){return ask("read",{id:String(id)},30000)},
 url:function(id){id=String(id);return U[id]||(U[id]=ask("read",{id:id},30000).then(function(r){return URL.createObjectURL(r.blob)},function(e){delete U[id];throw e}))},
 menu:function(){if(IN)window.parent.postMessage({orbe:"menu"},O)},

@@ -39,6 +39,27 @@ function prepararDoc(html: string, pendentes: Record<string, string> | null): { 
   return { html: html.slice(0, i + MARCA.length) + jsonSeguro(pendentes) + html.slice(j), base };
 }
 
+// O que a página lê de outras (ex.: o Painel lê o sono e a alimentação da Saúde). Se a outra página tem
+// alterações offline ainda na fila, usa essas no lugar do que veio do servidor.
+const MARCA_OUTRAS = '/*orbe-outras*/';
+function prepararOutras(html: string): string {
+  const i = html.indexOf(MARCA_OUTRAS), j = i >= 0 ? html.indexOf(MARCA_OUTRAS, i + MARCA_OUTRAS.length) : -1;
+  if (j < 0) return html;
+  try {
+    const outras = JSON.parse(html.slice(i + MARCA_OUTRAS.length, j)) as Record<string, Record<string, string>>;
+    let mudou = false;
+    for (const [id, itens] of Object.entries(outras)) {
+      const pend = paginaPendente(id);
+      if (!pend) continue;
+      for (const k of Object.keys(itens)) if (pend[k] !== undefined && pend[k] !== itens[k]) { itens[k] = pend[k]; mudou = true; }
+    }
+    return mudou ? html.slice(0, i + MARCA_OUTRAS.length) + jsonSeguro(outras) + html.slice(j) : html;
+  } catch { return html; }
+}
+// Gravação em andamento de qualquer página: a próxima a abrir espera, para já ler o que acabou de ser salvo
+let gravando: Promise<unknown> = Promise.resolve();
+const esperarGravacao = () => Promise.race([gravando, new Promise((r) => setTimeout(r, 4000))]);
+
 const TEMPLATE = (title: string) => `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -92,7 +113,7 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
     if (!src) return;
     let vivo = true;
     setDoc(null); setDocErr(null);
-    fetch(src, { credentials: 'same-origin', cache: 'no-store' })
+    esperarGravacao().then(() => fetch(src, { credentials: 'same-origin', cache: 'no-store' }))
       .then(async (r) => {
         notarResposta(r);
         if (r.status === 401) { window.location.href = '/login'; return; }
@@ -104,7 +125,7 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
         if (!vivo) return;
         baseRef.current = pronto.base;
         if (pend) setSaveState('offline');
-        setDoc(pronto.html);
+        setDoc(prepararOutras(pronto.html));
       })
       .catch((e) => { if (vivo) setDocErr((e as Error).message === 'erro' ? 'Não foi possível abrir a página.' : 'Sem conexão, e esta página ainda não foi aberta neste aparelho.'); });
     return () => { vivo = false; };
@@ -147,6 +168,7 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
           setSaveState('error'); toast.error('A página não conseguiu salvar no ORBE. Tente de novo.');
         }
       });
+      gravando = inflight;
     };
     const semFila = ouvirFila((e) => {
       if (e.item.channel_id !== channel.id) return;
