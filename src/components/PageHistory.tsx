@@ -7,7 +7,7 @@ import { useConfirm } from './ui/ConfirmDialog';
 import { useToast } from './ui/Toasts';
 
 interface Change { key: string; before: string | null; after: string | null; note?: string }
-interface Entry { id: string; at: string; items: Record<string, string>; changes: Change[] }
+interface Entry { id: string; at: string }
 
 const fmt = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'medium' });
 
@@ -46,6 +46,35 @@ export function describe(c: Change): string[] {
   return [`${c.key}: alterado`];
 }
 
+/** O que mudou numa versão. Cada uma é buscada só quando pedida: juntas passam de 70 MB. */
+function Mudancas({ channelId, id }: { channelId: string; id: string }) {
+  const [changes, setChanges] = useState<Change[] | null>(null);
+  const [fase, setFase] = useState<'fechado' | 'buscando' | 'erro'>('fechado');
+  async function abrir() {
+    setFase('buscando');
+    try { setChanges((await api<{ changes: Change[] }>(`/api/channels/${channelId}/page/state?versao=${id}`)).changes); }
+    catch { setFase('erro'); }
+  }
+  if (!changes) {
+    return (
+      <button className="btn btn--sm" disabled={fase === 'buscando'} onClick={() => void abrir()}>
+        {fase === 'buscando' ? 'Buscando…' : fase === 'erro' ? 'Não deu para buscar. Tentar de novo' : 'Ver o que mudou'}
+      </button>
+    );
+  }
+  const lines = changes.flatMap(describe);
+  const note = changes.find((c) => c.note)?.note;
+  return (
+    <>
+      {note && <div className="muted small">↺ {note.replace(/restaurado de (.+)/, (_, d: string) => `restaurado da versão de ${fmt.format(new Date(d))}`)}</div>}
+      <ul>
+        {lines.slice(0, 8).map((l, j) => <li key={j}>{l}</li>)}
+        {lines.length > 8 && <li className="muted">…e mais {lines.length - 8} alterações</li>}
+      </ul>
+    </>
+  );
+}
+
 /** Histórico dos dados salvos por uma página HTML, com restauração. */
 export function PageHistory({ channelId, onClose, onRestored }: { channelId: string; onClose: () => void; onRestored: () => void }) {
   const [list, setList] = useState<Entry[] | null>(null);
@@ -54,7 +83,7 @@ export function PageHistory({ channelId, onClose, onRestored }: { channelId: str
   const toast = useToast();
 
   async function load() {
-    try { setList((await api<{ history: Entry[] }>(`/api/channels/${channelId}/page/state`)).history); }
+    try { setList((await api<{ history: Entry[] }>(`/api/channels/${channelId}/page/state?lista=1`)).history); }
     catch (e) { toast.error((e as Error).message); }
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -83,8 +112,6 @@ export function PageHistory({ channelId, onClose, onRestored }: { channelId: str
       {list && list.length > 0 && (
         <ol className="phist">
           {list.map((e, i) => {
-            const lines = e.changes.flatMap(describe);
-            const note = e.changes.find((c) => c.note)?.note;
             return (
               <li key={e.id} className="phist__item">
                 <div className="phist__head">
@@ -92,11 +119,7 @@ export function PageHistory({ channelId, onClose, onRestored }: { channelId: str
                   {i === 0 ? <span className="phist__now">atual</span>
                     : <button className="btn btn--sm" disabled={busy} onClick={() => restore(e)}>Restaurar</button>}
                 </div>
-                {note && <div className="muted small">↺ {note.replace(/restaurado de (.+)/, (_, d: string) => `restaurado da versão de ${fmt.format(new Date(d))}`)}</div>}
-                <ul>
-                  {lines.slice(0, 8).map((l, j) => <li key={j}>{l}</li>)}
-                  {lines.length > 8 && <li className="muted">…e mais {lines.length - 8} alterações</li>}
-                </ul>
+                <Mudancas channelId={channelId} id={e.id} />
               </li>
             );
           })}

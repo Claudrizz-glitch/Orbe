@@ -52,7 +52,8 @@ export function fileHeaders(path: string, storedType: string, size: number | nul
   const risky = /html|svg|xml/.test(type) || ['html', 'htm', 'svg', 'xhtml', 'xml'].includes(ext);
   const headers: Record<string, string> = {
     'Content-Type': risky && !opts.view ? 'application/octet-stream' : type,
-    'Cache-Control': 'private, max-age=3600',
+    // O conteúdo de um caminho nunca muda: o navegador não precisa pedir de novo (sair do ORBE limpa o cache)
+    'Cache-Control': 'private, max-age=31536000, immutable',
     'X-Content-Type-Options': 'nosniff',
   };
   if (size !== null) headers['Content-Length'] = String(size);

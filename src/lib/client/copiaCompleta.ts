@@ -12,7 +12,14 @@ import type { Channel, MessagePage, Workspace } from '../types';
  * cada resposta pela URL e a devolve quando a rede falhar.
  */
 const MAIOR_ARQUIVO = 100 * 1024 * 1024; // igual ao de public/sw.js
-const INTERVALO = 20 * 60 * 1000; // refaz a cópia a cada 20 min com o app aberto
+// O plano do banco tem limite de tráfego: a cópia é refeita a cada 3 h, e abrir o ORBE antes disso não repete.
+// O que é aberto ou salvo nesse meio-tempo já atualiza a cópia na hora (service worker e copiaPagina.ts).
+const INTERVALO = 3 * 60 * 60 * 1000;
+const TENTATIVA = 'orbe-copia-tentativa';       // fim da última rodada: { em, fase, feitos, total }
+const RECUSADOS = 'orbe-copia-recusados';       // arquivos que não couberam ou falharam: { url: quando }
+const ESPERA_RECUSADO = 7 * 24 * 60 * 60 * 1000; // não baixa de novo antes disso
+function ler<T>(k: string, padrao: T): T { try { return (JSON.parse(localStorage.getItem(k) ?? 'null') as T) ?? padrao; } catch { return padrao; } }
+function escrever(k: string, x: unknown) { try { localStorage.setItem(k, JSON.stringify(x)); } catch { /* ignore */ } }
 const CHAVE = 'orbe-copia-completa';
 const arquivo = (path: string) => `/api/files/${path.split('/').map(encodeURIComponent).join('/')}`;
 
@@ -29,7 +36,7 @@ export function useCopia(): EstadoCopia {
 
 async function pegar(url: string, arquivo = false): Promise<Response | null> {
   try {
-    const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+    const r = await fetch(url, { credentials: 'same-origin', cache: arquivo ? 'default' : 'no-store' });
     if (r.status === 401) throw new Error('sessão');
     // Resposta da cópia (sem rede): não adianta continuar
     if (r.headers.get('x-orbe-copia') === 'nenhuma' || (!arquivo && r.headers.get('x-orbe-copia'))) throw new Error('offline');
@@ -38,6 +45,12 @@ async function pegar(url: string, arquivo = false): Promise<Response | null> {
     if ((e as Error).message === 'sessão' || (e as Error).message === 'offline') throw e;
     throw new Error('offline');
   }
+}
+
+/** Arquivo que falha com a internet funcionando (grande demais, interrompido) não para a cópia dos outros. */
+async function pegarArquivo(url: string): Promise<Response | null> {
+  try { return await pegar(url, true); }
+  catch (e) { if ((e as Error).message === 'sessão' || !navigator.onLine) throw e; return null; }
 }
 
 /** Roda `f` em até `n` itens ao mesmo tempo. */
@@ -79,6 +92,12 @@ async function limparAntigos(arquivos: Set<string>, paginas: Set<string>) {
 export async function copiarTudo(): Promise<void> {
   if (rodando || typeof navigator === 'undefined' || !navigator.onLine) return;
   if (!navigator.serviceWorker?.controller) return; // sem service worker não há onde guardar
+  const ultima = ler<{ em: number; fase: 'pronta' | 'incompleta'; feitos: number; total: number } | null>(TENTATIVA, null);
+  if (ultima && Date.now() - ultima.em < INTERVALO - 60_000 && Date.now() >= ultima.em && await caches.has('orbe-arquivos')) {
+    mudar({ fase: ultima.fase, feitos: ultima.feitos, total: ultima.total });
+    return;
+  }
+  if (rodando) return;
   rodando = true;
   let feitos = 0, total = 0;
   try {
@@ -99,7 +118,7 @@ export async function copiarTudo(): Promise<void> {
         paginas.add(ver);
         arquivos.add(arquivo(c.page_path)); // o HTML original, para baixar
         if (!(await pegar(ver))) falhas++;
-        await pegar(`/api/channels/${c.id}/page/state`); // histórico
+        await pegar(`/api/channels/${c.id}/page/state?lista=1`); // datas do histórico
         const f = await pegar(`/api/channels/${c.id}/page/files`);
         if (!f) falhas++;
         const lista = f ? ((await f.json()) as { files: { storage_path: string; size_bytes: number }[] }).files : [];
@@ -125,8 +144,11 @@ export async function copiarTudo(): Promise<void> {
     total = arquivos.size;
     feitos = [...arquivos].filter((u) => tem.has(u)).length;
     if (feitos < total) mudar({ fase: 'copiando', feitos, total });
-    await emLotes([...arquivos].filter((u) => !tem.has(u)), 4, async (u) => {
-      const r = await pegar(u, true);
+    const recusados = ler<Record<string, number>>(RECUSADOS, {});
+    for (const u of Object.keys(recusados)) if (!arquivos.has(u) || Date.now() - recusados[u] > ESPERA_RECUSADO) delete recusados[u];
+    const tentados = [...arquivos].filter((u) => !tem.has(u) && !recusados[u]);
+    await emLotes(tentados, 4, async (u) => {
+      const r = await pegarArquivo(u);
       await r?.body?.cancel(); // o service worker só responde depois de guardar
       mudar({ fase: 'copiando', feitos: ++feitos, total });
     });
@@ -134,9 +156,12 @@ export async function copiarTudo(): Promise<void> {
 
     // Confere o que realmente ficou no aparelho (o navegador pode recusar por falta de espaço)
     tem = await guardados();
+    for (const u of tentados) if (!tem.has(u)) recusados[u] = Date.now();
+    escrever(RECUSADOS, recusados);
     feitos = [...arquivos].filter((u) => tem.has(u)).length;
     const completa = feitos === total && !falhas;
     mudar({ fase: completa ? 'pronta' : 'incompleta', feitos, total });
+    escrever(TENTATIVA, { em: Date.now(), fase: completa ? 'pronta' : 'incompleta', feitos, total });
     if (completa) try { localStorage.setItem(CHAVE, new Date().toISOString()); } catch { /* ignore */ }
   } catch { // sem conexão ou sessão encerrada: tenta de novo mais tarde
     if (estado.fase === 'copiando') mudar({ fase: 'incompleta', feitos, total });

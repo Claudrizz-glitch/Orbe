@@ -1,4 +1,5 @@
 import 'server-only';
+import { createHash } from 'node:crypto';
 import { store } from './store';
 import { ApiError } from './api';
 
@@ -38,14 +39,23 @@ export async function currentItems(channelId: string): Promise<Items> {
   return r?.items ?? {};
 }
 
-export async function history(channelId: string, limit = 300): Promise<HistoryRow[]> {
+/** Versão mais recente dos dados de uma página (só o id: leve, serve para saber se algo mudou). */
+export async function ultimaVersao(channelId: string): Promise<string> {
+  const [r] = await store().select<{ id: string }>('page_history', {
+    cols: 'id', eq: { channel_id: channelId }, order: [{ col: 'at', asc: false }], limit: 1,
+  });
+  return r?.id ?? '0';
+}
+
+/** Lista de versões, sem o conteúdo (são centenas de retratos completos: dezenas de MB). */
+export async function history(channelId: string, limit = 300): Promise<Pick<HistoryRow, 'id' | 'at'>[]> {
   return store().select<HistoryRow>('page_history', {
-    cols: 'id, at, items, changes', eq: { channel_id: channelId }, order: [{ col: 'at', asc: false }], limit,
+    cols: 'id, at', eq: { channel_id: channelId }, order: [{ col: 'at', asc: false }], limit,
   });
 }
 
 /** Grava o novo estado se algo mudou; devolve a entrada criada (ou null). */
-export async function saveItems(channelId: string, items: Items, note?: string): Promise<HistoryRow | null> {
+export async function saveItems(channelId: string, items: Items, note?: string): Promise<Pick<HistoryRow, 'id' | 'at'> | null> {
   const s = store();
   const before = await currentItems(channelId);
   const keys = new Set([...Object.keys(before), ...Object.keys(items)]);
@@ -56,7 +66,7 @@ export async function saveItems(channelId: string, items: Items, note?: string):
   }
   if (!changes.length) return null;
   if (note) changes[0].note = note;
-  const [row] = await s.insert<HistoryRow>('page_history', [{ channel_id: channelId, at: new Date().toISOString(), items, changes }], { cols: 'id, at, items, changes' });
+  const [row] = await s.insert<HistoryRow>('page_history', [{ channel_id: channelId, at: new Date().toISOString(), items, changes }], { cols: 'id, at' });
 
   // Mantém só as versões mais recentes
   const old = await s.select<{ id: string }>('page_history', { cols: 'id', eq: { channel_id: channelId }, order: [{ col: 'at', asc: false }], offset: KEEP, limit: 500 });
@@ -69,17 +79,48 @@ export async function saveItems(channelId: string, items: Items, note?: string):
  * <meta name="orbe-le" content="Nome do canal:chave">. Devolve { id do canal: { chave: valor } }.
  */
 export async function outrasPaginas(html: string, channelId: string, spaceId: string): Promise<Record<string, Items>> {
-  const pedidos = [...html.matchAll(/<meta\s+name="orbe-le"\s+content="([^":]{1,100}):([^"]{1,200})"/gi)].slice(0, 10);
   const out: Record<string, Items> = {};
-  if (!pedidos.length) return out;
-  const canais = await store().select<{ id: string; name: string }>('channels', { cols: 'id, name', eq: { space_id: spaceId } });
-  for (const [, nome, chave] of pedidos) {
-    const c = canais.find((x) => x.id !== channelId && x.name.normalize() === nome.trim().normalize());
-    if (!c) continue;
-    const valor = (await currentItems(c.id))[chave];
-    out[c.id] = { ...out[c.id], [chave]: valor ?? '' };
+  const lidos = new Map<string, Items>(); // cada página é lida do banco uma vez só
+  for (const [c, chave] of await leituras(html, channelId, spaceId)) {
+    if (!lidos.has(c)) lidos.set(c, await currentItems(c));
+    out[c] = { ...out[c], [chave]: lidos.get(c)![chave] ?? '' };
   }
   return out;
+}
+
+async function leituras(html: string, channelId: string, spaceId: string): Promise<[string, string][]> {
+  const pedidos = [...html.matchAll(/<meta\s+name="orbe-le"\s+content="([^":]{1,100}):([^"]{1,200})"/gi)].slice(0, 10);
+  if (!pedidos.length) return [];
+  const canais = await store().select<{ id: string; name: string }>('channels', { cols: 'id, name', eq: { space_id: spaceId } });
+  return pedidos.flatMap(([, nome, chave]): [string, string][] => {
+    const c = canais.find((x) => x.id !== channelId && x.name.normalize() === nome.trim().normalize());
+    return c ? [[c.id, chave]] : [];
+  });
+}
+
+/** Canais que a página lê, sem repetir. */
+export async function canaisLidos(html: string, channelId: string, spaceId: string): Promise<string[]> {
+  return [...new Set((await leituras(html, channelId, spaceId)).map(([c]) => c))];
+}
+
+/**
+ * Etiqueta da página montada: arquivo + versão dos dados dela + versão das páginas que ela lê.
+ * Enquanto nada muda, o aparelho usa a cópia que já tem (304) e o banco não reenvia a página.
+ * O app troca a parte dos dados ao salvar (ver lib/client/copiaPagina.ts): manter o formato.
+ */
+const VERSAO_APP = (process.env.VERCEL_GIT_COMMIT_SHA ?? 'local').slice(0, 10);
+export function etiqueta(pagePath: string, origem: string, dados: string, outras: [string, string][]): string {
+  const base = createHash('sha256').update(`${VERSAO_APP}|${origem}|${pagePath}`).digest('hex').slice(0, 20);
+  return `"${[base, dados, ...outras.map(([c, v]) => `${c}~${v}`)].join('.')}"`;
+}
+/** A etiqueta que o aparelho tem continua valendo? */
+export async function etiquetaVale(tag: string | null, pagePath: string, origem: string, channelId: string): Promise<boolean> {
+  const t = tag?.replace(/^W\//, '') ?? '';
+  if (!/^"[\w~.-]{20,2000}"$/.test(t)) return false;
+  const outras = t.slice(1, -1).split('.').slice(2).map((x) => x.split('~')[0]);
+  if (outras.length > 10 || outras.some((c) => !/^[0-9a-f-]{36}$/.test(c))) return false;
+  const [dados, ...resto] = await Promise.all([channelId, ...outras].map(ultimaVersao));
+  return etiqueta(pagePath, origem, dados, outras.map((c, i) => [c, resto[i]])) === t;
 }
 
 /** Script injetado no topo da página: troca o localStorage pelo do ORBE. */

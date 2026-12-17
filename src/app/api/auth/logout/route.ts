@@ -8,7 +8,9 @@ export async function POST(req: NextRequest) {
     const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
     if (!origin || !host || new URL(origin).host !== host) return fail(403, 'Origem não permitida.');
     await destroySession();
-    return json({ ok: true });
+    const res = json({ ok: true });
+    res.headers.set('Clear-Site-Data', '"cache"'); // arquivos guardados pelo navegador
+    return res;
   } catch (e) {
     return handleError(e);
   }

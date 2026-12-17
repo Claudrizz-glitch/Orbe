@@ -194,8 +194,10 @@ export const postgresStore: Store = {
     const stream = new ReadableStream<Uint8Array>({
       async pull(ctrl) {
         if (offset >= total) { ctrl.close(); return; }
-        const [c] = await sql().unsafe('select substring(data from $2 for $3) as d from files where path = $1', [path, offset + 1, SLICE] as never[]);
-        const chunk = new Uint8Array((c as unknown as { d: Buffer }).d);
+        // Em base64: o driver receberia bytea em hexadecimal, o dobro do tamanho (conta no tráfego do banco)
+        const [c] = await sql().unsafe("select encode(substring(data from $2 for $3), 'base64') as d from files where path = $1", [path, offset + 1, SLICE] as never[]);
+        if (!c) { ctrl.error(new Error('Arquivo removido durante a leitura.')); return; }
+        const chunk = new Uint8Array(Buffer.from((c as unknown as { d: string }).d, 'base64'));
         offset += chunk.byteLength || SLICE;
         if (chunk.byteLength) ctrl.enqueue(chunk);
         if (offset >= total || !chunk.byteLength) ctrl.close();
