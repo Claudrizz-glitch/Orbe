@@ -105,7 +105,15 @@ async function navegacao(req) {
 /** Dados da API: rede primeiro; sem rede, a cópia (marcada com a data). */
 async function dados(req) {
   try {
-    const res = await fetch(req);
+    // Página já guardada: pergunta só se mudou. Se não mudou (304), usa a cópia e nada é baixado.
+    const guardada = new URL(req.url).pathname.endsWith('/page/view') ? await caches.match(req.url, { cacheName: DADOS }) : null;
+    const tag = guardada && guardada.headers.get('etag');
+    const res = await fetch(tag ? new Request(req.url, { headers: { 'If-None-Match': tag }, credentials: 'same-origin', cache: 'no-store' }) : req);
+    if (res.status === 304 && guardada) {
+      const headers = new Headers(guardada.headers);
+      headers.delete(MARCA); headers.delete(TAMANHO); // é a versão atual, não uma cópia de emergência
+      return new Response(guardada.body, { headers });
+    }
     if (res.status === 401) { await apagarCopia(); return res; }
     if (res.ok) await guardar(DADOS, req.url, res.clone());
     if (res.status >= 500) return (await copiaDosDados(req.url)) || res;

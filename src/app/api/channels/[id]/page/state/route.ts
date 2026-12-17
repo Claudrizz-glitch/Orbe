@@ -1,7 +1,7 @@
 import { ApiError, json, protectedRoute, readBody } from '@/lib/server/api';
 import { store } from '@/lib/server/store';
 import * as v from '@/lib/server/validate';
-import { history, saveItems, validItems } from '@/lib/server/pageState';
+import { currentItems, history, saveItems, validItems } from '@/lib/server/pageState';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -9,12 +9,23 @@ async function pageChannel(id: string) {
   if (!(await store().count('channels', { eq: { id } }))) throw new ApiError(404, 'Canal não encontrado.');
 }
 
-/** Estado atual e versões anteriores dos dados salvos pela página. */
-export const GET = protectedRoute<Ctx>(async (_req, { params }) => {
+/**
+ * Dados salvos pela página.
+ *   (sem parâmetro) → estado atual
+ *   ?lista=1        → datas das versões guardadas
+ *   ?versao=<id>    → o que mudou naquela versão
+ */
+export const GET = protectedRoute<Ctx>(async (req, { params }) => {
   const id = v.uuid((await params).id);
   await pageChannel(id);
-  const h = await history(id);
-  return json({ items: h[0]?.items ?? {}, history: h });
+  const versao = req.nextUrl.searchParams.get('versao');
+  if (versao) {
+    const [r] = await store().select<{ changes: unknown }>('page_history', { cols: 'changes', eq: { id: v.uuid(versao, 'Versão'), channel_id: id } });
+    if (!r) throw new ApiError(404, 'Versão não encontrada.');
+    return json({ changes: r.changes });
+  }
+  if (req.nextUrl.searchParams.has('lista')) return json({ history: await history(id) });
+  return json({ items: await currentItems(id) });
 });
 
 /**

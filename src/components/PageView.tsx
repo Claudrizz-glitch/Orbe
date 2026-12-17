@@ -16,6 +16,7 @@ import { FileViewer, viewKind } from './FileViewer';
 import type { Attachment } from '@/lib/types';
 import { SANDBOX, fileHref } from './FileViewer';
 import { estaOffline, notarResposta } from '@/lib/client/offline';
+import { MARCA, atualizarCopiaPagina, jsonSeguro } from '@/lib/client/copiaPagina';
 
 interface Props {
   channel: Channel;
@@ -24,11 +25,6 @@ interface Props {
   onConvertToChat: () => void;
 }
 
-// Os dados da página vêm injetados no HTML entre estas marcas (ver storageShim no servidor)
-const MARCA = '/*orbe-itens*/';
-const jsonSeguro = (x: unknown) => JSON.stringify(x)
-  .replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')
-  .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 /** Lê os dados injetados e, se houver alterações offline ainda na fila, põe essas no lugar. */
 function prepararDoc(html: string, pendentes: Record<string, string> | null): { html: string; base: Record<string, string> } {
   const i = html.indexOf(MARCA), j = i >= 0 ? html.indexOf(MARCA, i + MARCA.length) : -1;
@@ -160,7 +156,8 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
         if (estaOffline() || paginaPendente(channel.id)) { await guardarOffline(items); return; }
         setSaveState('saving');
         try {
-          await api(`/api/channels/${channel.id}/page/state`, { method: 'PUT', body: { items } });
+          const r = await api<{ entry: { id: string } | null }>(`/api/channels/${channel.id}/page/state`, { method: 'PUT', body: { items } });
+          if (src) await atualizarCopiaPagina(src, items, r.entry?.id ?? null);
           baseRef.current = items;
           setSaveState('saved');
         } catch (e) {
