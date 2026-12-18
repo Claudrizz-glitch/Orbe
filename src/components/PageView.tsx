@@ -84,6 +84,26 @@ const TEMPLATE = (title: string) => `<!doctype html>
 </html>
 `;
 
+/** A versão dos dados é a segunda parte da etiqueta (ETag) da página. */
+function versaoDaEtiqueta(tag: string | null): string | null {
+  const p = tag?.replace(/^W\//, '').replace(/"/g, '').split('.');
+  return p && p.length >= 2 && p[1] ? p[1] : null;
+}
+
+/**
+ * Junta o que esta aba mudou (de `base` para `meu`) com o que já está salvo (`atual`), chave por chave.
+ * Se a mesma chave mudou aqui e em outro lugar, não dá para juntar: devolve null.
+ */
+function juntar(base: Record<string, string>, meu: Record<string, string>, atual: Record<string, string>): Record<string, string> | null {
+  const final = { ...atual };
+  for (const k of new Set([...Object.keys(base), ...Object.keys(meu)])) {
+    if (base[k] === meu[k]) continue;
+    if (atual[k] !== base[k] && atual[k] !== meu[k]) return null;
+    if (meu[k] === undefined) delete final[k]; else final[k] = meu[k];
+  }
+  return final;
+}
+
 export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDrawer }: Props) {
   const abrirMenu = useRef(onOpenDrawer);
   abrirMenu.current = onOpenDrawer;
@@ -105,6 +125,8 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
   const [docErr, setDocErr] = useState<string | null>(null);
   // Dados da página como estão no servidor (base para juntar o que for mudado offline)
   const baseRef = useRef<Record<string, string>>({});
+  // Versão desses dados (vem na etiqueta da página): o servidor recusa gravar por cima de uma versão mais nova
+  const versaoRef = useRef<string | null>(null);
   useEffect(() => {
     if (!src) return;
     let vivo = true;
@@ -120,6 +142,7 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
         const pronto = prepararDoc(t, pend);
         if (!vivo) return;
         baseRef.current = pronto.base;
+        versaoRef.current = pend ? null : versaoDaEtiqueta(r.headers.get('etag'));
         if (pend) setSaveState('offline');
         setDoc(prepararOutras(pronto.html));
       })
@@ -156,11 +179,32 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
         if (estaOffline() || paginaPendente(channel.id)) { await guardarOffline(items); return; }
         setSaveState('saving');
         try {
-          const r = await api<{ entry: { id: string } | null }>(`/api/channels/${channel.id}/page/state`, { method: 'PUT', body: { items } });
-          if (src) await atualizarCopiaPagina(src, items, r.entry?.id ?? null);
-          baseRef.current = items;
+          const put = (it: Record<string, string>, base: string | null) =>
+            api<{ entry: { id: string } | null }>(`/api/channels/${channel.id}/page/state`, { method: 'PUT', body: base ? { items: it, base } : { items: it } });
+          let final = items, recarregar = false, r: { entry: { id: string } | null };
+          try {
+            r = await put(items, versaoRef.current);
+          } catch (e) {
+            if (!(e instanceof RequestError && e.status === 409)) throw e;
+            // Outra aba ou aparelho salvou depois que esta abriu: junta só o que não bate de frente
+            const atual = await api<{ items: Record<string, string>; versao: string }>(`/api/channels/${channel.id}/page/state`);
+            const junto = juntar(baseRef.current, items, atual.items ?? {});
+            if (!junto) {
+              setSaveState('idle');
+              toast.error('Esta página foi mudada em outra aba ou aparelho, e esta aba estava desatualizada. Nada foi gravado por cima: ela vai abrir a versão mais nova. Refaça aqui a última mudança.');
+              setFrameKey((k) => k + 1);
+              return;
+            }
+            final = junto; recarregar = true;
+            r = await put(final, atual.versao);
+          }
+          if (r.entry) versaoRef.current = r.entry.id;
+          if (src) await atualizarCopiaPagina(src, final, r.entry?.id ?? null);
+          baseRef.current = final;
           setSaveState('saved');
+          if (recarregar) { toast.success('Esta página tinha mudado em outra aba ou aparelho. As duas mudanças foram juntadas.'); setFrameKey((k) => k + 1); }
         } catch (e) {
+          if (e instanceof RequestError && e.status === 409) { setSaveState('idle'); toast.error('A página mudou de novo em outro lugar. Ela vai abrir a versão mais nova; refaça aqui a última mudança.'); setFrameKey((k) => k + 1); return; }
           if (e instanceof RequestError && e.status === 0) { await guardarOffline(items); return; }
           setSaveState('error'); toast.error('A página não conseguiu salvar no ORBE. Tente de novo.');
         }
