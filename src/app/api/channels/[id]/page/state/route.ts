@@ -1,7 +1,7 @@
 import { ApiError, json, protectedRoute, readBody } from '@/lib/server/api';
 import { store } from '@/lib/server/store';
 import * as v from '@/lib/server/validate';
-import { currentItems, history, saveItems, validItems } from '@/lib/server/pageState';
+import { currentItems, history, saveItems, ultimaVersao, validItems } from '@/lib/server/pageState';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -11,7 +11,7 @@ async function pageChannel(id: string) {
 
 /**
  * Dados salvos pela página.
- *   (sem parâmetro) → estado atual
+ *   (sem parâmetro) → estado atual e a versão dele
  *   ?lista=1        → datas das versões guardadas
  *   ?versao=<id>    → o que mudou naquela versão
  */
@@ -25,11 +25,15 @@ export const GET = protectedRoute<Ctx>(async (req, { params }) => {
     return json({ changes: r.changes });
   }
   if (req.nextUrl.searchParams.has('lista')) return json({ history: await history(id) });
-  return json({ items: await currentItems(id) });
+  // A versão é lida antes: se algo for salvo no meio, a próxima gravação com ela é recusada e refeita
+  const atual = await ultimaVersao(id);
+  return json({ items: await currentItems(id), versao: atual });
 });
 
 /**
- * Grava os dados da página. Body: { items: {chave: valor}, restore_of?: uuid }
+ * Grava os dados da página. Body: { items: {chave: valor}, base?: versão, restore_of?: uuid }
+ * base → a versão que a aba abriu. Se outra aba ou aparelho salvou depois, responde 409 e nada é
+ *        gravado: uma aba aberta há muito tempo não desfaz o que foi feito em outro lugar.
  * restore_of → volta a uma versão anterior (fica registrado no histórico).
  */
 export const PUT = protectedRoute<Ctx>(async (req, { params }) => {
@@ -44,6 +48,10 @@ export const PUT = protectedRoute<Ctx>(async (req, { params }) => {
     if (!r || r.channel_id !== id) throw new ApiError(404, 'Versão não encontrada.');
     items = r.items;
     note = `restaurado de ${r.at}`;
+  }
+  if (b.restore_of === undefined && b.base !== undefined) {
+    if (typeof b.base !== 'string') throw new ApiError(400, 'Versão inválida.');
+    if (b.base !== (await ultimaVersao(id))) throw new ApiError(409, 'Esta página mudou em outra aba ou aparelho.');
   }
   const row = await saveItems(id, items, note);
   return json({ ok: true, saved: !!row, entry: row });
