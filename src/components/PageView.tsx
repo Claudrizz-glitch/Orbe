@@ -8,8 +8,9 @@ import { Modal } from './ui/Modal';
 import { useToast } from './ui/Toasts';
 import { useConfirm } from './ui/ConfirmDialog';
 import { IconClock, IconDownload, IconEdit, IconExternal, IconFolder, IconPaperclip } from './ui/Icons';
-import { api, RequestError } from '@/lib/client/api';
-import { enfileirarPagina, filaItens, ouvirFila, paginaPendente } from '@/lib/client/fila';
+import { api } from '@/lib/client/api';
+import { enfileirarPagina, filaItens, gravarPagina, ouvirFila, paginaPendente, podeEsperar } from '@/lib/client/fila';
+import { juntar, mesmosItens } from '@/lib/juntar';
 import { PageHistory } from './PageHistory';
 import { PageFiles, loadPageFiles } from './PageFiles';
 import { FileViewer, viewKind } from './FileViewer';
@@ -90,20 +91,6 @@ function versaoDaEtiqueta(tag: string | null): string | null {
   return p && p.length >= 2 && p[1] ? p[1] : null;
 }
 
-/**
- * Junta o que esta aba mudou (de `base` para `meu`) com o que já está salvo (`atual`), chave por chave.
- * Se a mesma chave mudou aqui e em outro lugar, não dá para juntar: devolve null.
- */
-function juntar(base: Record<string, string>, meu: Record<string, string>, atual: Record<string, string>): Record<string, string> | null {
-  const final = { ...atual };
-  for (const k of new Set([...Object.keys(base), ...Object.keys(meu)])) {
-    if (base[k] === meu[k]) continue;
-    if (atual[k] !== base[k] && atual[k] !== meu[k]) return null;
-    if (meu[k] === undefined) delete final[k]; else final[k] = meu[k];
-  }
-  return final;
-}
-
 export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDrawer }: Props) {
   const abrirMenu = useRef(onOpenDrawer);
   abrirMenu.current = onOpenDrawer;
@@ -127,6 +114,8 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
   const baseRef = useRef<Record<string, string>>({});
   // Versão desses dados (vem na etiqueta da página): o servidor recusa gravar por cima de uma versão mais nova
   const versaoRef = useRef<string | null>(null);
+  // O que a página aberta na tela tem (pode estar atrás de baseRef, se mudanças de outro aparelho foram juntadas)
+  const quadroRef = useRef<{ v: Record<string, string> }>({ v: {} });
   useEffect(() => {
     if (!src) return;
     let vivo = true;
@@ -142,6 +131,7 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
         const pronto = prepararDoc(t, pend);
         if (!vivo) return;
         baseRef.current = pronto.base;
+        quadroRef.current = { v: pend ?? pronto.base };
         versaoRef.current = pend ? null : versaoDaEtiqueta(r.headers.get('etag'));
         if (pend) setSaveState('offline');
         setDoc(prepararOutras(pronto.html));
@@ -158,64 +148,72 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
 
   // Recebe os dados que a página grava e salva no ORBE (com histórico)
   useEffect(() => {
-    let pending: Record<string, string> | null = null;
+    let pending: { items: Record<string, string>; quadro: { v: Record<string, string> } } | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let inflight = Promise.resolve();
     let avisado = false;
-    // Sem conexão: guarda no aparelho; a fila envia quando a conexão voltar
+    // Sem conexão (ou o servidor falhou): guarda no aparelho; a fila envia quando der
     const guardarOffline = (items: Record<string, string>) => {
       setSaveState('offline');
-      return enfileirarPagina(channel.id, baseRef.current, items).then(() => {
-        if (!avisado) { avisado = true; toast.success('Sem conexão: o que você mudar nesta página fica salvo no aparelho e sobe quando a conexão voltar.'); }
+      return enfileirarPagina(channel.id, baseRef.current, items, versaoRef.current).then(() => {
+        if (!avisado) { avisado = true; toast.success('Sem conexão com o ORBE: o que você mudar nesta página fica salvo no aparelho e sobe sozinho quando a conexão voltar.'); }
       }).catch(() => { setSaveState('error'); toast.error('Não foi possível guardar os dados da página neste aparelho.'); });
+    };
+    // Entraram mudanças de outro aparelho: reabre a página para mostrá-las. Se ela está em uso, espera um
+    // clique fora dela, para não apagar o que está sendo digitado (até lá, salvar continua seguro).
+    let reabrir = false;
+    const reabrirAgora = () => {
+      if (!reabrir || pending) return;
+      reabrir = false;
+      setFrameKey((k) => k + 1);
+    };
+    const mostrarJuntadas = () => {
+      reabrir = true;
+      const emUso = document.activeElement === frame.current;
+      toast.success(`Esta página também tinha mudado em outra aba ou aparelho. As mudanças foram juntadas${emUso ? '; clique fora dela para ver as de lá' : ''}.`);
+      if (!emUso) reabrirAgora();
     };
     const flush = () => {
       timer = null;
-      const items = pending; pending = null;
-      if (!items) return;
+      const p = pending; pending = null;
+      if (!p) return;
       inflight = inflight.then(async () => {
-        // Com alterações offline ainda na fila, as novas entram nela também (sobem juntas, na ordem)
         await filaItens().catch(() => []);
-        if (estaOffline() || paginaPendente(channel.id)) { await guardarOffline(items); return; }
+        const pend = paginaPendente(channel.id);
+        // Só o que mudou na tela desde a última vez entra por cima do que já está salvo (ou na fila)
+        const items = juntar(p.quadro.v, p.items, pend ?? baseRef.current, true)!;
+        p.quadro.v = p.items;
+        // Com alterações offline ainda na fila, as novas entram nela também (sobem juntas, na ordem)
+        if (estaOffline() || pend) { await guardarOffline(items); return; }
         setSaveState('saving');
         try {
-          const put = (it: Record<string, string>, base: string | null) =>
-            api<{ entry: { id: string } | null }>(`/api/channels/${channel.id}/page/state`, { method: 'PUT', body: base ? { items: it, base } : { items: it } });
-          let final = items, recarregar = false, r: { entry: { id: string } | null };
-          try {
-            r = await put(items, versaoRef.current);
-          } catch (e) {
-            if (!(e instanceof RequestError && e.status === 409)) throw e;
-            // Outra aba ou aparelho salvou depois que esta abriu: junta só o que não bate de frente
-            const atual = await api<{ items: Record<string, string>; versao: string }>(`/api/channels/${channel.id}/page/state`);
-            const junto = juntar(baseRef.current, items, atual.items ?? {});
-            if (!junto) {
-              setSaveState('idle');
-              toast.error('Esta página foi mudada em outra aba ou aparelho, e esta aba estava desatualizada. Nada foi gravado por cima: ela vai abrir a versão mais nova. Refaça aqui a última mudança.');
-              setFrameKey((k) => k + 1);
-              return;
-            }
-            final = junto; recarregar = true;
-            r = await put(final, atual.versao);
-          }
-          if (r.entry) versaoRef.current = r.entry.id;
-          if (src) await atualizarCopiaPagina(src, final, r.entry?.id ?? null);
-          baseRef.current = final;
+          const r = await gravarPagina(channel.id, baseRef.current, items, versaoRef.current);
+          baseRef.current = r.final;
+          versaoRef.current = r.versao;
+          if (src) await atualizarCopiaPagina(src, r.final, r.versao);
           setSaveState('saved');
-          if (recarregar) { toast.success('Esta página tinha mudado em outra aba ou aparelho. As duas mudanças foram juntadas.'); setFrameKey((k) => k + 1); }
+          if (!mesmosItens(r.final, items)) mostrarJuntadas();
         } catch (e) {
-          if (e instanceof RequestError && e.status === 409) { setSaveState('idle'); toast.error('A página mudou de novo em outro lugar. Ela vai abrir a versão mais nova; refaça aqui a última mudança.'); setFrameKey((k) => k + 1); return; }
-          if (e instanceof RequestError && e.status === 0) { await guardarOffline(items); return; }
-          setSaveState('error'); toast.error('A página não conseguiu salvar no ORBE. Tente de novo.');
+          // Nada se perde: vai para a fila
+          if (podeEsperar(e)) { await guardarOffline(items); return; }
+          setSaveState('error'); toast.error(`A página não conseguiu salvar no ORBE: ${(e as Error).message}`);
         }
       });
       gravando = inflight;
     };
     const semFila = ouvirFila((e) => {
       if (e.item.channel_id !== channel.id) return;
-      if (e.tipo === 'pagina') setSaveState('saved');
+      if (e.tipo === 'pagina') {
+        baseRef.current = e.final;
+        versaoRef.current = e.versao;
+        if (src) void atualizarCopiaPagina(src, e.final, e.versao);
+        if (paginaPendente(channel.id)) return; // ainda há mudanças mais novas subindo
+        setSaveState('saved');
+        if (!mesmosItens(e.final, e.item.items)) mostrarJuntadas();
+      }
       if (e.tipo === 'descartado') { setSaveState('error'); toast.error(`Os dados da página guardados offline foram recusados: ${e.erro}`); }
     });
+    document.addEventListener('pointerdown', reabrirAgora); // cliques dentro do quadro não chegam aqui
     // Lista dos arquivos da página, reaproveitada entre pedidos (a página pode pedir dezenas de imagens)
     let filesCache: ReturnType<typeof loadPageFiles> | null = null;
     const pageFiles = () => (filesCache ??= loadPageFiles(channel.id).catch((err) => { filesCache = null; throw err; }));
@@ -264,11 +262,11 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
       // A página pediu para abrir a lista de canais (ex.: deslizou para a direita na primeira aba)
       if (d?.orbe === 'menu') { abrirMenu.current?.(); return; }
       if (d?.orbe !== 'storage' || !d.items || typeof d.items !== 'object') return;
-      pending = d.items as Record<string, string>;
+      pending = { items: d.items as Record<string, string>, quadro: quadroRef.current };
       if (!timer) timer = setTimeout(flush, 400);
     };
     window.addEventListener('message', onMsg);
-    return () => { semFila(); window.removeEventListener('message', onMsg); if (timer) { clearTimeout(timer); flush(); } };
+    return () => { semFila(); document.removeEventListener('pointerdown', reabrirAgora); window.removeEventListener('message', onMsg); if (timer) { clearTimeout(timer); flush(); } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [channel.id]);
 

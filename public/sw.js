@@ -70,6 +70,9 @@ async function aparar() {
   }
 }
 
+/** Servidor ou banco fora do ar, ou hospedagem pausada por limite de uso (402): vale a cópia do aparelho. */
+const foraDoAr = (res) => res.status >= 500 || res.status === 402;
+
 async function semConexao(req) {
   return new Response(JSON.stringify({ error: 'Sem conexão e sem cópia salva deste conteúdo no aparelho.' }), {
     status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8', [MARCA]: 'nenhuma' },
@@ -86,7 +89,7 @@ async function navegacao(req) {
   const url = new URL(req.url);
   try {
     const res = await fetch(req);
-    if (res.status >= 500) { // servidor ou banco fora do ar: melhor a cópia do que uma tela de erro
+    if (foraDoAr(res)) { // melhor a cópia do que uma tela de erro
       const copia = await caches.match('/', { cacheName: DADOS });
       if (copia) return copia;
     }
@@ -116,7 +119,7 @@ async function dados(req) {
     }
     if (res.status === 401) { await apagarCopia(); return res; }
     if (res.ok) await guardar(DADOS, req.url, res.clone());
-    if (res.status >= 500) return (await copiaDosDados(req.url)) || res;
+    if (foraDoAr(res)) return (await copiaDosDados(req.url)) || res;
     return res;
   } catch {
     return (await copiaDosDados(req.url)) || semConexao(req);

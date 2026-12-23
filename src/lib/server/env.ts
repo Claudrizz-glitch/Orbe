@@ -13,5 +13,6 @@ export const env = {
   get supabaseServiceKey() { return required('SUPABASE_SERVICE_ROLE_KEY'); },
   get passwordHash() { return required('ORBE_PASSWORD_HASH'); },
   get sessionSecret() { return process.env.ORBE_SESSION_SECRET?.trim() || ''; },
-  isProd: process.env.NODE_ENV === 'production',
+  /** Cookie só por https. ORBE_REDE_LOCAL=1 libera http, para abrir pelo Wi-Fi de casa; na Vercel é ignorado. */
+  get cookieSeguro() { return process.env.NODE_ENV === 'production' && (!!process.env.VERCEL || process.env.ORBE_REDE_LOCAL !== '1'); },
 };

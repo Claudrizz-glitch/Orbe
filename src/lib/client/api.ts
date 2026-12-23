@@ -24,7 +24,23 @@ export async function apiUpload<T = unknown>(path: string, form: FormData): Prom
   return data as T;
 }
 
+/**
+ * Falha passageira (a internet voltando depois de abrir o notebook, o banco demorando a responder):
+ * tenta mais uma vez. Só no que pode ser repetido sem duplicar nada.
+ */
 export async function api<T = unknown>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  try {
+    return await pedir<T>(path, init);
+  } catch (e) {
+    const repetivel = ['GET', 'PUT', 'PATCH'].includes(init.method ?? 'GET');
+    if (!repetivel || !passageira(e) || !navigator.onLine) throw e;
+    await new Promise((r) => setTimeout(r, 1200));
+    return pedir<T>(path, init);
+  }
+}
+const passageira = (e: unknown) => e instanceof RequestError && (e.status === 0 || e.status >= 500);
+
+async function pedir<T>(path: string, init: { method?: string; body?: unknown }): Promise<T> {
   let res: Response;
   try {
     res = await fetch(path, {

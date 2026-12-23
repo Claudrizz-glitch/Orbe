@@ -13,7 +13,7 @@ const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 export function cookieOptions(expires: Date) {
   return {
     httpOnly: true,
-    secure: env.isProd,
+    secure: env.cookieSeguro,
     sameSite: 'lax' as const,
     path: '/',
     expires,

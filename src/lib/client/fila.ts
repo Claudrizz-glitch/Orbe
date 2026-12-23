@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { api, RequestError } from './api';
 import { uploadAttachment } from './upload';
+import { juntar } from '../juntar';
 import type { Attachment, Message } from '../types';
 
 /**
@@ -11,9 +12,8 @@ import type { Attachment, Message } from '../types';
  *
  * - mensagem: nova mensagem (com anexos) num canal de conversa
  * - editar / apagar: mudanças numa mensagem que já existe
- * - pagina: dados salvos por uma página HTML. Ao sincronizar, só as chaves que a página
- *   mudou offline são aplicadas sobre o estado atual do servidor (o que foi alterado em
- *   outro aparelho nesse meio tempo não é apagado).
+ * - pagina: dados salvos por uma página HTML. Se nada mudou no servidor nesse meio tempo, vão
+ *   direto; senão, são juntados item por item com o que foi alterado em outro aparelho.
  */
 export type Items = Record<string, string>;
 
@@ -25,14 +25,14 @@ export interface ItemMensagem extends Base {
 }
 export interface ItemEditar extends Base { tipo: 'editar'; channel_id: string; message_id: string; body: { content: string } }
 export interface ItemApagar extends Base { tipo: 'apagar'; channel_id: string; message_id: string }
-export interface ItemPagina extends Base { tipo: 'pagina'; channel_id: string; base: Items; items: Items }
+export interface ItemPagina extends Base { tipo: 'pagina'; channel_id: string; base: Items; items: Items; versao?: string | null }
 export type ItemFila = ItemMensagem | ItemEditar | ItemApagar | ItemPagina;
 
 export type EventoFila =
   | { tipo: 'mensagem'; item: ItemMensagem; message: Message; attachments: Attachment[] }
   | { tipo: 'editar'; item: ItemEditar; message: Message }
   | { tipo: 'apagar'; item: ItemApagar }
-  | { tipo: 'pagina'; item: ItemPagina }
+  | { tipo: 'pagina'; item: ItemPagina; final: Items; versao: string | null }
   | { tipo: 'descartado'; item: ItemFila; erro: string };
 
 // ── Armazenamento ──────────────────────────────────────────
@@ -111,10 +111,10 @@ export async function enfileirarExclusao(channel_id: string, message_id: string)
 }
 
 /** Guarda o estado da página; várias gravações offline viram uma só (a base é a do início). */
-export async function enfileirarPagina(channel_id: string, base: Items, items: Items) {
+export async function enfileirarPagina(channel_id: string, base: Items, items: Items, versao: string | null) {
   await carregar();
   const ja = itens.find((x): x is ItemPagina => x.tipo === 'pagina' && x.channel_id === channel_id);
-  await gravar(ja ? { ...ja, items } : { id: novoId(), criado: new Date().toISOString(), tipo: 'pagina', channel_id, base, items });
+  await gravar(ja ? { ...ja, items } : { id: novoId(), criado: new Date().toISOString(), tipo: 'pagina', channel_id, base, items, versao });
   agendar();
 }
 
@@ -140,7 +140,9 @@ export function useFila(): ItemFila[] {
 }
 
 // ── Envio ──────────────────────────────────────────────────
-const semRede = (e: unknown) => e instanceof RequestError ? e.status === 0 || e.status >= 500 : true;
+/** O servidor não recusou a mudança, só não pôde recebê-la agora: sem rede, fora do ar, sessão vencida, hospedagem pausada (402) ou excesso de pedidos (429). */
+export const podeEsperar = (e: unknown) => e instanceof RequestError ? [0, 401, 402, 429].includes(e.status) || e.status >= 500 : true;
+let falhas = 0; // seguidas: cada uma dobra a espera (30 s até 16 min), para não gastar tráfego à toa
 let rodando: Promise<void> | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -188,20 +190,43 @@ async function enviar(it: ItemFila) {
       return;
     }
     case 'pagina': {
-      const atual = (await api<{ items: Items }>(`/api/channels/${it.channel_id}/page/state`)).items ?? {};
-      const final: Items = { ...atual };
-      for (const k of new Set([...Object.keys(it.base), ...Object.keys(it.items)])) {
-        const antes = it.base[k], depois = it.items[k];
-        if (antes === depois) continue;          // a página não mexeu nesta chave
-        if (depois === undefined) delete final[k];
-        else final[k] = depois;
-      }
-      await api(`/api/channels/${it.channel_id}/page/state`, { method: 'PUT', body: { items: final } });
-      await tirar(it.id);
-      emitir({ tipo: 'pagina', item: it });
+      const { final, versao } = await gravarPagina(it.channel_id, it.base, it.items, it.versao ?? null);
+      // A página pode ter mudado de novo enquanto esta subia: o que veio depois continua na fila
+      const agora = itens.find((x): x is ItemPagina => x.id === it.id && x.tipo === 'pagina');
+      if (agora && agora.items !== it.items) {
+        await gravar({ ...agora, base: it.items, versao: null });
+        agendar();
+      } else await tirar(it.id);
+      emitir({ tipo: 'pagina', item: it, final, versao });
       return;
     }
   }
+}
+
+/**
+ * Salva os dados de uma página. `versao` é a que ela tinha aberta: se ainda for a mais nova, grava direto,
+ * sem baixar nada; se outra aba ou aparelho salvou depois (409), baixa o estado atual e junta as mudanças.
+ */
+export async function gravarPagina(canal: string, base: Items, items: Items, versao: string | null): Promise<{ final: Items; versao: string | null }> {
+  const url = `/api/channels/${canal}/page/state`;
+  let final = items;
+  for (let i = 0; i < 4; i++) {
+    if (versao) {
+      try {
+        const r = await api<{ entry: { id: string } | null }>(url, { method: 'PUT', body: { items: final, base: versao } });
+        return { final, versao: r.entry?.id ?? versao };
+      } catch (e) { if (!(e instanceof RequestError && e.status === 409)) throw e; }
+    }
+    const atual = await api<{ items: Items; versao: string }>(url);
+    final = juntar(base, items, atual.items ?? {}, true)!;
+    versao = atual.versao;
+    // Página que nunca salvou nada: não há versão para conferir
+    if (!versao) {
+      const r = await api<{ entry: { id: string } | null }>(url, { method: 'PUT', body: { items: final } });
+      return { final, versao: r.entry?.id ?? null };
+    }
+  }
+  throw new RequestError(0, 'A página está sendo mudada em outro lugar agora. A mudança ficou guardada e sobe em instantes.');
 }
 
 /** Envia tudo o que está na fila, em ordem. Para no primeiro erro de conexão. */
@@ -214,8 +239,9 @@ export function sincronizarFila(): Promise<void> {
         if (!itens.some((x) => x.id === it.id)) continue; // descartado enquanto isso
         try {
           await enviar(it);
+          falhas = 0;
         } catch (e) {
-          if (semRede(e)) { agendar(30_000); return; }
+          if (podeEsperar(e)) { agendar(30_000 * 2 ** Math.min(falhas++, 5)); return; }
           // O servidor recusou (ex.: o canal foi apagado): tira da fila e avisa
           const erro = (e as Error).message;
           await tirar(it.id);
@@ -227,7 +253,7 @@ export function sincronizarFila(): Promise<void> {
 }
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('online', () => agendar(500));
+  window.addEventListener('online', () => { falhas = 0; agendar(500); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && itens.length) agendar(500); });
   void carregar().then(() => { if (itens.length) agendar(1500); });
 }
