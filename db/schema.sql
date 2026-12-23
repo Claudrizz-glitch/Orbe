@@ -135,6 +135,7 @@ create table if not exists settings (
 
 -- Dados salvos pelas páginas HTML (o "localStorage" delas) e o histórico de
 -- alterações: cada linha é um retrato completo; a mais recente é o estado atual.
+-- changes guarda só observações ([{note}]); o que mudou é calculado com a linha anterior.
 create table if not exists page_history (
   id          uuid primary key default gen_random_uuid(),
   channel_id  uuid not null references channels(id) on delete cascade,

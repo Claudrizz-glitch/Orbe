@@ -1,7 +1,7 @@
 import { ApiError, json, protectedRoute, readBody } from '@/lib/server/api';
 import { store } from '@/lib/server/store';
 import * as v from '@/lib/server/validate';
-import { currentItems, history, saveItems, ultimaVersao, validItems } from '@/lib/server/pageState';
+import { currentItems, history, mudancas, saveItems, ultimaVersao, validItems } from '@/lib/server/pageState';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -20,9 +20,9 @@ export const GET = protectedRoute<Ctx>(async (req, { params }) => {
   await pageChannel(id);
   const versao = req.nextUrl.searchParams.get('versao');
   if (versao) {
-    const [r] = await store().select<{ changes: unknown }>('page_history', { cols: 'changes', eq: { id: v.uuid(versao, 'Versão'), channel_id: id } });
-    if (!r) throw new ApiError(404, 'Versão não encontrada.');
-    return json({ changes: r.changes });
+    const changes = await mudancas(id, v.uuid(versao, 'Versão'));
+    if (!changes) throw new ApiError(404, 'Versão não encontrada.');
+    return json({ changes });
   }
   if (req.nextUrl.searchParams.has('lista')) return json({ history: await history(id) });
   // A versão é lida antes: se algo for salvo no meio, a próxima gravação com ela é recusada e refeita

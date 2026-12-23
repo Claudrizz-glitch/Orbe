@@ -10,7 +10,7 @@ import { CSS } from '@dnd-kit/utilities';
 import type { Category, Channel, Space } from '@/lib/types';
 import { childrenOf, descendantsOf, rootsOf } from '@/lib/categoryTree';
 import type { SyncState } from '@/lib/client/useWorkspace';
-import { useCopia } from '@/lib/client/copiaCompleta';
+import { baixarGrandes, useCopia } from '@/lib/client/copiaCompleta';
 import { useContextMenu, type MenuEntry } from './ui/ContextMenu';
 import { IconAlert, IconCheck, IconChevron, IconCloudOff, IconFolder, IconHash, IconLogout, IconMore, IconPage, IconPlus, IconRefresh, IconUsers } from './ui/Icons';
 
@@ -311,5 +311,15 @@ function SyncBadge({ state, onRetry }: { state: SyncState; onRetry: () => void }
   }
   if (copia.fase === 'copiando') return <span className="sync sync--saving"><span className="spinner" /> Cópia offline {copia.feitos}/{copia.total}</span>;
   if (copia.fase === 'incompleta') return <span className="sync sync--offline"><IconCloudOff size={15} /> Cópia offline incompleta</span>;
-  return <span className="sync sync--ok"><IconCheck size={15} /> {copia.fase === 'pronta' ? 'Pronto para offline' : 'Sincronizado'}</span>;
+  const pronto = <span className="sync sync--ok"><IconCheck size={15} /> {copia.fase === 'pronta' ? 'Pronto para offline' : 'Sincronizado'}</span>;
+  if (copia.fase !== 'pronta' || !copia.grandes.length) return pronto;
+  const n = copia.grandes.length, mb = Math.ceil(copia.grandes.reduce((t, g) => t + g.bytes, 0) / 1024 / 1024);
+  return (
+    <span className="sync-grupo">
+      {pronto}
+      <button className="sync sync__grandes" onClick={() => void baixarGrandes()} title="Arquivos grandes só ficam neste aparelho depois de abertos uma vez. Clique para baixar todos agora e poder abri-los sem internet.">
+        Baixar tudo: {n} {n === 1 ? 'arquivo grande' : 'arquivos grandes'}, {mb} MB
+      </button>
+    </span>
+  );
 }
