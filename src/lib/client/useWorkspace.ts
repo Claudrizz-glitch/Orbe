@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api';
 import type { Category, Channel, Space, Workspace } from '../types';
 
-export type SyncState = 'idle' | 'saving' | 'error' | 'offline';
+export type SyncState = 'idle' | 'saving' | 'error' | 'desatualizado' | 'offline';
 
 export interface SpaceInput { name: string; icon: string | null; color: string | null }
 export interface CategoryInput { name: string; icon: string | null; color: string | null; parent_id?: string | null }
@@ -24,7 +24,8 @@ const byPos = <T extends { position: number }>(a: T, b: T) => a.position - b.pos
 export function useWorkspace(initial: Workspace) {
   const [ws, setWs] = useState<Workspace>(initial);
   const [pending, setPending] = useState(0);
-  const [lastError, setLastError] = useState<string | null>(null);
+  const [lastError, setLastError] = useState<string | null>(null); // falha ao salvar
+  const [semLer, setSemLer] = useState(false);                     // falha só ao atualizar a lista de canais
   const [online, setOnline] = useState(true);
   const wsRef = useRef(ws);
   wsRef.current = ws;
@@ -44,10 +45,17 @@ export function useWorkspace(initial: Workspace) {
   }, []);
 
   const refresh = useCallback(async () => {
-    const data = await track(api<Workspace>('/api/workspace'));
-    setWs(data);
-    return data;
-  }, [track]);
+    try {
+      const data = await api<Workspace>('/api/workspace');
+      setWs(data);
+      setSemLer(false);
+      setLastError(null); // a tela voltou a ser igual ao que está salvo
+      return data;
+    } catch (e) {
+      setSemLer(true); // nada deixou de ser salvo: só não deu para conferir se há novidades
+      throw e;
+    }
+  }, []);
 
   // Conexão + atualização ao voltar para a aba (sincronização entre dispositivos
   // até o tempo real ser adicionado na Fase 8).
@@ -66,7 +74,7 @@ export function useWorkspace(initial: Workspace) {
     };
   }, [refresh]);
 
-  const sync: SyncState = !online ? 'offline' : pending > 0 ? 'saving' : lastError ? 'error' : 'idle';
+  const sync: SyncState = !online ? 'offline' : pending > 0 ? 'saving' : lastError ? 'error' : semLer ? 'desatualizado' : 'idle';
 
   // ── Espaços ──────────────────────────────────────────────
   const createSpace = useCallback(async (input: SpaceInput) => {

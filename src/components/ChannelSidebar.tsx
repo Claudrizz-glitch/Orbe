@@ -302,6 +302,13 @@ function SyncBadge({ state, onRetry }: { state: SyncState; onRetry: () => void }
       </button>
     );
   }
+  if (state === 'desatualizado') {
+    return (
+      <button className="sync sync--offline" onClick={onRetry} title="Não deu para buscar novidades no servidor. Nada deixou de ser salvo. Clique para tentar de novo.">
+        <IconCloudOff size={15} /> Sem atualizar <IconRefresh size={14} />
+      </button>
+    );
+  }
   if (copia.fase === 'copiando') return <span className="sync sync--saving"><span className="spinner" /> Cópia offline {copia.feitos}/{copia.total}</span>;
   if (copia.fase === 'incompleta') return <span className="sync sync--offline"><IconCloudOff size={15} /> Cópia offline incompleta</span>;
   return <span className="sync sync--ok"><IconCheck size={15} /> {copia.fase === 'pronta' ? 'Pronto para offline' : 'Sincronizado'}</span>;

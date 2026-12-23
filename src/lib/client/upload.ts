@@ -6,6 +6,15 @@ import type { Attachment, Channel } from '../types';
 export const MAX_FILE = 25 * 1024 * 1024;
 const CHUNK = 3 * 1024 * 1024; // abaixo do limite de ~4,5 MB por requisição da Vercel
 
+/** randomUUID não existe em páginas http (ORBE aberto pelo Wi-Fi de casa). */
+function novoId(): string {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-');
+}
+
 /** Dimensões de uma imagem (para reservar espaço na tela antes de carregar). */
 async function imageSize(file: File): Promise<{ w: number; h: number } | null> {
   if (!file.type.startsWith('image/') || file.type.includes('svg')) return null;
@@ -25,7 +34,7 @@ async function imageSize(file: File): Promise<{ w: number; h: number } | null> {
 export async function uploadAttachment(messageId: string, file: File, onProgress?: (p: number) => void, replaceId?: string): Promise<Attachment> {
   if (file.size > MAX_FILE) throw new RequestError(413, `“${file.name}” passa de 25 MB.`);
   if (!file.size) throw new RequestError(400, `“${file.name}” está vazio.`);
-  const upload = crypto.randomUUID();
+  const upload = novoId();
   const parts = Math.max(1, Math.ceil(file.size / CHUNK));
   const dims = await imageSize(file);
   let result: Attachment | null = null;
@@ -63,7 +72,7 @@ export async function uploadAttachment(messageId: string, file: File, onProgress
 export async function uploadPage(channelId: string, html: Blob, onProgress?: (p: number) => void): Promise<Channel> {
   if (html.size > MAX_FILE) throw new RequestError(413, 'A página passa de 25 MB.');
   if (!html.size) throw new RequestError(400, 'A página está vazia.');
-  const upload = crypto.randomUUID();
+  const upload = novoId();
   const parts = Math.max(1, Math.ceil(html.size / CHUNK));
   let channel: Channel | null = null;
   for (let part = 0; part < parts; part++) {
