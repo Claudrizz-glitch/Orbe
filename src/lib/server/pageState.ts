@@ -7,8 +7,8 @@ import { ApiError } from './api';
  * Dados salvos pelas páginas HTML (o "localStorage" delas).
  * A página roda isolada (sandbox, sem acesso ao ORBE), então o ORBE injeta um
  * localStorage próprio que começa com o estado salvo e avisa o ORBE a cada mudança.
- * Cada gravação vira uma linha em page_history (retrato completo + o que mudou),
- * o que permite ver e restaurar versões anteriores.
+ * Cada gravação vira uma linha em page_history (retrato completo), o que permite ver e
+ * restaurar versões anteriores. O que mudou é calculado na hora, comparando com a anterior.
  */
 
 export type Items = Record<string, string>;
@@ -54,18 +54,36 @@ export async function history(channelId: string, limit = 300): Promise<Pick<Hist
   });
 }
 
+/** O que mudou de um retrato para outro. */
+function comparar(antes: Items, depois: Items): Change[] {
+  const out: Change[] = [];
+  for (const key of new Set([...Object.keys(antes), ...Object.keys(depois)])) {
+    const a = antes[key] ?? null, b = depois[key] ?? null;
+    if (a !== b) out.push({ key, before: a, after: b });
+  }
+  return out;
+}
+
+/** O que mudou numa versão guardada, comparando com a versão anterior da mesma página. */
+export async function mudancas(channelId: string, versao: string): Promise<(Change & { note?: string })[] | null> {
+  const s = store();
+  const [r] = await s.select<HistoryRow>('page_history', { cols: 'items, changes, at', eq: { id: versao, channel_id: channelId } });
+  if (!r) return null;
+  const [antes] = await s.select<HistoryRow>('page_history', {
+    cols: 'items', eq: { channel_id: channelId }, lt: { at: r.at }, order: [{ col: 'at', asc: false }], limit: 1,
+  });
+  const out: (Change & { note?: string })[] = comparar(antes?.items ?? {}, r.items);
+  const note = (r.changes as { note?: string }[]).find((c) => c.note)?.note;
+  if (note && out.length) out[0].note = note;
+  return out;
+}
+
 /** Grava o novo estado se algo mudou; devolve a entrada criada (ou null). */
 export async function saveItems(channelId: string, items: Items, note?: string): Promise<Pick<HistoryRow, 'id' | 'at'> | null> {
   const s = store();
   const before = await currentItems(channelId);
-  const keys = new Set([...Object.keys(before), ...Object.keys(items)]);
-  const changes: (Change & { note?: string })[] = [];
-  for (const key of keys) {
-    const a = before[key] ?? null, b = items[key] ?? null;
-    if (a !== b) changes.push({ key, before: a, after: b });
-  }
-  if (!changes.length) return null;
-  if (note) changes[0].note = note;
+  if (!comparar(before, items).length) return null;
+  const changes = note ? [{ note }] : []; // só a observação: guardar o antes e o depois dobraria o espaço
   const [row] = await s.insert<HistoryRow>('page_history', [{ channel_id: channelId, at: new Date().toISOString(), items, changes }], { cols: 'id, at' });
 
   // Mantém só as versões mais recentes

@@ -131,6 +131,17 @@ export const postgresStore: Store = {
     return (r as unknown as { n: number }).n;
   },
 
+  async marcasConversas() {
+    // Calculada dentro do banco: só as impressões saem dele, não o conteúdo
+    const rows = await sql().unsafe(`
+      select c.id, md5(concat_ws('|', c.sort_mode,
+        (select string_agg(md5(m::text), '' order by m.id) from messages m where m.channel_id = c.id),
+        (select string_agg(md5(a::text), '' order by a.id) from attachments a join messages m on m.id = a.message_id where m.channel_id = c.id),
+        (select string_agg(md5(concat_ws('|', r.id, r.identity_id, r.content)), '' order by m.id) from messages m join messages r on r.id = m.reply_to_id where m.channel_id = c.id)
+      )) as marca from channels c where c.kind <> 'page'`);
+    return Object.fromEntries((rows as unknown as { id: string; marca: string }[]).map((r) => [r.id, r.marca]));
+  },
+
   async reorder(t, ids) {
     if (!['spaces', 'categories', 'channels', 'identities', 'messages'].includes(t)) throw new Error('Tabela não permitida.');
     await sql().unsafe(

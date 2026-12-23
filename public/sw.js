@@ -6,7 +6,9 @@
  * - O app faz uma cópia completa (todos os canais, páginas e arquivos) passando por aqui.
  * - Envios (POST/PUT/PATCH/DELETE) não passam pelo service worker: o que é feito offline
  *   fica numa fila do próprio app (IndexedDB) e é enviado quando a conexão volta.
- * - Sair do ORBE, ou uma sessão recusada (401), apaga toda a cópia do aparelho.
+ * - Sair do ORBE apaga toda a cópia do aparelho.
+ * - Login vencido (401) apaga mensagens e páginas; os arquivos ficam trancados (não são entregues)
+ *   até entrar de novo, para não baixar centenas de MB outra vez.
  */
 const VERSAO = 'v1';
 const INTERFACE = `orbe-interface-${VERSAO}`; // código do app (_next/static, ícones)
@@ -33,6 +35,10 @@ self.addEventListener('activate', (e) => {
 async function apagarCopia() {
   await Promise.all([caches.delete(DADOS), caches.delete(ARQUIVOS)]);
 }
+
+/** Login vencido: sem a tela inicial guardada, arquivo() deixa de entregar os arquivos da cópia. */
+const trancarCopia = () => caches.delete(DADOS);
+const trancada = async () => !(await caches.match('/', { cacheName: DADOS }));
 
 self.addEventListener('message', (e) => {
   if (e.data && e.data.orbe === 'apagar-copia') e.waitUntil(apagarCopia());
@@ -95,7 +101,8 @@ async function navegacao(req) {
     }
     if (url.pathname === '/') {
       if (res.ok && !res.redirected && res.type === 'basic') await guardar(DADOS, '/', res.clone());
-      else if (res.redirected && new URL(res.url).pathname === '/login') await apagarCopia(); // sessão encerrada
+      // Sessão encerrada: a tela inicial só redireciona para o login (numa navegação, o destino vem oculto)
+      else if (res.type === 'opaqueredirect' || (res.redirected && new URL(res.url).pathname === '/login')) await trancarCopia();
     }
     return res;
   } catch {
@@ -117,7 +124,7 @@ async function dados(req) {
       headers.delete(MARCA); headers.delete(TAMANHO); // é a versão atual, não uma cópia de emergência
       return new Response(guardada.body, { headers });
     }
-    if (res.status === 401) { await apagarCopia(); return res; }
+    if (res.status === 401) { await trancarCopia(); return res; }
     if (res.ok) await guardar(DADOS, req.url, res.clone());
     if (foraDoAr(res)) return (await copiaDosDados(req.url)) || res;
     return res;
@@ -157,14 +164,31 @@ async function copiaDosDados(href) {
 
 /** Arquivos: o caminho de cada arquivo nunca muda de conteúdo, então a cópia vale sempre. */
 let desdeApara = 0;
-async function arquivo(req) {
+async function arquivo(e) {
+  const req = e.request;
   const url = new URL(req.url);
   const chave = url.origin + url.pathname; // ?view e ?download usam a mesma cópia
   const copia = await caches.match(chave, { cacheName: ARQUIVOS });
-  if (copia) return entregar(copia, req, url);
+  if (copia && !(await trancada())) return entregar(copia, req, url);
   try {
+    if (copia) { // trancada: só entrega se o servidor confirmar a sessão (sem baixar o arquivo de novo)
+      const vale = await fetch(chave, { credentials: 'same-origin', cache: 'no-store' });
+      if (vale.status !== 200) return vale;
+      vale.body?.cancel().catch(() => {});
+      return entregar(copia, req, url);
+    }
+    // Aberto em nova aba ou baixado: pede o arquivo inteiro, entrega já e guarda a cópia em segundo plano
+    if (url.search && !req.headers.has('range')) {
+      const inteiro = await fetch(chave, { credentials: 'same-origin' });
+      if (inteiro.status === 200) {
+        if ((Number(inteiro.headers.get('content-length')) || 0) <= MAIOR_ARQUIVO) e.waitUntil(guardar(ARQUIVOS, chave, inteiro.clone()));
+        return entregar(inteiro, req, url);
+      }
+      if (inteiro.status === 401) await trancarCopia();
+      return inteiro;
+    }
     const res = await fetch(req);
-    if (res.status === 401) { await apagarCopia(); return res; }
+    if (res.status === 401) { await trancarCopia(); return res; }
     const n = Number(res.headers.get('content-length')) || 0; // 0 = desconhecido
     if (res.status === 200 && !url.search && !req.headers.has('range') && n <= MAIOR_ARQUIVO) {
       desdeApara += await guardar(ARQUIVOS, chave, res.clone());
@@ -231,7 +255,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   // Arquivos e páginas abertos em quadro ou em nova aba são navegações: passam pela cópia também
-  if (url.pathname.startsWith('/api/files/')) { e.respondWith(arquivo(req)); return; }
+  if (url.pathname.startsWith('/api/files/')) { e.respondWith(arquivo(e)); return; }
   if (url.pathname.startsWith('/api/')) { e.respondWith(dados(req)); return; }
   if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/') ||
       url.pathname === '/icon.svg' || url.pathname === '/manifest.webmanifest') {

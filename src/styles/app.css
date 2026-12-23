@@ -92,6 +92,9 @@
 .sidebar__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 46px; padding: 0 8px 0 16px; border-top: 1px solid var(--border); flex: none; }
 
 .sync { display: inline-flex; align-items: center; gap: 7px; font-size: .75rem; font-weight: 400; color: var(--text-muted); letter-spacing: .01em; }
+.sync-grupo { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.sync__grandes { text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.sync__grandes:hover { color: var(--text-soft); }
 .sync--ok svg { color: var(--success); }
 .sync--saving { color: var(--text-soft); }
 .sync--offline { color: var(--warning); }
