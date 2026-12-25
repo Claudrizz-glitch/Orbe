@@ -1,5 +1,5 @@
 #!/bin/bash
-# Monta o app "ORBE local".  bash celular/android/monta.sh <pasta com jdk, build-tools, platform e chave> <pasta web de monta.mjs>  → <pasta>/saida/orbe-local.apk
+# Monta o app do ORBE.  bash celular/android/monta.sh <pasta com jdk, build-tools, platform e chave> <pasta web de monta.mjs>  → <pasta>/saida/orbe-local.apk
 set -e; A="$(cd "$(dirname "$0")" && pwd -W 2>/dev/null || pwd)"; W="$(cd "$2" && (pwd -W 2>/dev/null || pwd))"; cd "$1"; export JAVA_HOME="$(cygpath -m "$PWD"/jdk/*/)"; export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
 BT=build-tools/android-15; AJ=platform/android-34/android.jar; O=obra-local; rm -rf $O; mkdir -p $O/classes $O/dex $O/ativos saida; cp -r "$W" $O/ativos/web
 $BT/aapt2.exe compile --dir "$A/res" -o $O/res.zip

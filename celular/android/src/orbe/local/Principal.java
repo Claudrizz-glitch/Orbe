@@ -15,7 +15,7 @@ import java.net.URL;
 /** ORBE deste celular: banco, arquivos e programa ficam aqui. Não precisa de notebook, Wi-Fi nem internet. */
 public class Principal extends Activity {
   static final int ESCOLHER = 1, SALVAR = 2;
-  WebView orbe; boolean motorLigado; Servidor servidor; ValueCallback<Uri[]> escolha; String baixar;
+  WebView orbe; boolean motorLigado; Servidor servidor; ValueCallback<Uri[]> escolha; String baixar; File gerado;
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -63,8 +63,13 @@ public class Principal extends Activity {
       catch (Exception e) { Toast.makeText(this, "Este arquivo já está no celular: cartão sd/" + (i.pasta.isEmpty() ? "" : i.pasta + "/") + i.nome, Toast.LENGTH_LONG).show(); }
       return;
     }
-    String nome = Uri.parse(u).getQueryParameter("download"); if (nome == null || nome.length() < 3) nome = URLUtil.guessFileName(u, disposicao, tipo); baixar = u;
+    String nome = Uri.parse(u).getQueryParameter("download"); if (nome == null || nome.length() < 3) nome = URLUtil.guessFileName(u, disposicao, tipo); baixar = u; gerado = null;
     startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(tipo == null || tipo.isEmpty() ? "application/octet-stream" : tipo).putExtra(Intent.EXTRA_TITLE, nome), SALVAR);
+  }
+
+  void salvaGerado(File f, String nome, String tipo) {
+    runOnUiThread(() -> { if (isDestroyed()) return; gerado = f; baixar = null;
+      startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(tipo == null || tipo.isEmpty() ? "application/octet-stream" : tipo).putExtra(Intent.EXTRA_TITLE, nome), SALVAR); });
   }
 
   @Override protected void onActivityResult(int q, int r, Intent d) {
@@ -73,11 +78,13 @@ public class Principal extends Activity {
       if (r == RESULT_OK && d != null) { ClipData c = d.getClipData(); if (c != null) { l = new Uri[c.getItemCount()]; for (int i = 0; i < l.length; i++) l[i] = c.getItemAt(i).getUri(); } else if (d.getData() != null) l = new Uri[]{d.getData()}; }
       escolha.onReceiveValue(l); escolha = null;
     }
-    if (q == SALVAR && r == RESULT_OK && d != null && d.getData() != null && baixar != null) {
-      String u = baixar; Uri para = d.getData(); baixar = null;
+    if (q == SALVAR && r == RESULT_OK && d != null && d.getData() != null && (baixar != null || gerado != null)) {
+      String u = baixar; File g = gerado; Uri para = d.getData(); baixar = null; gerado = null;
       new Thread(() -> {
         String fim = "Arquivo salvo.";
-        try {
+        if (g != null) try (InputStream i = new FileInputStream(g); OutputStream o = getContentResolver().openOutputStream(para)) { byte[] b = new byte[65536]; for (int k; (k = i.read(b)) > 0; ) o.write(b, 0, k); }
+        catch (Exception e) { android.util.Log.w("orbe", "salvar", e); fim = "Não consegui salvar o arquivo."; } finally { g.delete(); }
+        else try {
           HttpURLConnection h = (HttpURLConnection) new URL(u).openConnection(); h.setRequestProperty("Cookie", "orbe_session=" + servidor.chave);
           if (h.getResponseCode() != 200) throw new IOException("resposta " + h.getResponseCode());
           try (InputStream i = h.getInputStream(); OutputStream o = getContentResolver().openOutputStream(para)) { byte[] b = new byte[65536]; for (int k; (k = i.read(b)) > 0; ) o.write(b, 0, k); }

@@ -101,7 +101,18 @@ final class Servidor {
       return cartao.responde(m, c, h);
     }
     if (c.startsWith(SINCRONIA)) return sincronia(m, u, c.substring(SINCRONIA.length()), h, b);
+    if (c.equals("/api/celular/baixa")) return m.equals("POST") && ENDERECO.equals(h.get("origin")) ? recebeBaixa(Uri.parse(u), b) : Resp.erro(403, "Recusado.");
     return motor(m, u, h, b);
+  }
+  /** Um arquivo gerado na tela chega em partes; no fim, a pessoa escolhe onde salvar. */
+  private Resp recebeBaixa(Uri x, byte[] b) throws IOException {
+    String id = String.valueOf(x.getQueryParameter("id")); if (!id.matches("[0-9a-f-]{36}")) return Resp.erro(400, "Recusado.");
+    File d = new File(ctx.getCacheDir(), "baixa"), f = new File(d, id); d.mkdirs(); long de = Long.parseLong(String.valueOf(x.getQueryParameter("de")));
+    if (de == 0) for (File v : d.listFiles()) if (System.currentTimeMillis() - v.lastModified() > 3600000) v.delete();
+    if (f.length() != de) return Resp.erro(400, "Parte fora de ordem.");
+    try (FileOutputStream o = new FileOutputStream(f, true)) { o.write(b); }
+    Principal t = tela; if ("1".equals(x.getQueryParameter("fim")) && t != null) t.salvaGerado(f, x.getQueryParameter("nome"), x.getQueryParameter("tipo"));
+    return Resp.json("{}");
   }
   /** Arquivos vão direto do cartão para a rede e de volta; o resto é com o motor (celular/sincronia.ts). */
   private Resp sincronia(String m, String u, String acao, Map<String, String> h, byte[] b) throws Exception {

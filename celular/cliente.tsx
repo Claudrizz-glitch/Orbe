@@ -1,3 +1,4 @@
+import { ligaDownloads } from './baixa';
 import { createRoot } from 'react-dom/client';
 import { OrbeApp } from '../src/components/OrbeApp';
 import { ToastProvider } from '../src/components/ui/Toasts';
@@ -13,4 +14,5 @@ async function abre() {
     <ToastProvider><ConfirmProvider><ContextMenuProvider><OrbeApp initial={inicial} /></ContextMenuProvider></ConfirmProvider></ToastProvider>,
   );
 }
+ligaDownloads();
 abre().catch((e: Error) => { const d = document.getElementById('orbe')!; d.textContent = `Não foi possível abrir o ORBE deste celular. ${e.message}`; d.style.padding = '30px'; });
