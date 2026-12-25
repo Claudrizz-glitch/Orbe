@@ -1,0 +1,100 @@
+package orbe.local;
+
+import android.app.*;
+import android.content.*;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.webkit.*;
+import android.widget.*;
+import java.io.*;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+/** ORBE deste celular: banco, arquivos e programa ficam aqui. Não precisa de notebook, Wi-Fi nem internet. */
+public class Principal extends Activity {
+  static final int ESCOLHER = 1, SALVAR = 2;
+  WebView orbe, motor; Servidor servidor; ValueCallback<Uri[]> escolha; String baixar;
+
+  @Override protected void onCreate(Bundle b) {
+    super.onCreate(b);
+    FrameLayout tela = new FrameLayout(this); tela.setBackgroundColor(Color.rgb(16, 15, 24)); tela.setFitsSystemWindows(true); setContentView(tela);
+    try { servidor = Servidor.liga(this); } catch (Exception e) {
+      android.util.Log.e("orbe", "servidor", e); TextView t = new TextView(this); t.setTextColor(Color.LTGRAY); t.setTextSize(17); t.setPadding(60, 120, 60, 60); t.setText("O ORBE deste celular não abriu.\n\n" + e.getMessage()); tela.addView(t); return;
+    }
+    motor = web(); motor.setWebChromeClient(new WebChromeClient() { @Override public boolean onConsoleMessage(ConsoleMessage m) { android.util.Log.i("orbe", "motor: " + m.message() + " (" + m.lineNumber() + ")"); return true; } }); motor.setWebViewClient(new Cliente()); tela.addView(motor, new FrameLayout.LayoutParams(1, 1)); motor.loadUrl(Servidor.ENDERECO_MOTOR + "/motor.html#" + servidor.novoMotor());
+    orbe = web(); tela.addView(orbe); orbe.setWebViewClient(new Cliente());
+    orbe.setWebChromeClient(new WebChromeClient() {
+      @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> r, FileChooserParams p) {
+        if (escolha != null) escolha.onReceiveValue(null); escolha = r;
+        Intent i = p.createIntent().putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+        try { startActivityForResult(i, ESCOLHER); return true; } catch (Exception e) { escolha = null; return false; }
+      }
+    });
+    orbe.setDownloadListener((u, a, d, m, n) -> baixa(u, d, m));
+    CookieManager.getInstance().setCookie(Servidor.ENDERECO, "orbe_session=" + servidor.chave + "; Path=/; HttpOnly; SameSite=Lax", ok -> orbe.loadUrl(Servidor.ENDERECO + "/"));
+    if (!Cartao.permitido()) pedePermissao();
+  }
+
+  final class Cliente extends WebViewClient {
+    @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+      if (r.getUrl().toString().startsWith((v == motor ? Servidor.ENDERECO_MOTOR : Servidor.ENDERECO) + "/")) return false;
+      String s = String.valueOf(r.getUrl().getScheme());
+      if (v == orbe && r.isForMainFrame() && r.hasGesture() && (s.equals("https") || s.equals("http"))) try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception e) { /* sem navegador */ }
+      return r.isForMainFrame();
+    }
+    /** Pouca memória: o Android fechou a tela ou o motor. Abre os dois de novo. */
+    @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { if (!isDestroyed()) recreate(); return true; }
+  }
+
+  void pedePermissao() {
+    new AlertDialog.Builder(this).setTitle("Ler o cartão deste celular").setMessage("Para o Gerenciador mostrar as fotos, músicas e documentos deste celular, autorize o acesso na próxima tela. O ORBE só lê a pasta \"cartão sd\": não apaga nem altera nada nela.")
+      .setPositiveButton("Autorizar", (d, w) -> startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName())))).setNegativeButton("Agora não", null).show();
+  }
+
+  /** Arquivo da pasta "cartão sd" já está no celular: abre. Os outros: a pessoa escolhe onde salvar. */
+  void baixa(String u, String disposicao, String tipo) {
+    if (!u.startsWith(Servidor.ENDERECO + "/")) { Toast.makeText(this, "Este tipo de download ainda não funciona no aplicativo.", Toast.LENGTH_LONG).show(); return; }
+    String c = String.valueOf(Uri.parse(u).getPath());
+    if (c.startsWith("/api/cartao/arquivo/")) {
+      Cartao.Item i = servidor.cartao.itens.get(c.substring(c.lastIndexOf('/') + 1)); if (i == null) return;
+      try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Abrir.de(i.id), Cartao.mime(i.nome)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); }
+      catch (Exception e) { Toast.makeText(this, "Este arquivo já está no celular: cartão sd/" + (i.pasta.isEmpty() ? "" : i.pasta + "/") + i.nome, Toast.LENGTH_LONG).show(); }
+      return;
+    }
+    String nome = Uri.parse(u).getQueryParameter("download"); if (nome == null || nome.length() < 3) nome = URLUtil.guessFileName(u, disposicao, tipo); baixar = u;
+    startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(tipo == null || tipo.isEmpty() ? "application/octet-stream" : tipo).putExtra(Intent.EXTRA_TITLE, nome), SALVAR);
+  }
+
+  @Override protected void onActivityResult(int q, int r, Intent d) {
+    if (q == ESCOLHER && escolha != null) {
+      Uri[] l = null;
+      if (r == RESULT_OK && d != null) { ClipData c = d.getClipData(); if (c != null) { l = new Uri[c.getItemCount()]; for (int i = 0; i < l.length; i++) l[i] = c.getItemAt(i).getUri(); } else if (d.getData() != null) l = new Uri[]{d.getData()}; }
+      escolha.onReceiveValue(l); escolha = null;
+    }
+    if (q == SALVAR && r == RESULT_OK && d != null && d.getData() != null && baixar != null) {
+      String u = baixar; Uri para = d.getData(); baixar = null;
+      new Thread(() -> {
+        String fim = "Arquivo salvo.";
+        try {
+          HttpURLConnection h = (HttpURLConnection) new URL(u).openConnection(); h.setRequestProperty("Cookie", "orbe_session=" + servidor.chave);
+          if (h.getResponseCode() != 200) throw new IOException("resposta " + h.getResponseCode());
+          try (InputStream i = h.getInputStream(); OutputStream o = getContentResolver().openOutputStream(para)) { byte[] b = new byte[65536]; for (int k; (k = i.read(b)) > 0; ) o.write(b, 0, k); }
+        } catch (Exception e) { android.util.Log.w("orbe", "salvar", e); fim = "Não consegui salvar o arquivo."; }
+        String t = fim; runOnUiThread(() -> Toast.makeText(this, t, Toast.LENGTH_LONG).show());
+      }).start();
+    }
+  }
+
+  @Override protected void onPause() { super.onPause(); CookieManager.getInstance().flush(); }
+  @Override protected void onDestroy() { if (orbe != null) orbe.destroy(); if (motor != null) motor.destroy(); super.onDestroy(); }
+
+  WebView web() {
+    WebView w = new WebView(this); WebSettings s = w.getSettings();
+    s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setMediaPlaybackRequiresUserGesture(true);
+    w.setBackgroundColor(Color.rgb(16, 15, 24)); return w;
+  }
+
+  @Override public void onBackPressed() { if (orbe != null && orbe.canGoBack()) orbe.goBack(); else super.onBackPressed(); }
+}

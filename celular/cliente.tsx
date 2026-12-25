@@ -1,0 +1,16 @@
+import { createRoot } from 'react-dom/client';
+import { OrbeApp } from '../src/components/OrbeApp';
+import { ToastProvider } from '../src/components/ui/Toasts';
+import { ConfirmProvider } from '../src/components/ui/ConfirmDialog';
+import { ContextMenuProvider } from '../src/components/ui/ContextMenu';
+
+/** A mesma árvore de src/app/page.tsx, montada no aparelho. */
+async function abre() {
+  const r = await fetch('/api/celular/inicio', { credentials: 'same-origin', cache: 'no-store' });
+  if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? 'O ORBE não respondeu.');
+  const inicial = await r.json();
+  createRoot(document.getElementById('orbe')!).render(
+    <ToastProvider><ConfirmProvider><ContextMenuProvider><OrbeApp initial={inicial} /></ContextMenuProvider></ConfirmProvider></ToastProvider>,
+  );
+}
+abre().catch((e: Error) => { const d = document.getElementById('orbe')!; d.textContent = `Não foi possível abrir o ORBE deste celular. ${e.message}`; d.style.padding = '30px'; });
