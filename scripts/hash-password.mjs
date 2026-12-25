@@ -17,7 +17,7 @@ function finish(pw) {
     console.error('A senha precisa ter pelo menos 8 caracteres.');
     process.exit(1);
   }
-  console.log('\nCole esta linha no .env.local (e nas variáveis da Vercel):\n');
+  console.log('\nCole esta linha no .env.local:\n');
   console.log(`ORBE_PASSWORD_HASH=${hash(pw)}\n`);
 }
 

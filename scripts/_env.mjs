@@ -16,7 +16,7 @@ export async function connect() {
   loadEnv();
   const url = process.env.DATABASE_URL?.trim();
   if (!url) {
-    console.error('DATABASE_URL não encontrada. Cole a connection string do Neon no .env.local.');
+    console.error('DATABASE_URL não encontrada. Preencha o endereço do seu Postgres no .env.local.');
     process.exit(1);
   }
   const { default: postgres } = await import('postgres');

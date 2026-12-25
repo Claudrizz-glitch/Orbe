@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biblioteca</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#f6f7f9; --card:#fff; --ink:#1b1f27; --muted:#5d6675; --line:#e2e5eb;
+  --accent:#2f5bea; --accent-soft:#e6ecff;
+  --ti:#2f5bea; --ger:#d9822b; --leg:#8a4fd0; --int:#1f9d6b;
+  --ok:#1f9d6b; --warn:#d9822b; --bad:#d64545;
+  --b-warm:#9aa5b8; --b-diag:#d9822b; --b-teo:#2f5bea; --b-q:#1f9d6b; --b-cor:#d64545; --b-rev:#8a4fd0; --b-mini:#c2478f; --b-rec:#3aa6b9; --b-reg:#7a8190;
+}
+@media all{ /* sempre escuro */
+  :root{--bg:#12151b;--card:#1b2029;--ink:#e8ebf1;--muted:#98a2b3;--line:#2a313d;--accent:#6f93ff;--accent-soft:#22305a;
+  --ti:#6f93ff;--ger:#f0a354;--leg:#b88af0;--int:#4cc794;--b-warm:#6b7589;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:16px 20px;position:sticky;top:0;z-index:10}
+.wrap{max-width:1150px;margin:0 auto}
+h1{font-size:18px;margin:0}
+.sub{color:var(--muted);font-size:13px}
+.top{display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 12px;text-align:center;min-width:90px}
+.stat b{display:block;font-size:18px}
+.stat span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.pbar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--line);margin-top:12px;gap:2px}
+.pbar i{flex:1;background:var(--line);display:block}
+.pbar i.done{background:var(--ok)} .pbar i.cur{background:var(--accent)}
+.pbar i.f{flex:1}
+nav{display:flex;gap:4px;margin-top:12px;flex-wrap:wrap}
+nav button{border:0;background:transparent;color:var(--muted);padding:7px 14px;border-radius:8px;cursor:pointer;font:inherit;font-weight:600}
+nav button.on{background:var(--accent-soft);color:var(--accent)}
+main{padding:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.card h2{margin:0 0 4px;font-size:17px}
+.card h3{margin:16px 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;color:#fff;margin-right:6px}
+.chip.TI{background:var(--ti)} .chip.Gerais{background:var(--ger)} .chip.Legislação{background:var(--leg)} .chip.Integração{background:var(--int)} .chip.F{background:var(--int)}
+.chip.soft{background:var(--accent-soft);color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:800px){.grid2,.grid3{grid-template-columns:1fr}}
+.timeline{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:12px 0 6px;gap:2px}
+.timeline div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;overflow:hidden;white-space:nowrap}
+.task{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer}
+.task.done{opacity:.55} .task.done .tt{text-decoration:line-through}
+.task input{margin-top:4px;width:18px;height:18px;accent-color:var(--ok)}
+.task .sw{width:6px;align-self:stretch;border-radius:3px;flex:none}
+.task .min{margin-left:auto;font-weight:700;white-space:nowrap;color:var(--muted)}
+.task .tt{font-weight:600} .task .dd{font-size:13px;color:var(--muted)}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:9px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn.sm{padding:4px 10px;font-size:13px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;width:100%}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+.banner{border-left:4px solid var(--warn);background:var(--card);border:1px solid var(--line);border-left-width:4px;padding:10px 14px;border-radius:10px;margin-bottom:12px;font-size:14px}
+.banner.bad{border-left-color:var(--bad)} .banner.ok{border-left-color:var(--ok)} .banner.info{border-left-color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.cell{display:block;padding:6px 8px;border-radius:8px;border:1px solid var(--line);cursor:pointer;text-align:center;font-size:12px;background:var(--bg)}
+.cell.done{background:var(--ok);color:#fff;border-color:var(--ok)}
+.cell.cur{border:2px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:700}
+.cell.sel{outline:2px dashed var(--accent);outline-offset:1px}
+.cell small{display:block;opacity:.8}
+.acc{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--card);overflow:hidden}
+.acc summary{padding:12px 16px;cursor:pointer;font-weight:600;list-style:none;display:flex;gap:10px;align-items:center}
+.acc summary::-webkit-details-marker{display:none}
+.acc summary .n{background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:1px 9px;font-weight:700}
+.acc .body{padding:4px 16px 16px}
+.rcol{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px}
+.rcol.now{border-color:var(--accent);background:var(--accent-soft)}
+.rcol h4{margin:0 0 4px;font-size:12px;text-transform:uppercase;color:var(--muted)}
+.bar{height:8px;border-radius:5px;background:var(--line);overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.pct{font-weight:700} .pct.bad{color:var(--bad)} .pct.warn{color:var(--warn)} .pct.mid{color:var(--accent)} .pct.ok{color:var(--ok)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+.flow span.p{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px 8px;cursor:pointer}
+.flow span.p.cur{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
+.muted{color:var(--muted)} .row{display:flex;gap:10px;flex-wrap:wrap}
+.hide{display:none}
+ul.t{margin:6px 0 0;padding-left:20px}
+.lks{display:flex;flex-direction:column;gap:6px}
+a.lk{display:block;padding:7px 11px;border:1px solid var(--line);border-radius:9px;color:var(--accent);text-decoration:none;font-size:13.5px;background:var(--bg)}
+a.lk:hover{background:var(--accent-soft)}
+
+/* ===================== BIBLIOTECA ===================== */
+.bib-switch{background:var(--card);border-bottom:1px solid var(--line);padding:10px 20px}
+.bib-switch .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bib-brand{font:600 20px/1.2 Georgia,serif;display:flex;align-items:center;gap:8px}
+.bib-brand small{font:500 12px/1 system-ui,sans-serif;color:var(--muted)}
+.bib-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.bib-tabs button{border:1px solid var(--line);border-radius:12px;padding:9px 15px;background:linear-gradient(135deg,var(--accent-soft),var(--card));font:600 14px/1.2 system-ui,sans-serif;color:var(--ink);cursor:pointer;white-space:nowrap;transition:border-color .15s,transform .15s,box-shadow .15s}
+.bib-tabs button:hover{border-color:var(--accent);transform:translateY(-1px)}
+.bib-tabs button:active{transform:none}
+.bib-tabs button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.bib-tabs button.ox-edit{background:none;border-color:transparent;color:var(--muted);padding:9px 10px}
+@media(prefers-reduced-motion:reduce){.bib-tabs button{transition:none}.bib-tabs button:hover{transform:none}}
+@media(max-width:560px){.bib-switch{padding:10px 12px}.bib-tabs{gap:6px}.bib-tabs button{padding:8px 10px;font-size:13px}}
+#bib-app[hidden]{display:none}
+.bib-switch{position:relative;z-index:20}
+.bib-shelf{position:relative}
+.bib-shelf .ed{display:none;margin-left:4px;border:0;background:none;color:var(--muted);cursor:pointer;font-size:14px;padding:0 4px;border-radius:6px;line-height:1.4}
+.bib-shelf .ed:hover{color:var(--accent);background:var(--accent-soft)}
+.bib-shelf:hover .ed,.bib-shelf.on .ed{display:inline-block}
+@media(hover:none){.bib-shelf .ed{display:inline-block}}
+.bib-shelf.add{color:var(--muted)}
+.bib-move{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bib-move .bib-note{margin-left:4px}
+.bib-warn{border:1px solid color-mix(in srgb,var(--bad) 45%,var(--line));border-radius:10px;padding:10px 12px;margin-top:12px;display:none}
+.bib-warn.show{display:block}
+.bib-warn select{margin-top:6px}
+#bib-app{padding:18px 20px 60px}
+.bib-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:780px){.bib-layout{grid-template-columns:1fr}}
+.bib-side{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;position:sticky;top:10px}
+@media(max-width:780px){.bib-side{position:static;display:flex;gap:6px;overflow-x:auto;padding:6px}}
+.bib-shelf{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:8px 10px;border-radius:9px;cursor:pointer;color:var(--ink);font:500 14px system-ui,sans-serif;text-align:left;white-space:nowrap}
+.bib-shelf:hover{background:var(--bg)}
+.bib-shelf.on{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.bib-shelf .n{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600}
+.bib-shelf .ic{width:20px;text-align:center}.bib-shelf :is(.ic,.n,.ed){flex:none}
+@media(min-width:781px){.bib-shelf .nm{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.3}}
+@media(min-width:781px) and (hover:hover){.bib-shelf .ed{position:absolute;right:6px}.bib-shelf.on:not(:hover):not(:focus-within) .ed{display:none}.bib-shelf:hover .n,.bib-shelf.on:focus-within .n{visibility:hidden}.bib-shelf:is([data-sh=],.add):hover .n{visibility:visible}} /* o lápis entra no lugar do número, sem empurrar o nome */
+@media(max-width:780px){.bib-shelf{flex:none;width:auto}}
+.bib-sep{height:1px;background:var(--line);margin:6px 4px}
+@media(max-width:780px){.bib-sep{display:none}}
+.bib-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.bib-bar h2{margin:0 auto 0 0;font:600 20px/1.2 Georgia,serif}
+.bib-bar input[type=search]{min-width:220px;flex:0 1 320px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;color:inherit}
+.bib-btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 13px;cursor:pointer;font:600 14px system-ui,sans-serif}
+.bib-btn:hover{border-color:var(--accent)}
+.bib-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.bib-btn.sm{padding:4px 10px;font-size:12px}
+.bib-btn.danger{color:var(--bad)}
+.bib-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.bib-item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px;cursor:pointer;min-width:0}
+.bib-item:hover{border-color:var(--accent)}
+.bib-item .t{font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.bib-item .m{font-size:12px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bib-item .x{font-size:13px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.bib-chip{font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--accent-soft);color:var(--accent)}
+.bib-kind{font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;border:1px solid var(--line)}
+.bib-empty{color:var(--muted);text-align:center;padding:40px 10px;border:1px dashed var(--line);border-radius:14px}
+.bib-dlg{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:0;width:min(760px,94vw);max-height:92vh}
+.bib-dlg::backdrop{background:#000a}
+.bib-dlg form,.bib-read{padding:18px 20px;display:flex;flex-direction:column;gap:4px}
+.bib-dlg label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.05em}
+.bib-dlg input,.bib-dlg select,.bib-dlg textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit;color:inherit}
+.bib-dlg textarea{min-height:220px;resize:vertical;font:15px/1.6 Georgia,serif}
+.bib-g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.bib-g2{grid-template-columns:1fr}}
+.bib-row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.bib-row .left{margin-right:auto}
+.bib-files{display:flex;flex-direction:column;gap:6px}
+.bib-file{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:6px 10px;background:var(--bg);font-size:13px}
+.bib-file a{color:var(--accent);font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.bib-file .rm{margin-left:auto;border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px}
+.bib-read h3{margin:0;font:600 22px/1.25 Georgia,serif}
+.bib-read .body{white-space:pre-wrap;font:16px/1.65 Georgia,serif;margin:10px 0;overflow-wrap:anywhere}
+.bib-read .link{color:var(--accent);font-weight:600;overflow-wrap:anywhere}
+.bib-note{font-size:12px;color:var(--muted)}
+.bib-toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:60}
+.bib-toast.show{opacity:1}
+
+</style>
+</head>
+<body>
+<div class="bib-switch"><div class="wrap">
+  <div class="bib-brand">Biblioteca <small>conteúdo, estudos e arquivo</small></div>
+  <div class="bib-tabs" id="bib-tabs"><button data-bib="bib" class="on" title="Textos, links e arquivos guardados">📚 Acervo</button></div>
+</div></div>
+<div id="bib-app"><div class="wrap"><div class="bib-layout"><aside class="bib-side" id="bib-side"></aside><section id="bib-main"></section></div></div></div>
+<div class="bib-toast" id="bib-toast"></div>
+<script>
+/* =====================================================================
+   BIBLIOTECA — estantes de textos, links e arquivos.
+   ===================================================================== */
+(function () {
+  const BKEY = "biblioteca-v1";
+  const SEED = {"version":1,"shelves":[{"id":"leituras","name":"Leituras","icon":"📖"},{"id":"estudos","name":"Estudos","icon":"🎓"},{"id":"documentos","name":"Documentos","icon":"🗂️"},{"id":"referencias","name":"Referências","icon":"🔖"}],"items":[]};
+  let B;
+  try { B = JSON.parse(localStorage.getItem(BKEY)); } catch (e) {}
+  if (!B || !Array.isArray(B.items) || !Array.isArray(B.shelves)) { B = JSON.parse(JSON.stringify(SEED)); bsave(); }
+  function bsave() { try { localStorage.setItem(BKEY, JSON.stringify(B)); } catch (e) {} }
+  window.BIB_DADOS = { raiz: () => B, salva: bsave };
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const now = () => new Date().toISOString();
+  const fdate = s => s ? new Date(s).toLocaleDateString("pt-BR") : "";
+  const inOrbe = !!(window.orbe && window.orbe.inside);
+  const KINDS = { nota: "Texto", link: "Link", arquivo: "Arquivo" };
+  const $ = id => document.getElementById(id);
+  function toast(m) { const t = $("bib-toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1600); }
+
+  let shelf = "", q = "";
+
+  /* ---------- lista ---------- */
+  const shelfOf = id => B.shelves.find(s => s.id === id);
+  function count(id) { return B.items.filter(i => i.shelf === id).length; }
+  function visible() {
+    const words = norm(q).split(/\s+/).filter(Boolean);
+    return B.items.filter(i => (!shelf || i.shelf === shelf) && (!words.length || words.every(w => norm([i.title, i.body, i.url, (i.tags || []).join(" "), (shelfOf(i.shelf) || {}).name, (i.files || []).map(f => f.name).join(" ")].join(" ")).includes(w))))
+      .sort((a, b) => String(b.updatedAt || b.createdAt).localeCompare(String(a.updatedAt || a.createdAt)));
+  }
+  function renderSide() {
+    $("bib-side").innerHTML =
+      '<button class="bib-shelf' + (shelf === "" ? " on" : "") + '" data-sh=""><span class="ic">◎</span>Tudo<span class="n">' + B.items.length + '</span></button><div class="bib-sep"></div>' +
+      B.shelves.map(s => '<div role="button" tabindex="0" class="bib-shelf' + (shelf === s.id ? " on" : "") + '" data-sh="' + s.id + '"><span class="ic">' + esc(s.icon || "•") + '</span><span class="nm">' + esc(s.name) + '</span><span class="n">' + (count(s.id) || "") + '</span><button class="ed" data-ed="' + s.id + '" title="Editar estante" aria-label="Editar estante ' + esc(s.name) + '">✎</button></div>').join("") +
+      '<button class="bib-shelf add" data-sh="__new"><span class="ic">＋</span>Nova estante</button>';
+    document.querySelectorAll("[data-sh]").forEach(b => {
+      const go = () => { const v = b.dataset.sh; if (v === "__new") return editShelf(null); shelf = v; renderAll(); };
+      b.onclick = go; b.onkeydown = e => { if (e.key === "Enter" && e.target === b) go(); };
+    });
+    document.querySelectorAll("[data-ed]").forEach(b => b.onclick = e => { e.stopPropagation(); editShelf(shelfOf(b.dataset.ed)); });
+  }
+  function itemHtml(i) {
+    const s = shelfOf(i.shelf), nf = (i.files || []).length;
+    return '<div class="bib-item" data-it="' + i.id + '"><div class="t">' + esc(i.title || "(sem título)") + '</div>' +
+      '<div class="m">' + (s && !shelf ? '<span class="bib-chip">' + esc(s.icon || "") + " " + esc(s.name) + '</span>' : "") + '<span class="bib-kind">' + (KINDS[i.kind] || "Texto") + '</span>' +
+      (nf ? '<span>📎 ' + nf + '</span>' : "") + (i.tags || []).map(t => '<span>#' + esc(t) + '</span>').join("") + '<span>' + fdate(i.updatedAt || i.createdAt) + '</span></div>' +
+      (i.body ? '<div class="x">' + esc(i.body) + '</div>' : i.url ? '<div class="x">' + esc(i.url) + '</div>' : "") + '</div>';
+  }
+  function renderMain() {
+    const s = shelfOf(shelf), list = visible();
+    let h = '<div class="bib-bar"><h2>' + (s ? esc(s.icon || "") + " " + esc(s.name) : "Acervo") + '</h2>' +
+      '<input type="search" id="bib-q" placeholder="Buscar em todo o acervo…" value="' + esc(q) + '">' +
+      '<button class="bib-btn primary" id="bib-add">+ Adicionar</button>' + (s ? '<button class="bib-btn" id="bib-shedit">Editar estante</button>' : '<button class="bib-btn" id="bib-shadd">+ Estante</button>') + '</div>';
+    h += list.length ? '<div class="bib-list">' + list.map(itemHtml).join("") + '</div>'
+      : '<div class="bib-empty">' + (q ? "Nada encontrado para “" + esc(q) + "”." : "Nada nesta estante ainda. Use “+ Adicionar” para guardar um texto, um link ou um arquivo.") + '</div>';
+    $("bib-main").innerHTML = h;
+    const qi = $("bib-q"); qi.oninput = () => { q = qi.value.trim(); const pos = qi.selectionStart; renderMain(); const n = $("bib-q"); n.focus(); n.setSelectionRange(pos, pos); };
+    $("bib-add").onclick = () => edit(null);
+    if ($("bib-shedit")) $("bib-shedit").onclick = () => editShelf(s);
+    if ($("bib-shadd")) $("bib-shadd").onclick = () => editShelf(null);
+    document.querySelectorAll("[data-it]").forEach(c => c.onclick = () => read(c.dataset.it));
+  }
+  function renderAll() { renderSide(); renderMain(); }
+
+  /* ---------- diálogos ---------- */
+  function dialog(cls) { const d = document.createElement("dialog"); d.className = "bib-dlg " + (cls || ""); document.body.appendChild(d); d.addEventListener("close", () => d.remove()); return d; }
+  function fileRow(f, removable) {
+    return '<div class="bib-file">📄 <a href="#" data-open="' + esc(f.id) + '">' + esc(f.name) + '</a>' + (f.size ? '<span class="bib-note">' + Math.max(1, Math.round(f.size / 1024)) + ' KB</span>' : "") + (removable ? '<button type="button" class="rm" data-rmf="' + esc(f.id) + '" title="Tirar do item">×</button>' : "") + '</div>';
+  }
+  function bindOpen(root) { root.querySelectorAll("[data-open]").forEach(a => a.onclick = e => { e.preventDefault(); if (!inOrbe) return alert("Abra dentro do ORBE para ver o arquivo."); window.orbe.open(a.dataset.open).catch(err => alert(err.message)); }); }
+
+  function read(id) {
+    const i = B.items.find(x => x.id === id); if (!i) return;
+    const s = shelfOf(i.shelf), d = dialog();
+    d.innerHTML = '<div class="bib-read"><div class="bib-note">' + (s ? esc(s.icon || "") + " " + esc(s.name) + " · " : "") + (KINDS[i.kind] || "Texto") + " · " + fdate(i.updatedAt || i.createdAt) + (i.origin ? " · veio de " + esc(i.origin) : "") + '</div>' +
+      '<h3>' + esc(i.title || "(sem título)") + '</h3>' + ((i.tags || []).length ? '<div class="bib-note">' + i.tags.map(t => "#" + esc(t)).join(" ") + '</div>' : "") +
+      (i.url ? '<a class="link" href="' + esc(i.url) + '" target="_blank" rel="noopener">' + esc(i.url) + '</a>' : "") +
+      (i.body ? '<div class="body">' + esc(i.body) + '</div>' : "") +
+      ((i.files || []).length ? '<div class="bib-files">' + i.files.map(f => fileRow(f, false)).join("") + '</div>' : "") +
+      '<div class="bib-row"><button type="button" class="bib-btn left" data-x="copy">Copiar texto</button><button type="button" class="bib-btn" data-x="close">Fechar</button><button type="button" class="bib-btn primary" data-x="edit">Editar</button></div></div>';
+    bindOpen(d);
+    d.querySelector('[data-x="close"]').onclick = () => d.close();
+    d.querySelector('[data-x="edit"]').onclick = () => { d.close(); edit(i.id); };
+    d.querySelector('[data-x="copy"]').onclick = () => { const t = [i.title, i.url, i.body].filter(Boolean).join("\n\n"); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Copiado"), () => toast("Não foi possível copiar")); };
+    d.showModal();
+  }
+
+  function edit(id) {
+    const ex = id ? B.items.find(x => x.id === id) : null;
+    const dr = ex ? JSON.parse(JSON.stringify(ex)) : { id: uid("i"), shelf: shelf || (B.shelves[0] || {}).id, kind: "nota", title: "", body: "", url: "", tags: [], files: [], createdAt: now() };
+    const d = dialog();
+    d.innerHTML = '<form method="dialog"><div class="bib-g2"><div><label>Estante</label><select id="be-shelf">' + B.shelves.map(s => '<option value="' + s.id + '"' + (s.id === dr.shelf ? " selected" : "") + '>' + esc(s.icon || "") + " " + esc(s.name) + '</option>').join("") + '</select></div>' +
+      '<div><label>Tipo</label><select id="be-kind">' + Object.entries(KINDS).map(([k, l]) => '<option value="' + k + '"' + (k === dr.kind ? " selected" : "") + '>' + l + '</option>').join("") + '</select></div></div>' +
+      '<label>Título</label><input id="be-title" maxlength="200" value="' + esc(dr.title) + '" required>' +
+      '<label>Link (opcional)</label><input id="be-url" type="url" placeholder="https://…" value="' + esc(dr.url || "") + '">' +
+      '<label>Texto</label><textarea id="be-body" placeholder="Resumo, anotação, conteúdo…">' + esc(dr.body || "") + '</textarea>' +
+      '<label>Etiquetas</label><input id="be-tags" placeholder="separe por vírgula" value="' + esc((dr.tags || []).join(", ")) + '">' +
+      '<label>Arquivos</label><div class="bib-files" id="be-files"></div>' +
+      '<div><input type="file" id="be-file" multiple hidden><button type="button" class="bib-btn sm" id="be-pick"' + (inOrbe ? "" : " disabled") + '>+ Anexar arquivo</button> <span class="bib-note" id="be-fnote">' + (inOrbe ? "PDFs, imagens, documentos: ficam nos arquivos desta página." : "Abra no ORBE para anexar arquivos.") + '</span></div>' +
+      '<div class="bib-row">' + (ex ? '<button type="button" class="bib-btn danger left" id="be-del">Excluir</button>' : "") + '<button type="button" class="bib-btn" id="be-cancel">Cancelar</button><button type="submit" class="bib-btn primary">Salvar</button></div></form>';
+    const drawFiles = () => { $("be-files").innerHTML = (dr.files || []).map(f => fileRow(f, true)).join("") || '<span class="bib-note">Nenhum arquivo.</span>'; bindOpen(d); d.querySelectorAll("[data-rmf]").forEach(b => b.onclick = () => { dr.files = dr.files.filter(f => f.id !== b.dataset.rmf); drawFiles(); }); };
+    drawFiles();
+    $("be-pick").onclick = () => $("be-file").click();
+    $("be-file").onchange = async e => {
+      const fs = [...e.target.files]; e.target.value = ""; const note = $("be-fnote");
+      for (const f of fs) {
+        note.textContent = "Enviando " + f.name + "…";
+        try { const a = await window.orbe.upload(f, f.name); dr.files = (dr.files || []).concat({ id: a.id, name: a.name || f.name, type: a.type || f.type, size: a.size || f.size }); drawFiles(); if (dr.kind === "nota" && !dr.body) $("be-kind").value = "arquivo"; }
+        catch (err) { note.textContent = err.message || "Não foi possível enviar " + f.name; return; }
+      }
+      note.textContent = "Arquivo(s) enviado(s).";
+    };
+    $("be-cancel").onclick = () => d.close();
+    if (ex) $("be-del").onclick = () => { if (!confirm("Excluir “" + (ex.title || "este item") + "” do acervo? Os arquivos continuam em Materiais da página.")) return; B.items = B.items.filter(x => x !== ex); bsave(); d.close(); renderAll(); toast("Excluído"); };
+    d.querySelector("form").onsubmit = e => {
+      e.preventDefault();
+      Object.assign(dr, { shelf: $("be-shelf").value, kind: $("be-kind").value, title: $("be-title").value.trim(), url: $("be-url").value.trim(), body: $("be-body").value.replace(/\s+$/, ""),
+        tags: [...new Set($("be-tags").value.split(",").map(t => t.trim().toLowerCase()).filter(Boolean))], updatedAt: now() });
+      if (!dr.title) return;
+      if (ex) Object.assign(ex, dr); else B.items.unshift(dr);
+      bsave(); d.close(); renderAll(); toast(ex ? "Salvo" : "Adicionado");
+    };
+    d.showModal();
+    if (!ex) setTimeout(() => $("be-title").focus(), 30);
+  }
+
+  function editShelf(s) {
+    const d = dialog(), n = s ? count(s.id) : 0;
+    const others = s ? B.shelves.filter(x => x !== s) : [];
+    d.innerHTML = '<form method="dialog"><div class="bib-g2"><div><label>Nome da estante</label><input id="bs-name" maxlength="60" value="' + esc(s ? s.name : "") + '" required></div><div><label>Ícone (emoji ou símbolo)</label><input id="bs-icon" maxlength="6" value="' + esc(s ? s.icon || "" : "📁") + '"></div></div>' +
+      (s ? '<label>Posição na lista</label><div class="bib-move"><button type="button" class="bib-btn sm" id="bs-up">↑ Subir</button><button type="button" class="bib-btn sm" id="bs-down">↓ Descer</button><span class="bib-note" id="bs-pos"></span></div>' : "") +
+      (s ? '<div class="bib-warn" id="bs-warn"><b>Excluir “' + esc(s.name) + '”</b>' + (n ? '<div class="bib-note">Ela tem ' + n + ' ite' + (n > 1 ? "ns" : "m") + '. O que fazer com ' + (n > 1 ? "eles" : "ele") + '?</div><select id="bs-to">' + others.map(o => '<option value="' + o.id + '">Mover para ' + esc((o.icon ? o.icon + " " : "") + o.name) + '</option>').join("") + '<option value="__del">Excluir ' + (n > 1 ? "os itens" : "o item") + ' também</option></select>' : '<div class="bib-note">A estante está vazia.</div>') +
+        '<div class="bib-row" style="margin-top:10px"><button type="button" class="bib-btn" id="bs-nodel">Voltar</button><button type="button" class="bib-btn primary" style="background:var(--bad);border-color:var(--bad)" id="bs-yesdel">Excluir estante</button></div></div>' : "") +
+      '<div class="bib-row">' + (s ? '<button type="button" class="bib-btn danger left" id="bs-del">Excluir estante…</button>' : "") + '<button type="button" class="bib-btn" id="bs-cancel">Cancelar</button><button type="submit" class="bib-btn primary">Salvar</button></div></form>';
+    $("bs-cancel").onclick = () => d.close();
+    if (s) {
+      const pos = () => { const i = B.shelves.indexOf(s); $("bs-pos").textContent = (i + 1) + "ª de " + B.shelves.length; $("bs-up").disabled = i === 0; $("bs-down").disabled = i === B.shelves.length - 1; };
+      const move = k => { const i = B.shelves.indexOf(s), j = i + k; if (j < 0 || j >= B.shelves.length) return; B.shelves.splice(i, 1); B.shelves.splice(j, 0, s); bsave(); renderSide(); pos(); };
+      $("bs-up").onclick = () => move(-1); $("bs-down").onclick = () => move(1); pos();
+      $("bs-del").onclick = () => $("bs-warn").classList.add("show");
+      $("bs-nodel").onclick = () => $("bs-warn").classList.remove("show");
+      $("bs-yesdel").onclick = () => {
+        const to = n ? $("bs-to").value : null;
+        if (n && to === "__del") B.items = B.items.filter(i => i.shelf !== s.id);
+        else if (n) B.items.forEach(i => { if (i.shelf === s.id) i.shelf = to; });
+        B.shelves = B.shelves.filter(x => x !== s); if (shelf === s.id) shelf = ""; bsave(); d.close(); renderAll(); toast("Estante excluída");
+      };
+    }
+    d.querySelector("form").onsubmit = e => {
+      e.preventDefault(); const name = $("bs-name").value.trim(); if (!name) return;
+      if (s) Object.assign(s, { name, icon: $("bs-icon").value.trim() }); else { const nw = { id: uid("s"), name, icon: $("bs-icon").value.trim() }; B.shelves.push(nw); shelf = nw.id; }
+      bsave(); d.close(); renderAll(); toast("Estante salva");
+    };
+    d.showModal();
+    setTimeout(() => $("bs-name").focus(), 30);
+  }
+
+  renderAll();
+})();
+</script>
+<style>
+/* ===== ORBE · edição da página ===== */
+
+.ox-nav .ox-edit{opacity:.75}
+.ox-nav .ox-edit:hover{opacity:1}
+html.ox-open,html.ox-open body{overflow:hidden}
+#ox-view{position:fixed;left:0;right:0;bottom:0;top:60px;z-index:15;background:#0f1311}
+#ox-view[hidden]{display:none}
+#ox-view iframe{border:0;width:100%;height:100%;display:block;background:#fff}
+.ox-msg{color:#93a199;padding:40px 20px;text-align:center;font:500 15px system-ui,sans-serif}
+#ox-dlg,#ox-ed{background:#151a17;color:#e4ebe6;border:1px solid #2f3a34;border-radius:18px;padding:18px 18px 16px;width:min(640px,94vw);max-height:90vh;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 20px 60px #0009}
+#ox-ed{width:min(900px,96vw)}
+#ox-dlg::backdrop,#ox-ed::backdrop{background:#000a}
+#ox-dlg *,#ox-ed *{box-sizing:border-box}
+.ox-dh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ox-dh h2{margin:0;font-size:1.15rem}
+.ox-sub{color:#93a199;font-size:.88rem;margin:6px 0 12px}
+#ox-dlg button,#ox-ed button,.ox-file{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid #2f3a34;background:#1c221f;color:#c4d0c8;border-radius:10px;padding:7px 11px;font:600 .85rem system-ui,sans-serif;white-space:nowrap;text-align:center}
+#ox-dlg button:hover,#ox-ed button:hover,.ox-file:hover{border-color:#4cc28a;color:#e4ebe6}
+#ox-dlg button:disabled{opacity:.35;cursor:default}
+#ox-dlg .ox-x,#ox-ed .ox-x{font-size:1.3rem;padding:2px 10px;line-height:1}
+#ox-dlg .ox-pri,#ox-ed .ox-pri{background:#27865d;border-color:#27865d;color:#fff}
+#ox-dlg .ox-del{color:#ef8a6f;border-color:#5a2e24}
+.ox-file input{display:none}
+.ox-list{display:flex;flex-direction:column;gap:8px}
+.ox-it{border:1px solid #2a332e;background:#1a201c;border-radius:12px;padding:8px 10px}
+.ox-it.hid{opacity:.55}
+.ox-l1,.ox-l2{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ox-l2{margin-top:7px;padding-left:2px}
+.ox-kind{font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#8a978f;width:62px;flex:none}
+.ox-it input[type=text],.ox-grid input[type=text]{flex:1;min-width:120px;background:#0f1311;color:#e4ebe6;border:1px solid #2f3a34;border-radius:9px;padding:8px 10px;font:inherit;margin:0;height:auto;width:auto}
+.ox-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.ox-acts.end{justify-content:flex-end}
+.ox-more{margin-top:12px;color:#93a199;font-size:.88rem}
+.ox-more summary{cursor:pointer}
+.ox-grid{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:12px}
+.ox-grid label:first-child{flex:1;display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:#93a199}
+.ox-file.big{padding:10px 14px}
+.ox-lbl{display:block;margin-top:12px;font-size:.85rem;color:#93a199}
+.ox-lbl span{color:#6f7c74}
+.ox-lbl textarea{display:block;width:100%;height:46vh;margin-top:4px;background:#0b0e0c;color:#d8e6dc;border:1px solid #2f3a34;border-radius:10px;padding:10px;font:12.5px/1.45 ui-monospace,Consolas,monospace;resize:vertical;white-space:pre;overflow:auto}
+/* textos editáveis */
+html.ox-editing [data-ed]{outline:1.5px dashed #4cc28a88;outline-offset:2px;border-radius:4px;cursor:text}
+html.ox-editing [data-ed]:focus{outline:2px solid #4cc28a;background:#4cc28a12}
+html:not(.ox-editing) .ox-hid{display:none!important}
+html.ox-editing .ox-hid{opacity:.4}
+.ox-hb{all:unset;margin-left:auto;font:700 .72rem system-ui,sans-serif;color:#a8dcbf;border:1px solid #2c5a42;background:#142a1f;border-radius:99px;padding:3px 10px;cursor:pointer;flex:none}
+summary .ox-hb{float:right}
+.ox-addb{all:unset;display:block;cursor:pointer;margin:10px 0;padding:10px;text-align:center;border:1.5px dashed #2c5a42;border-radius:12px;color:#4cc28a;font:700 .9rem system-ui,sans-serif}
+#ox-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:40;display:flex;align-items:center;gap:12px;background:#183526;border:1px solid #4cc28a;color:#e4ebe6;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 10px 30px #0008;font:600 .85rem system-ui,sans-serif;max-width:94vw}
+#ox-bar[hidden]{display:none}
+#ox-bar button{all:unset;cursor:pointer;background:#4cc28a;color:#0f1311;border-radius:10px;padding:7px 14px;font-weight:800}
+</style>
+<script>window.OX_CFG={nav:"#bib-tabs",attr:"data-bib",top:".bib-switch"};
+
+/* ===================== ORBE · edição da página =====================
+   Abas próprias com HTML (salvo como arquivo da página), abas renomeáveis,
+   escondíveis e reordenáveis, e textos marcados com data-ed editáveis. */
+(function () {
+  const C = window.OX_CFG; if (!C) return;
+  const KEY = "ox-abas-v1", TKEY = "ox-textos-v1";
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const load = (k, d) => { try { return Object.assign(d, JSON.parse(localStorage.getItem(k)) || {}); } catch (e) { return d; } };
+  const A = load(KEY, { builtin: {}, order: [], custom: [] });
+  const T = load(TKEY, { txt: {}, hide: {}, blocks: {} });
+  const saveA = () => localStorage.setItem(KEY, JSON.stringify(A));
+  let tT = null; const saveT = () => { clearTimeout(tT); tT = setTimeout(() => localStorage.setItem(TKEY, JSON.stringify(T)), 300); };
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const nav = () => $(C.nav);
+  let active = null, editing = false;
+
+  /* ---------- abas ---------- */
+  const gone = k => !!(A.builtin[k] || {}).gone; // aba original excluída: some da barra e do editor, mas os dados ficam
+  const bKeys = () => [...nav().querySelectorAll(`[${C.attr}]`)].map(b => b.getAttribute(C.attr)).filter(k => !gone(k)).map(k => "b:" + k);
+  function fullOrder() {
+    const all = bKeys().concat(A.custom.map(c => "x:" + c.id));
+    return A.order.filter(k => all.includes(k)).concat(all.filter(k => !A.order.includes(k)));
+  }
+  function apply() {
+    const n = nav(); if (!n) return;
+    n.classList.add("ox-nav");
+    const ord = fullOrder();
+    n.querySelectorAll(`[${C.attr}]`).forEach(b => {
+      const k = b.getAttribute(C.attr), cfg = A.builtin[k] || {};
+      if (b.dataset.oxOrig == null) b.dataset.oxOrig = b.textContent;
+      const want = cfg.name || b.dataset.oxOrig;
+      if (b.textContent !== want) b.textContent = want;
+      b.style.display = cfg.hidden || cfg.gone ? "none" : "";
+      b.style.order = ord.indexOf("b:" + k);
+      if (active) b.classList.remove("on");
+    });
+    n.querySelectorAll("[data-ox]").forEach(b => { if (!A.custom.some(c => c.id === b.dataset.ox)) b.remove(); });
+    A.custom.forEach(c => {
+      let b = n.querySelector(`[data-ox="${c.id}"]`);
+      if (!b) { b = document.createElement("button"); b.type = "button"; b.dataset.ox = c.id; n.appendChild(b); }
+      if (b.textContent !== c.name) b.textContent = c.name;
+      b.style.order = ord.indexOf("x:" + c.id);
+      b.classList.toggle("on", active === c.id);
+    });
+    let ed = n.querySelector(".ox-edit");
+    if (!ed) { ed = document.createElement("button"); ed.type = "button"; ed.className = "ox-edit"; ed.title = "Editar abas e textos"; ed.textContent = "✎ Editar"; n.appendChild(ed); }
+    ed.style.order = 99999;
+  }
+  function firstVisible() { return [...nav().querySelectorAll(`[${C.attr}],[data-ox]`)].filter(b => b.style.display !== "none").sort((a, b) => a.style.order - b.style.order)[0]; }
+
+  /* ---------- aba aberta (HTML próprio) ---------- */
+  let ov = null, frame = null;
+  const cache = new Map();
+  function place() { if (ov && !ov.hidden) ov.style.top = Math.max(0, $(C.top || C.nav).getBoundingClientRect().bottom) + "px"; }
+  addEventListener("resize", place);
+  async function getHtml(c) {
+    if (cache.has(c.id)) return cache.get(c.id);
+    let h;
+    if (c.fileId) { if (!window.orbe || !window.orbe.inside) throw new Error("abra dentro do ORBE"); const r = await window.orbe.read(c.fileId); h = await r.blob.text(); }
+    else h = c.inline || "";
+    cache.set(c.id, h); return h;
+  }
+  const dKey = id => "ox-dados." + id;
+  function shim(id) {
+    let d = {}; try { d = JSON.parse(localStorage.getItem(dKey(id))) || {}; } catch (e) {}
+    return "<script>(function(){var d=" + JSON.stringify(d).replace(/</g, "\\u003c") + ";var post=function(m){try{parent.postMessage(m,'*')}catch(e){}};" +
+      "var s={getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){k=String(k);v=String(v);d[k]=v;post({oxStore:1,k:k,v:v})}," +
+      "removeItem:function(k){k=String(k);delete d[k];post({oxStore:1,k:k,del:1})},clear:function(){Object.keys(d).forEach(function(k){s.removeItem(k)})},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}};" +
+      "try{Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return s}})}catch(e){}})();<\/script>" + window.OXL_TAG("ox-livre-v1");
+  }
+  addEventListener("message", e => {
+    const m = e.data;
+    if (!frame || e.source !== frame.contentWindow || !m || !m.oxStore || typeof m.k !== "string") return;
+    let d = {}; try { d = JSON.parse(localStorage.getItem(dKey(active))) || {}; } catch (err) {}
+    if (m.del) delete d[m.k]; else d[m.k] = String(m.v);
+    localStorage.setItem(dKey(active), JSON.stringify(d));
+  });
+  async function openTab(id) {
+    const c = A.custom.find(x => x.id === id); if (!c) return;
+    active = id; scrollTo(0, 0);
+    if (!ov) { ov = document.createElement("div"); ov.id = "ox-view"; document.body.appendChild(ov); }
+    ov.hidden = false; document.documentElement.classList.add("ox-open");
+    apply(); place();
+    ov.innerHTML = '<div class="ox-msg">Carregando…</div>'; frame = null;
+    try {
+      const html = await getHtml(c); if (active !== id) return;
+      frame = document.createElement("iframe"); frame.title = c.name;
+      const s = shim(id);
+      frame.srcdoc = /<head[^>]*>/i.test(html) ? html.replace(/<head([^>]*)>/i, m => m + s) : s + html;
+      ov.innerHTML = ""; ov.appendChild(frame);
+    } catch (err) { ov.innerHTML = '<div class="ox-msg">Não consegui abrir esta aba: ' + esc(err.message) + "</div>"; }
+  }
+  function closeTab() { active = null; frame = null; if (ov) { ov.hidden = true; ov.innerHTML = ""; } document.documentElement.classList.remove("ox-open"); }
+
+  /* ---------- gerenciador ---------- */
+  const dlg = document.createElement("dialog"); dlg.id = "ox-dlg"; document.body.appendChild(dlg);
+  const edd = document.createElement("dialog"); edd.id = "ox-ed"; document.body.appendChild(edd);
+  function nameOf(k) {
+    if (k.startsWith("x:")) return (A.custom.find(c => c.id === k.slice(2)) || {}).name || "";
+    const b = nav().querySelector(`[${C.attr}="${k.slice(2)}"]`); return (A.builtin[k.slice(2)] || {}).name || (b && b.dataset.oxOrig) || k.slice(2);
+  }
+  function mgr(volta) {
+    apply(); // trocar de aba pode ter redesenhado a barra
+    const ord = fullOrder(), fora = [...nav().querySelectorAll(`[${C.attr}]`)].map(b => b.getAttribute(C.attr)).filter(gone);
+    dlg.innerHTML = `<div class="ox-dh"><h2>Editar esta página</h2><button type="button" class="ox-x" data-x="close" aria-label="Fechar">×</button></div>
+      <p class="ox-sub">Renomeie, esconda, exclua e mude a ordem das abas. Adicione páginas HTML suas como abas novas: elas guardam os próprios dados no ORBE.</p>
+      <div class="ox-list">${ord.map((k, i) => {
+        const cust = k.startsWith("x:"), hid = !cust && (A.builtin[k.slice(2)] || {}).hidden, orig = !cust && nav().querySelector(`[${C.attr}="${k.slice(2)}"]`);
+        return `<div class="ox-it${hid ? " hid" : ""}" data-k="${esc(k)}">
+          <div class="ox-l1"><span class="ox-kind">${cust ? "HTML seu" : "original"}</span><input type="text" value="${esc(nameOf(k))}" placeholder="${esc(orig ? orig.dataset.oxOrig : "Nome")}" maxlength="40" data-x="name" aria-label="Nome da aba">
+          <button type="button" data-x="up" ${i ? "" : "disabled"} title="Subir">↑</button><button type="button" data-x="down" ${i < ord.length - 1 ? "" : "disabled"} title="Descer">↓</button>
+          ${cust ? "" : `<button type="button" data-x="eye" title="${hid ? "Mostrar" : "Esconder"}">${hid ? "Mostrar" : "Esconder"}</button><button type="button" class="ox-del" data-x="delb">Excluir</button>`}</div>
+          ${cust ? `<div class="ox-l2"><button type="button" data-x="code">✎ Editar HTML</button><label class="ox-file">Trocar arquivo<input type="file" accept=".html,.htm,text/html" data-x="swap"></label><button type="button" data-x="dl">Baixar</button><button type="button" class="ox-del" data-x="del">Excluir</button></div>` : ""}
+        </div>`;
+      }).join("")}</div>
+      <div class="ox-acts"><button type="button" class="ox-pri" data-x="new">+ Nova aba com HTML</button>${true ? `<button type="button" data-x="texts">✎ Editar textos da página</button>` : ""}${active ? "" : `<button type="button" data-x="cards">👁 Cards desta aba</button>`}</div>
+      <details class="ox-more"${volta ? " open" : ""}><summary>Restaurar${fora.length ? ` (${fora.length} ${fora.length > 1 ? "excluídas" : "excluída"})` : ""}</summary>${fora.length ? `<div class="ox-acts">${fora.map(id => `<button type="button" data-x="back" data-id="${esc(id)}">Trazer de volta: ${esc(nameOf("b:" + id))}</button>`).join("")}</div>` : ""}<div class="ox-acts"><button type="button" data-x="reset">Abas originais (nomes, ordem, visíveis)</button>${true ? `<button type="button" data-x="resettxt">Textos originais</button>` : ""}</div>
+      <p class="ox-sub">As abas com HTML seu continuam; só voltam os nomes, a ordem e a visibilidade das originais. Aba excluída só volta em “Trazer de volta”, com os dados que tinha.</p></details>`;
+    if (!dlg.open) dlg.showModal();
+  }
+  function move(k, dir) { const o = fullOrder(), i = o.indexOf(k), j = i + dir; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; A.order = o; saveA(); apply(); mgr(); }
+  dlg.addEventListener("change", async e => {
+    const it = e.target.closest("[data-k]"); if (!it) return; const k = it.dataset.k, x = e.target.dataset.x;
+    if (x === "name") {
+      const v = e.target.value.trim();
+      if (k.startsWith("x:")) { const c = A.custom.find(c => c.id === k.slice(2)); if (v) c.name = v; else e.target.value = c.name; }
+      else { const id = k.slice(2), b = A.builtin[id] || (A.builtin[id] = {}); const orig = nav().querySelector(`[${C.attr}="${id}"]`).dataset.oxOrig; if (v && v !== orig) b.name = v; else { delete b.name; e.target.value = orig; } }
+      saveA(); apply();
+    }
+    if (x === "swap" && e.target.files[0]) { const c = A.custom.find(c => c.id === k.slice(2)); const h = await e.target.files[0].text(); if (await store(c, h)) { mgr(); if (active === c.id) openTab(c.id); } }
+  });
+  dlg.addEventListener("click", async e => {
+    const b = e.target.closest("button[data-x]"); if (!b) return; const x = b.dataset.x, it = b.closest("[data-k]"), k = it && it.dataset.k;
+    if (x === "close") return dlg.close();
+    if (x === "up" || x === "down") return move(k, x === "up" ? -1 : 1);
+    if (x === "eye") {
+      const id = k.slice(2), cfg = A.builtin[id] || (A.builtin[id] = {});
+      if (!cfg.hidden) { const vis = [...nav().querySelectorAll(`[${C.attr}],[data-ox]`)].filter(b => b.style.display !== "none"); if (vis.length <= 1) return alert("Deixe pelo menos uma aba visível."); }
+      cfg.hidden = !cfg.hidden; saveA(); apply();
+      const on = nav().querySelector(`[${C.attr}="${id}"]`);
+      if (cfg.hidden && !active && on && on.classList.contains("on")) { const f = firstVisible(); if (f) f.click(); }
+      return mgr();
+    }
+    if (x === "delb") {
+      const id = k.slice(2), on = nav().querySelector(`[${C.attr}="${id}"]`);
+      if (![...nav().querySelectorAll(`[${C.attr}],[data-ox]`)].some(z => z !== on && z.style.display !== "none")) return alert("Deixe pelo menos uma aba visível.");
+      if (!confirm(`Excluir a aba “${nameOf(k)}”? Ela sai da página e desta lista. Os dados dela ficam guardados, e dá para trazê-la de volta em Restaurar.`)) return;
+      (A.builtin[id] || (A.builtin[id] = {})).gone = true; saveA(); apply();
+      if (!active && on.classList.contains("on")) { const f = firstVisible(); if (f) f.click(); }
+      return mgr();
+    }
+    if (x === "back") { const cfg = A.builtin[b.dataset.id]; delete cfg.gone; delete cfg.hidden; saveA(); apply(); return mgr(true); }
+    if (x === "new") return editor(null);
+    if (x === "code") return editor(A.custom.find(c => c.id === k.slice(2)));
+    if (x === "dl") { const c = A.custom.find(c => c.id === k.slice(2)); try { const h = await getHtml(c); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([h], { type: "text/html" })); a.download = c.name.replace(/[\\/:*?"<>|]+/g, "-") + ".html"; a.click(); } catch (err) { alert(err.message); } return; }
+    if (x === "del") {
+      const c = A.custom.find(c => c.id === k.slice(2));
+      if (!confirm(`Excluir a aba “${c.name}”? Os dados que ela salvou também serão apagados. O arquivo HTML continua nos arquivos da página.`)) return;
+      if (active === c.id) { closeTab(); const f = firstVisible(); if (f) f.click(); }
+      A.custom = A.custom.filter(z => z !== c); A.order = A.order.filter(z => z !== k); localStorage.removeItem(dKey(c.id)); cache.delete(c.id); saveA(); apply(); return mgr();
+    }
+    if (x === "texts") { dlg.close(); if (active) closeTab(); return window.OXL.liga(true); }
+    if (x === "cards") { dlg.close(); return window.OXC.abre(); }
+    if (x === "reset") { if (!confirm("Voltar nomes, ordem e visibilidade das abas originais?")) return; A.builtin = Object.fromEntries(Object.entries(A.builtin).filter(([, v]) => v.gone).map(([k]) => [k, { gone: true }])); A.order = []; saveA(); apply(); return mgr(); }
+    if (x === "resettxt") { if (!confirm("Desfazer todas as edições de texto desta página e apagar as seções que você criou?")) return; if (window.OXL) window.OXL.limpa(); T.txt = {}; T.hide = {}; T.blocks = {}; localStorage.setItem(TKEY, JSON.stringify(T)); location.reload(); }
+  });
+
+  /* ---------- editor de HTML ---------- */
+  async function store(c, html) {
+    try {
+      if (window.orbe && window.orbe.inside) { const f = await window.orbe.upload(new Blob([html], { type: "text/html" }), (c.name || "aba").replace(/[\\/:*?"<>|]+/g, "-") + ".html"); c.fileId = f.id; delete c.inline; }
+      else if (html.length < 150000) { c.inline = html; delete c.fileId; }
+      else throw new Error("fora do ORBE só dá para guardar HTML pequeno (até ~150 KB)");
+      c.at = new Date().toISOString(); cache.set(c.id, html); saveA(); apply(); return true;
+    } catch (err) { alert("Não consegui salvar o HTML: " + err.message); return false; }
+  }
+  async function editor(c) {
+    let html = "";
+    if (c) { try { html = await getHtml(c); } catch (err) { return alert(err.message); } }
+    edd.innerHTML = `<div class="ox-dh"><h2>${c ? "Editar HTML" : "Nova aba com HTML"}</h2><button type="button" class="ox-x" data-x="cancel" aria-label="Fechar">×</button></div>
+      <div class="ox-grid"><label>Nome da aba<input type="text" id="ox-n" maxlength="40" value="${esc(c ? c.name : "")}" placeholder="Ex.: Meu treino"></label>
+      <label class="ox-file big">📄 Escolher arquivo .html<input type="file" id="ox-f" accept=".html,.htm,text/html"></label></div>
+      <label class="ox-lbl">Código HTML <span>(cole aqui ou escolha um arquivo)</span><textarea id="ox-c" spellcheck="false" placeholder="<!DOCTYPE html>…">${esc(html)}</textarea></label>
+      <div class="ox-acts end"><button type="button" data-x="cancel">Cancelar</button><button type="button" class="ox-pri" data-x="save">Salvar</button></div>`;
+    edd.showModal();
+    edd.querySelector("#ox-f").onchange = async e => { const f = e.target.files[0]; if (!f) return; edd.querySelector("#ox-c").value = await f.text(); const n = edd.querySelector("#ox-n"); if (!n.value.trim()) n.value = f.name.replace(/\.html?$/i, "").slice(0, 40); };
+    edd.onclick = async e => {
+      const b = e.target.closest("button[data-x]"); if (!b) return;
+      if (b.dataset.x === "cancel") return edd.close();
+      const name = edd.querySelector("#ox-n").value.trim(), code = edd.querySelector("#ox-c").value;
+      if (!name) return alert("Dê um nome para a aba.");
+      if (!code.trim()) return alert("Cole o HTML ou escolha um arquivo.");
+      b.disabled = true; b.textContent = "Salvando…";
+      const it = c || { id: uid(), name };
+      it.name = name;
+      if (await store(it, code)) {
+        if (!c) { A.custom.push(it); saveA(); apply(); }
+        edd.close(); if (dlg.open) mgr(); openTab(it.id);
+      } else { b.disabled = false; b.textContent = "Salvar"; }
+    };
+  }
+
+  /* ---------- textos editáveis ---------- */
+  function applyTexts() {
+    document.querySelectorAll("[data-ed-list]").forEach(list => {
+      const id = list.dataset.edList;
+      (T.blocks[id] || []).forEach(u => {
+        if (list.querySelector(`[data-oxu="${u}"]`)) return;
+        const d = document.createElement("details"); d.className = "ox-ub"; d.dataset.oxu = u;
+        d.innerHTML = `<summary><span class="ic">📝</span><span data-ed="u.${u}.t">Nova seção</span></summary><div class="body" data-ed="u.${u}.b"><p>Escreva aqui…</p></div>`;
+        const end = list.querySelector("[data-ed-end]"); list.insertBefore(d, end || null);
+      });
+      let add = list.querySelector(".ox-addb");
+      if (editing && !add) { add = document.createElement("button"); add.type = "button"; add.className = "ox-addb"; add.textContent = "+ Nova seção"; list.insertBefore(add, list.querySelector("[data-ed-end]") || null); add.onclick = () => { const u = uid(); (T.blocks[id] = T.blocks[id] || []).push(u); saveT(); applyTexts(); const d = list.querySelector(`[data-oxu="${u}"]`); d.open = true; d.querySelector("[data-ed]").focus(); }; }
+      if (!editing && add) add.remove();
+    });
+    document.querySelectorAll("[data-ed]").forEach(el => {
+      const id = el.dataset.ed;
+      if (Object.prototype.hasOwnProperty.call(T.txt, id) && el.__ox !== T.txt[id]) { el.innerHTML = T.txt[id]; el.__ox = T.txt[id]; }
+      if (editing) { if (el.getAttribute("contenteditable") !== "true") el.setAttribute("contenteditable", "true"); }
+      else if (el.hasAttribute("contenteditable")) el.removeAttribute("contenteditable");
+    });
+    document.querySelectorAll("[data-ed-hide],[data-oxu]").forEach(el => {
+      const id = el.dataset.edHide || ("u." + el.dataset.oxu), user = !!el.dataset.oxu;
+      el.classList.toggle("ox-hid", !!T.hide[id]);
+      const host = el.querySelector(":scope > summary") || el;
+      let hb = host.querySelector(":scope > .ox-hb");
+      if (editing && !hb) {
+        hb = document.createElement("button"); hb.type = "button"; hb.className = "ox-hb"; hb.contentEditable = "false"; host.appendChild(hb);
+        hb.onclick = e => {
+          e.preventDefault(); e.stopPropagation();
+          if (user) { if (!confirm("Excluir esta seção?")) return; const L = el.closest("[data-ed-list]").dataset.edList; T.blocks[L] = (T.blocks[L] || []).filter(x => x !== el.dataset.oxu); delete T.txt["u." + el.dataset.oxu + ".t"]; delete T.txt["u." + el.dataset.oxu + ".b"]; saveT(); el.remove(); return; }
+          T.hide[id] = !T.hide[id]; if (!T.hide[id]) delete T.hide[id]; saveT(); applyTexts();
+        };
+      }
+      if (hb) { const hl = user ? "Excluir" : T.hide[id] ? "Mostrar" : "Ocultar"; if (!editing) hb.remove(); else if (hb.textContent !== hl) hb.textContent = hl; }
+    });
+  }
+  let bar = null;
+  function setEditing(on) {
+    editing = on; document.documentElement.classList.toggle("ox-editing", on);
+    if (on && !bar) { bar = document.createElement("div"); bar.id = "ox-bar"; bar.innerHTML = `<span>✎ Editando textos: clique num texto contornado para mudar. Seções podem ser ocultadas${document.querySelector("[data-ed-list]") ? " ou criadas" : ""}.</span><button type="button">Concluir</button>`; document.body.appendChild(bar); bar.querySelector("button").onclick = () => setEditing(false); }
+    if (bar) bar.hidden = !on;
+    applyTexts();
+    if (on && C.onEdit) C.onEdit();
+  }
+  document.addEventListener("input", e => {
+    if (!editing) return; const el = e.target.closest && e.target.closest("[data-ed]"); if (!el) return;
+    T.txt[el.dataset.ed] = el.innerHTML; el.__ox = el.innerHTML; saveT();
+  });
+  document.addEventListener("click", e => { if (editing && e.target.closest && e.target.closest("summary [data-ed]")) e.preventDefault(); }, true);
+  document.addEventListener("keydown", e => { if (editing && e.key === " " && e.target.closest && e.target.closest("summary [data-ed]")) { e.preventDefault(); document.execCommand("insertText", false, " "); } }, true);
+
+  /* ---------- ligar ---------- */
+  nav().addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b || !nav().contains(b)) return;
+    if (b.classList.contains("ox-edit")) { e.stopPropagation(); return mgr(); }
+    if (b.dataset.ox) { e.stopPropagation(); return openTab(b.dataset.ox); }
+    if (active) closeTab();
+  }, true);
+  new MutationObserver(apply).observe(nav(), { childList: true });
+  if (C.texts) { let busy = false; new MutationObserver(() => { if (busy) return; busy = true; try { applyTexts(); } finally { busy = false; } }).observe(document.body, { childList: true, subtree: true }); applyTexts(); }
+  apply();
+  const on = nav().querySelector(".on");
+  if (on && on.style.display === "none") { const f = firstVisible(); if (f) f.click(); }
+  window.OX = { openTab, mgr, setEditing };
+})();
+</script>
+<!--oxc--><style>.oxc-off{display:none!important}
+#oxc{background:#171a24;color:#e9e8f2;border:1px solid #8b7cf6;border-radius:14px;padding:18px;width:min(94vw,480px);max-height:88vh;box-sizing:border-box;font:500 15px/1.4 system-ui,sans-serif;text-align:left}#oxc::backdrop{background:#000a}
+#oxc h2{margin:0 0 4px;font:700 19px system-ui,sans-serif;color:#e9e8f2}#oxc p{margin:0 0 10px;color:#a3a6b8;font-size:13.5px}
+#oxc .l{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #2e3344}#oxc .l label{flex:1;min-width:0;display:flex;gap:10px;align-items:center;margin:0;cursor:pointer;font:inherit;color:inherit;text-transform:none;letter-spacing:0;overflow-wrap:anywhere}#oxc .l input{width:18px;height:18px;margin:0;flex:none;accent-color:#8b7cf6}
+#oxc button{all:unset;cursor:pointer;border:1px solid #4a4f63;border-radius:9px;padding:6px 12px;font:600 14px system-ui,sans-serif;color:#e9e8f2}#oxc button:disabled{opacity:.3;cursor:default}#oxc button:focus-visible{outline:2px solid #fff}#oxc .f{display:flex;justify-content:space-between;gap:8px;margin-top:14px}#oxc .ok{background:#8b7cf6;border-color:#8b7cf6;color:#0c0e16}</style><script>
+/* Cards da aba: esconder, mostrar e mudar a ordem, em qualquer página. Guarda só nomes em ox-cards-v1; nada é apagado. */
+(() => {
+  const C = window.OX_CFG, K = C && C.cards; if (!K || window.OXC) return;
+  const KEY = "ox-cards-v1", esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let D = {}; try { D = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  const aba = () => { const b = document.querySelector(`${C.nav} [${C.attr}].on`); return b ? b.getAttribute(C.attr) : ""; };
+  const abaDe = el => { const v = K.vista && el.closest(K.vista); return v ? v.id : K.so || aba(); };
+  /** Os cards de uma aba, com um nome que não muda quando só os números do título mudam. */
+  function cards(a) {
+    const n = {};
+    return [...document.querySelectorAll(K.sel)].filter(el => !el.parentElement.closest(K.sel) && !el.closest("dialog") && abaDe(el) === a).map(el => {
+      if (!el.dataset.oxc) { const h = el.querySelector("h2,h3"), t = h && h.cloneNode(true); if (t) t.querySelectorAll(".tag,small,button").forEach(x => x.remove()); el.dataset.oxc = (el.dataset.nome || (t ? t.textContent : "")).replace(/\s+/g, " ").trim().slice(0, 90); }
+      const nome = el.dataset.oxc; if (!nome) return null;
+      const b = nome.replace(/\d+/g, "#"); n[b] = (n[b] || 0) + 1; return { el, nome, k: b + (n[b] > 1 ? "~" + n[b] : "") };
+    }).filter(Boolean);
+  }
+  const fixo = el => K.fixo && el.parentElement.matches(K.fixo);
+  function aplica() {
+    const abas = K.vista ? [...document.querySelectorAll(K.vista)].map(v => v.id) : [aba()];
+    for (const a of abas) {
+      const d = D[a], l = cards(a); if (!d) { l.forEach(c => c.el.classList.remove("oxc-off")); continue; }
+      l.forEach(c => c.el.classList.toggle("oxc-off", (d.off || []).includes(c.k)));
+      if (!d.ord || !d.ord.length) continue;
+      const pos = c => { const i = d.ord.indexOf(c.k); return i < 0 ? 1e3 : i; };
+      for (const pai of new Set(l.map(c => c.el.parentElement))) {
+        const g = l.filter(c => c.el.parentElement === pai && !fixo(c.el)), q = [...g].sort((x, y) => pos(x) - pos(y)); if (g.every((c, i) => c === q[i])) continue;
+        const lugar = g.map(c => { const m = document.createComment(""); c.el.replaceWith(m); return m; }); q.forEach((c, i) => lugar[i].replaceWith(c.el));
+      }
+    }
+  }
+  const grava = () => { localStorage.setItem(KEY, JSON.stringify(D)); aplica(); };
+  const dlg = document.createElement("dialog"); dlg.id = "oxc"; dlg.setAttribute("data-nolivre", ""); document.body.appendChild(dlg);
+  let cur = "";
+  function desenha() {
+    const l = cards(cur), d = D[cur] || {}, b = document.querySelector(`${C.nav} [${C.attr}].on`), viz = (i, k) => { for (let j = i + k; l[j]; j += k) if (l[j].el.parentElement === l[i].el.parentElement) return j; return -1; };
+    dlg.innerHTML = `<h2>Cards da aba ${esc(b ? b.textContent.trim() : "")}</h2><p>${l.length ? `Desmarque para esconder${l.every(c => fixo(c.el)) ? "" : " e use as setas para a ordem"}. Nada é apagado: é só marcar de novo.` : "Esta aba não tem cards fixos. O que aparece nela você edita nos botões da própria tela."}</p>${l.map((c, i) => `<div class="l"><label><input type="checkbox" data-o="${i}" ${(d.off || []).includes(c.k) ? "" : "checked"}><span>${esc(c.nome)}</span></label>${fixo(c.el) ? "" : `<button type="button" data-s="${i}:${viz(i, -1)}" ${viz(i, -1) < 0 ? "disabled" : ""} aria-label="Subir ${esc(c.nome)}">↑</button><button type="button" data-s="${i}:${viz(i, 1)}" ${viz(i, 1) < 0 ? "disabled" : ""} aria-label="Descer ${esc(c.nome)}">↓</button>`}</div>`).join("")}<div class="f">${D[cur] ? `<button type="button" data-z>Voltar ao original</button>` : "<span></span>"}<button type="button" class="ok" data-fim>Pronto</button></div>`;
+    dlg.querySelectorAll("[data-o]").forEach(e => e.onchange = () => { const k = l[e.dataset.o].k, x = D[cur] = D[cur] || {}; x.off = (x.off || []).filter(z => z !== k); if (!e.checked) x.off.push(k); grava(); desenha(); });
+    dlg.querySelectorAll("[data-s]").forEach(e => e.onclick = () => { const [i, j] = e.dataset.s.split(":").map(Number), o = l.map(c => c.k); [o[i], o[j]] = [o[j], o[i]]; (D[cur] = D[cur] || {}).ord = o; grava(); const y = dlg.scrollTop; desenha(); dlg.scrollTop = y; });
+    const z = dlg.querySelector("[data-z]"); if (z) z.onclick = () => { delete D[cur]; localStorage.setItem(KEY, JSON.stringify(D)); location.reload(); };
+    dlg.querySelector("[data-fim]").onclick = () => dlg.close();
+  }
+  new MutationObserver(aplica).observe(document.querySelector(K.raiz) || document.body, { childList: true, subtree: true });
+  aplica();
+  window.OXC = { abre() { const v = K.vista && [...document.querySelectorAll(K.vista)].find(x => !x.hidden); cur = v ? v.id : aba(); desenha(); dlg.showModal(); } };
+})();
+</script><!--/oxc-->
+<!--oxl--><script>
+/* ===================== ORBE · qualquer texto editável =====================
+   Botão ✎ flutuante: liga a edição e todo texto da tela vira campo editável.
+   - Texto que vem dos registros (OX_DADOS) muda no próprio registro.
+   - Texto fixo da página fica guardado como alteração, ligada ao texto original
+     e ao título mais próximo, e é reaplicado sempre que a página redesenha. */
+function OXL_BOOT(CH) {
+  if (window.OXL) return;
+  const INL = /^(B|I|EM|STRONG|SPAN|SMALL|U|S|SUP|SUB|BR|MARK|CODE|A|ABBR|KBD|FONT|DEL|INS|Q|CITE)$/;
+  const FORA = "script,style,noscript,template,textarea,select,input,iframe,video,audio,canvas,svg,math,[data-ed],[data-nolivre],#oxl,#oxl-bar,#oxl-dlg,#ox-dlg,#ox-ed,#ox-bar,#ox-view,.ox-nav,.ox-addb,.ox-hb,.toast,.bib-toast";
+  const BOT = "button,[role=button],[role=tab]";
+  const letra = /\p{L}/u;
+  let T = {}; try { T = JSON.parse(localStorage.getItem(CH)) || {}; } catch (e) {}
+  let on = false, botoes = false, foco = null, tm = null;
+  const grava = ja => { clearTimeout(tm); const f = () => { tm = null; try { localStorage.setItem(CH, JSON.stringify(T)); } catch (e) {} }; if (ja) f(); else tm = setTimeout(f, 350); };
+  const limpo = s => String(s).replace(/\s+/g, " ").trim();
+  const hash = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
+  const direto = el => { for (const n of el.childNodes) if (n.nodeType === 3 && n.data.trim()) return true; return false; };
+  const simples = el => { for (const d of el.querySelectorAll("*")) { if (!INL.test(d.tagName) || d.id || d.isContentEditable) return false; for (const a of d.attributes) if (a.name.startsWith("data-")) return false; } return true; };
+  const memo = new WeakMap(); // elemento -> {o: html original, t: texto original, h: html que está na tela}
+
+  /* Percorre a tela em ordem e devolve cada trecho de texto com sua chave */
+  function trechos() {
+    const out = [], vezes = new Map(); let tit = "";
+    const entra = (el, tag) => {
+      let m = memo.get(el);
+      const vivo = el === foco, agora = vivo ? null : el.innerHTML;
+      if (!m || (!vivo && agora !== m.h)) { m = { o: agora ?? el.innerHTML, h: agora ?? el.innerHTML, t: limpo(el.textContent) }; memo.set(el, m); }
+      if (!letra.test(m.t)) return;
+      const base = tag + "|" + m.t + "|" + (/^(H[1-6]|SUMMARY)/.test(tag) ? "" : tit), n = vezes.get(base) || 0; vezes.set(base, n + 1);
+      if (/^H[1-6]/.test(tag)) tit = m.t.replace(/\d+/g, "#");
+      out.push({ el, m, k: hash(base + "|" + n) });
+    };
+    const anda = el => {
+      if (el.tagName.toLowerCase() === "svg" && !el.closest("#oxl")) { for (const t of el.querySelectorAll("text")) if (!t.firstElementChild) entra(t, "svg"); return; }
+      if (el.matches(FORA) || (el.hasAttribute("contenteditable") && !el.hasAttribute("data-oxl"))) return;
+      if (el.hasAttribute("data-oxl-t")) return entra(el, el.parentNode.tagName + "#t");
+      if (memo.has(el) && (el === foco || memo.get(el).h === el.innerHTML)) return entra(el, el.tagName);
+      if (direto(el)) {
+        if (simples(el)) return entra(el, el.tagName);
+        for (const n of [...el.childNodes]) if (n.nodeType === 3 && letra.test(n.data)) { const s = document.createElement("span"); s.setAttribute("data-oxl-t", ""); n.replaceWith(s); s.appendChild(n); }
+      }
+      else if (el.firstElementChild && [...el.children].every(c => c.tagName === "SPAN" && c.className === "w")) return entra(el, el.tagName); // frase animada palavra a palavra
+      for (const c of [...el.children]) anda(c);
+    };
+    anda(document.body); return out;
+  }
+  let rodando = false;
+  function aplica() {
+    if (rodando || (!on && !Object.keys(T).length)) return; rodando = true;
+    try {
+      for (const { el, m, k } of trechos()) {
+        m.k = k; const x = T[k], quer = x ? x.h : m.o;
+        if (el !== foco && m.h !== quer) { el.innerHTML = quer; m.h = el.innerHTML; }
+        const sv = el instanceof SVGElement, bt = sv || el.closest(BOT);
+        if (on && !bt) { if (el.getAttribute("data-oxl") !== "1") { el.setAttribute("data-oxl", "1"); el.setAttribute("contenteditable", "true"); el.spellcheck = false; } }
+        else if (on && bt && (botoes || sv)) el.setAttribute("data-oxl", "b");
+        else if (el.hasAttribute("data-oxl")) { el.removeAttribute("data-oxl"); el.removeAttribute("contenteditable"); el.removeAttribute("spellcheck"); }
+      }
+      ob.takeRecords();
+    } finally { rodando = false; }
+  }
+
+  /* Registros: muda o dado de origem quando o texto aparece uma vez só nele */
+  const plano = el => { const c = el.cloneNode(true); c.querySelectorAll("br").forEach(b => b.replaceWith("\n")); return c.textContent.replace(/ /g, " ").trim(); };
+  function noDado(velho, novo) {
+    if (!velho || !novo) return false;
+    const achados = [];
+    for (const D of window.OX_DADOS || []) {
+      const raiz = D.raiz(); if (!raiz) continue;
+      const campos = new Set(D.campos);
+      const ve = (o, campo) => { for (const i in o) { const v = o[i], c = Array.isArray(o) ? campo : i;
+        if (typeof v === "string") { if (campos.has(c)) { if (v.trim() === velho) achados.push([D, o, i, novo]); else if (v.includes(" — ") && v.split(" — ").some(p => p.trim() === velho)) achados.push([D, o, i, v.split(" — ").map(p => p.trim() === velho ? novo : p).join(" — ")]); } }
+        else if (v && typeof v === "object") ve(v, c); } };
+      ve(raiz, "");
+    }
+    // Título e corpo iguais no mesmo registro: vale o primeiro campo da lista (o título)
+    if (achados.length > 1 && achados.every(a => a[1] === achados[0][1] && !Array.isArray(a[1]))) achados.sort((a, b) => a[0].campos.indexOf(a[2]) - b[0].campos.indexOf(b[2])).splice(1);
+    if (achados.length !== 1) return false;
+    const [D, o, i, v] = achados[0]; o[i] = velho.includes("\n") || /^(text|body|note|notes|review|detail)$/.test(i) ? v : v.replace(/\s*\n\s*/g, " "); D.salva(); return true;
+  }
+  function fecha(el) {
+    const m = memo.get(el); if (!m || !m.k) return;
+    if (!limpo(el.textContent)) el.innerHTML = "";
+    const h = el.innerHTML, novo = plano(el); m.h = h;
+    if (h === m.o || limpo(el.textContent) === m.t && !T[m.k]) { if (T[m.k]) { delete T[m.k]; grava(true); } return; }
+    const molde = document.createElement("div"); molde.innerHTML = m.o;
+    if (!T[m.k]?.f && noDado(plano(molde), novo)) { delete T[m.k]; grava(true); el.textContent = novo; memo.set(el, { o: el.innerHTML, h: el.innerHTML, t: limpo(novo) }); return; }
+    T[m.k] = { h, o: m.t.slice(0, 80), f: 1 }; grava(true);
+  }
+
+  /* ---------- eventos da edição ---------- */
+  const alvo = e => e.target.closest && e.target.closest("[data-oxl]");
+  const larga = () => { if (!foco) return; const el = foco; fecha(el); foco = null; aplica(); };
+  const pega = a => { if (a && a !== foco) { larga(); foco = a; } };
+  document.addEventListener("focusin", e => { if (on) pega(alvo(e)); });
+  document.addEventListener("focusout", e => { if (foco && e.target === foco) larga(); });
+  document.addEventListener("input", e => {
+    const a = on && alvo(e); if (!a || a.getAttribute("data-oxl") !== "1") return; e.stopPropagation(); pega(a);
+    const m = memo.get(foco); if (!m) return; m.h = foco.innerHTML;
+    if (m.k) { T[m.k] = { h: m.h, o: m.t.slice(0, 80), f: T[m.k]?.f }; grava(); } // já guarda enquanto digita
+  }, true);
+  for (const t of ["pointerdown", "mousedown", "touchstart", "touchmove", "touchend", "pointerup", "mouseup", "dragstart", "dblclick"]) document.addEventListener(t, e => { const a = on && alvo(e); if (!a) return; e.stopPropagation(); if (t === "dragstart") e.preventDefault(); }, { capture: true, passive: false });
+  document.addEventListener("click", e => {
+    const a = on && alvo(e); if (!a) return;
+    e.preventDefault(); e.stopPropagation();
+    if (a.getAttribute("data-oxl") === "b") janela(a); else if (document.activeElement !== a) a.focus();
+  }, true);
+  for (const t of ["keydown", "keyup", "keypress"]) document.addEventListener(t, e => {
+    if (!on || !foco || e.target !== foco) return; e.stopPropagation();
+    if (t !== "keydown") { if (e.key === " " && foco.closest("summary")) e.preventDefault(); return; }
+    if (e.key === "Escape") { e.preventDefault(); return foco.blur(); }
+    if (e.key === "Enter") { e.preventDefault(); document.execCommand("insertLineBreak"); }
+    if (e.key === " " && foco.closest("summary")) { e.preventDefault(); document.execCommand("insertText", false, " "); }
+  }, true);
+  document.addEventListener("paste", e => { if (!on || !foco || e.target.closest("[data-oxl]") !== foco) return; e.preventDefault(); e.stopPropagation(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain")); }, true);
+  addEventListener("pagehide", () => { if (foco) fecha(foco); if (tm) grava(true); });
+
+  /* ---------- botão, barra e janela ---------- */
+  const css = document.createElement("style");
+  css.textContent = `#oxl{all:unset;position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:2147483000;width:46px;height:46px;border-radius:50%;background:#20242f;color:#e9e8f2;border:1px solid #8b7cf6;box-shadow:0 6px 20px #0009;display:grid;place-items:center;font:600 20px system-ui,sans-serif;cursor:pointer;opacity:.82}
+#oxl:hover,#oxl:focus-visible{opacity:1}#oxl[hidden],#oxl-bar[hidden]{display:none!important}
+#oxl-bar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:2147483000;margin:auto;max-width:640px;box-sizing:border-box;background:#171a24;color:#e9e8f2;border:1px solid #8b7cf6;border-radius:14px;padding:8px 10px;box-shadow:0 10px 30px #000a;font:500 13.5px/1.35 system-ui,sans-serif;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#oxl-bar span{flex:1 1 150px}#oxl-bar button,#oxl-dlg button{all:unset;cursor:pointer;border:1px solid #4a4f63;border-radius:9px;padding:8px 11px;font:600 13px system-ui,sans-serif;color:#e9e8f2}
+#oxl-bar button.ok,#oxl-dlg button.ok{background:#8b7cf6;border-color:#8b7cf6;color:#0c0e16}#oxl-bar button[aria-pressed=true]{background:#8b7cf633;border-color:#8b7cf6}
+#oxl-bar button:focus-visible,#oxl-dlg button:focus-visible{outline:2px solid #fff}
+#oxl-dlg{background:#171a24;color:#e9e8f2;border:1px solid #8b7cf6;border-radius:14px;padding:16px;width:min(92vw,460px);box-sizing:border-box;font:500 14px system-ui,sans-serif}#oxl-dlg::backdrop{background:#000a}
+#oxl-dlg textarea{display:block;width:100%;box-sizing:border-box;min-height:90px;margin:8px 0 12px;background:#0c0e16;color:#fff;border:1px solid #4a4f63;border-radius:9px;padding:10px;font:16px/1.4 system-ui,sans-serif}#oxl-dlg div{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+[data-oxl]{outline:1px dashed #8b7cf699!important;outline-offset:2px;border-radius:3px;cursor:text!important;-webkit-user-select:text!important;user-select:text!important}
+[data-oxl]:focus{outline:2px solid #8b7cf6!important;background:#8b7cf61f!important}[data-oxl]:empty{display:inline-block;min-width:3em;min-height:1.1em}[data-oxl]:empty::before{content:"vazio";opacity:.5}
+html.oxl-on body{padding-bottom:130px!important}html.oxl-on #ox-bar,html.ox-open #oxl{display:none!important}@media print{#oxl,#oxl-bar{display:none!important}}`;
+  document.head.appendChild(css);
+  const bt = document.createElement("button"); bt.id = "oxl"; bt.type = "button"; bt.textContent = "✎"; bt.title = "Editar os textos desta tela"; bt.setAttribute("aria-label", bt.title);
+  const bar = document.createElement("div"); bar.id = "oxl-bar"; bar.hidden = true;
+  bar.innerHTML = `<span role="status"></span><button type="button" data-b="bot" aria-pressed="false" title="Mudar também o nome dos botões">Botões</button><button type="button" data-b="orig" title="Voltar o texto selecionado ao original">Original</button><button type="button" class="ok" data-b="ok">Concluir</button>`;
+  const dlg = document.createElement("dialog"); dlg.id = "oxl-dlg";
+  document.body.append(bt, bar, dlg);
+  const diz = s => { bar.firstElementChild.textContent = s || (botoes ? "Toque num botão para mudar o nome dele." : "Toque num texto e escreva. Salva sozinho."); };
+  function janela(el) {
+    const m = memo.get(el);
+    dlg.innerHTML = `<label>Novo texto<textarea></textarea></label><div><button type="button" data-b="orig">Voltar ao original</button><button type="button" data-b="x">Cancelar</button><button type="button" class="ok" data-b="ok">Salvar</button></div>`;
+    const ta = dlg.querySelector("textarea"); ta.value = plano(el); dlg.showModal(); ta.focus();
+    dlg.onclick = e => { const b = e.target.closest("[data-b]"); if (!b) return; dlg.close();
+      if (b.dataset.b === "ok" && ta.value.trim()) { el.textContent = ta.value.trim(); fecha(el); }
+      if (b.dataset.b === "orig" && T[m.k]) { delete T[m.k]; grava(true); }
+      aplica(); };
+  }
+  function liga(v) {
+    if (foco) foco.blur(); larga();
+    on = v; botoes = false; document.documentElement.classList.toggle("oxl-on", v); bt.hidden = v; bar.hidden = !v;
+    bar.querySelector("[data-b=bot]").setAttribute("aria-pressed", "false"); diz();
+    if (window.OX && window.OX.setEditing) window.OX.setEditing(v);
+    if (!v && tm) grava(true);
+    if (v) aplica(); else { document.querySelectorAll("[data-oxl]").forEach(el => { el.removeAttribute("data-oxl"); el.removeAttribute("contenteditable"); el.removeAttribute("spellcheck"); }); aplica(); }
+  }
+  bt.onclick = () => liga(true);
+  bar.addEventListener("pointerdown", e => e.preventDefault()); bar.addEventListener("mousedown", e => e.preventDefault()); // mantém o texto em foco
+  bar.onclick = e => {
+    const b = e.target.closest("[data-b]"); if (!b) return;
+    if (b.dataset.b === "ok") return liga(false);
+    if (b.dataset.b === "bot") { if (foco) foco.blur(); larga(); botoes = !botoes; b.setAttribute("aria-pressed", botoes); diz(); document.querySelectorAll('[data-oxl="b"]').forEach(x => x.removeAttribute("data-oxl")); return aplica(); }
+    if (!foco) {
+      if (document.activeElement && document.activeElement.closest("[data-ed]")) return diz("Este texto volta ao original em ✎ Editar, opção Restaurar.");
+      const n = Object.keys(T).length; if (!n) return diz("Nenhum texto foi alterado ainda.");
+      if (confirm(`Nenhum texto selecionado. Voltar os ${n} textos alterados desta página ao original?`)) { T = {}; grava(true); aplica(); diz("Textos originais de volta."); }
+      return;
+    }
+    const el = foco, m = memo.get(el); if (!m || !m.k) return;
+    delete T[m.k]; el.innerHTML = m.o; m.h = el.innerHTML; grava(true); diz("Texto original de volta.");
+  };
+  const ob = new MutationObserver(() => aplica()); ob.observe(document.body, { childList: true, subtree: true, characterData: true });
+  window.OXL = { liga, limpa: () => { T = {}; grava(true); aplica(); }, total: () => Object.keys(T).length };
+  aplica();
+}
+window.OXL_TAG = ch => "<script>" + OXL_BOOT.toString() + ";document.addEventListener('DOMContentLoaded',function(){OXL_BOOT(" + JSON.stringify(ch) + ")});<\/script>";
+window.OX_DADOS = [
+  { raiz: () => window.BIB_DADOS.raiz(), campos: ["title", "body", "name"], salva: () => window.BIB_DADOS.salva() }
+];
+OXL_BOOT("ox-livre-v1");
+</script><!--/oxl-->
+</body>
+</html>

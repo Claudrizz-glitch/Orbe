@@ -14,6 +14,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // Páginas vazias do primeiro uso: lidas do disco pelo servidor
+  outputFileTracingIncludes: { '/': ['./modelos/*.html'] },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

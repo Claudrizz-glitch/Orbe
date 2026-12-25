@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { hasValidSession } from '@/lib/server/session';
 import { loadWorkspace } from '@/lib/server/workspace';
+import { primeiroUso } from '@/lib/server/primeiroUso';
 import { OrbeApp } from '@/components/OrbeApp';
 import { ToastProvider } from '@/components/ui/Toasts';
 import { ConfirmProvider } from '@/components/ui/ConfirmDialog';
@@ -11,7 +12,8 @@ export const dynamic = 'force-dynamic';
 export default async function Home() {
   // Validação real da sessão, no servidor, antes de carregar qualquer dado
   if (!(await hasValidSession())) redirect('/login');
-  const workspace = await loadWorkspace();
+  let workspace = await loadWorkspace();
+  if (!workspace.spaces.length && (await primeiroUso())) workspace = await loadWorkspace();
 
   return (
     <ToastProvider>

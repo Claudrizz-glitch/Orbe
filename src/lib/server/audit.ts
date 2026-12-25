@@ -40,7 +40,7 @@ export async function logTarget(): Promise<{ channelId: string }> {
     }
     const [ch] = await s.insert<{ id: string }>('channels', [{
       space_id: space.id, name: 'log', sort_mode: 'chronological',
-      topic: 'Registro de alterações e exclusões do ORBE e histórico da Loritta. Use para recuperar o que foi apagado.',
+      topic: 'Registro de alterações e exclusões do ORBE. Use para recuperar o que foi apagado.',
       position: await nextPosition('channels', { space_id: space.id, category_id: null }),
     }], { cols: 'id' });
     channelId = ch.id;
