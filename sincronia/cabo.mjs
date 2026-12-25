@@ -23,7 +23,7 @@ export async function ligaCabo(adb, serie, { nome = 'celular', diz } = {}) {
   try {
     for (let i = 0; ; i++) {
       try {
-        chave = roda('shell', `cat /storage/*/Android/data/${PACOTE}/files/sincronia.txt`);
+        chave = roda('shell', `cat /storage/*/Android/data/${PACOTE}/files/sincronia.txt`).slice(0, 64); // o mesmo cartão aparece em mais de um caminho
         const r = await pede('POST', '/api/celular/sincronia/itens', Buffer.from('{"ids":[]}'));
         if (r.status === 200) break;
         throw new Error(`resposta ${r.status}`);
