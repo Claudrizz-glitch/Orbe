@@ -105,6 +105,7 @@ const UNIQUE: Partial<Record<Table, string[][]>> = {
   attachments: [['storage_path']],
   import_map: [['source', 'kind', 'external_id']],
   access_sessions: [['token_hash']],
+  settings: [['key']],
 };
 
 function conflicts(t: Table, row: Row, list: Row[]): boolean {

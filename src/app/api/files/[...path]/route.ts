@@ -3,7 +3,7 @@ import { store } from '@/lib/server/store';
 
 type Ctx = { params: Promise<{ path: string[] }> };
 
-const SAFE = /^(attachments|avatars|spaces|pages)\/[A-Za-z0-9._\-/]+$/;
+const SAFE = /^(attachments|avatars|spaces|pages)\/[A-Za-z0-9._\-/ ]+$/;
 
 /**
  * Entrega um arquivo armazenado somente após validar a sessão.

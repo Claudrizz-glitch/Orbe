@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Currículo</title>
+<style>
+@font-face{font-family:"DM Sans CV";font-weight:400;src:url(https://cdn.jsdelivr.net/npm/@expo-google-fonts/dm-sans@0.4.0/400Regular/DMSans_400Regular.ttf)}
+@font-face{font-family:"DM Sans CV";font-weight:500;src:url(https://cdn.jsdelivr.net/npm/@expo-google-fonts/dm-sans@0.4.0/500Medium/DMSans_500Medium.ttf)}
+@font-face{font-family:"DM Sans CV";font-weight:700;src:url(https://cdn.jsdelivr.net/npm/@expo-google-fonts/dm-sans@0.4.0/700Bold/DMSans_700Bold.ttf)}
+@font-face{font-family:"DM Sans CV";font-weight:500;font-style:italic;src:url(https://cdn.jsdelivr.net/npm/@expo-google-fonts/dm-sans@0.4.0/500Medium_Italic/DMSans_500Medium_Italic.ttf)}
+:root{color-scheme:dark;--bg:#0f1116;--bar:#171a22;--fg:#e9e8f0;--dim:#9a9cab;--line:#2a2e3a;--ui:#a99cff;--ui-font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --navy:#16324f;--teal:#2fa4a0;--teal2:#5ec4b6;--gold:#d9a21b;--ink:#1f2733;--body:#2c3645;--gray:#5d6b7c;--side:#edf2f6;--chip:#cfdbe5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px "DM Sans CV","DM Sans","Segoe UI",sans-serif}
+button,label{font:inherit}
+.bar,.hint,.addsec{font:14px/1.5 var(--ui-font)}
+.bar{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--bar);border-bottom:1px solid var(--line)}
+.bar .sp{flex:1}
+.btn{border:1px solid var(--line);background:#1d212b;color:var(--fg);border-radius:9px;padding:7px 12px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--ui)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--ui);border-color:var(--ui);color:#14121f}
+.bar input{accent-color:var(--ui)}
+.bar label{display:flex;gap:6px;align-items:center;cursor:pointer;color:var(--dim)}
+#status{color:var(--dim);font-size:13px}
+#status.warn{color:#f0c35b}
+button:focus-visible{outline:2px solid var(--ui);outline-offset:1px}
+.hint{color:var(--dim);font-size:13px;text-align:center;padding:12px 16px 0}
+.stage{margin:14px auto 40px;overflow:hidden}
+.sheet{position:relative;width:794px;min-height:1123px;background:#fff;color:var(--ink);transform-origin:0 0;font-variant-ligatures:none;
+  --k:1;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.head{position:relative;min-height:159px;padding:57px 53px 48px 60.5px;background:var(--navy);color:#fff;z-index:1}
+.head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:9.5px;background:linear-gradient(90deg,var(--teal),var(--teal2))}
+.name{font-weight:700;font-size:30.66px;line-height:1.5;letter-spacing:.2px}
+.headline{font-size:10pt;line-height:1.45;font-weight:500;color:#b9e3de;max-width:600px}
+.headline:empty{position:absolute;left:60.5px;top:108px;min-width:120px}
+.head.sub{padding-top:38px;padding-bottom:29px}
+.sidebg{position:absolute;left:501px;right:0;top:0;bottom:0;background:var(--side)}
+.cols{position:relative;display:flex;align-items:flex-start}
+.col{font-size:calc(13.73px*var(--k))}
+.col.l{width:501px;padding:30px 30.5px 0 60.5px}
+.col.r{width:293px;padding:30px 53px 0 33px}
+.sec{position:relative;margin-bottom:2.35em}
+.col.r .sec{margin-bottom:2.45em}
+.sec h2{position:relative;margin:0 0 .66em;padding-bottom:.45em;border-bottom:1.5px solid var(--teal);font-size:max(.971em,10pt);line-height:1.5;font-weight:700;letter-spacing:.105em;color:var(--navy);text-transform:uppercase}
+.para{color:var(--body);white-space:pre-wrap}
+.job{position:relative;margin-bottom:1.4em}
+.job:last-child{margin-bottom:0}
+.jobh{font-size:1.068em;line-height:1.4;color:var(--navy);font-weight:700}
+.jobh .role{font-style:italic;font-weight:500;color:var(--teal)}
+.date{margin-top:.13em;font-size:max(.893em,10pt);line-height:1.45;color:var(--gray)}
+ul{list-style:none;margin:.3em 0 0;padding:0}
+li{position:relative;padding-left:1.1em;margin-bottom:.18em}
+.col.r ul{margin:0}
+.col.r li{margin-bottom:.6em}
+li .dot{position:absolute;left:.1em;top:.55em;width:.46em;height:.46em;border-radius:50%;background:var(--teal)}
+.col.r li .dot{background:var(--gold)}
+.ln{position:relative;margin-bottom:.25em}
+.chips{display:flex;flex-direction:column;align-items:flex-start;gap:.45em}
+.chip{position:relative;max-width:100%;background:#fff;border:1px solid var(--chip);border-radius:1.1em;padding:.2em .88em;font-size:max(.893em,10pt);line-height:1.5;font-weight:500;color:var(--navy);margin-top:0}
+[contenteditable]{outline:none;border-radius:3px;min-width:1em;overflow-wrap:anywhere}
+[contenteditable]:hover{box-shadow:0 0 0 2px #a99cff44}
+[contenteditable]:focus{box-shadow:0 0 0 2px #a99cffcc}
+[contenteditable]:empty::before{content:attr(data-ph);opacity:.45}
+.ctl{position:absolute;right:-2px;top:-13px;z-index:6;display:none;gap:2px;font:500 12px/1 "Segoe UI",sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap}
+.ctl button,.add{border:1px solid #2a2e3a;background:#1d212b;color:#e9e8f0;border-radius:6px;min-width:24px;height:22px;padding:0 6px;cursor:pointer;font:500 12px/1 "Segoe UI",sans-serif}
+.ctl button:hover,.add:hover{background:#282641;border-color:var(--ui)}
+.ctl .x:hover{background:#33202b;border-color:#f27a8f;color:#f27a8f}
+.it:hover>.ctl,.it:focus-within>.ctl,h2:hover>.ctl,h2:focus-within>.ctl{display:flex}
+.job:has(li:hover)>.ctl{display:none}
+.chip>.ctl{top:2px;right:auto;left:100%;padding-left:4px}
+.col.r li>.ctl,.job li>.ctl,.ln>.ctl{top:0;right:0}
+h2>.ctl{top:-17px;right:0}
+h2>.add{position:absolute;right:0;top:-17px;letter-spacing:0;text-transform:none}
+h2:hover>.add,h2:focus-within>.add{display:none}
+.brk{position:absolute;left:0;right:0;border-top:2px dashed #c8463a88;z-index:4;pointer-events:none}
+.gen .ctl,.gen .add,.gen .brk{display:none!important}
+.gen [contenteditable]{box-shadow:none!important}
+.gen [contenteditable]:empty::before{content:""}
+.addsec{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 16px 40px}
+@media(hover:none){.ctl button,.add{height:28px;min-width:30px}}
+@page{size:A4;margin:0}
+@media print{.bar,.hint,.addsec,.ctl,.add,.brk{display:none!important}body{background:#fff}.stage{margin:0!important;width:auto!important;height:auto!important;overflow:visible}.sheet{transform:none!important}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <button class="btn primary" id="pdf">Baixar PDF</button>
+  <button class="btn" id="undo">Desfazer</button>
+  <span id="status" role="status"></span><span class="sp"></span>
+  <button class="btn" id="reset">Voltar ao original</button>
+</div>
+<div class="hint">Clique em qualquer texto para editar. Passe o mouse (ou toque) num item para mover ou excluir. Enter cria o próximo item.</div>
+<div class="stage" id="stage"><div class="sheet" id="sheet"></div></div>
+<div class="addsec"><button class="btn" data-ns="jobs">+ Seção com cargos e datas</button><button class="btn" data-ns="text">+ Seção de texto</button><button class="btn" data-ns="list">+ Seção em lista</button><button class="btn" data-ns="chips">+ Seção em etiquetas</button></div>
+<script>
+const KEY = "curriculo-v1";
+const MODELO = {   // modelo vazio: o currículo fica só no ORBE, nunca neste arquivo
+  fit: true, headline: "", name: "Seu nome",
+  l: [{ title: "Resumo", type: "text", text: "Escreva um resumo." }, { title: "Experiência", type: "jobs", items: [{ org: "Empresa", role: "Cargo", date: "Período", items: ["O que você fez"] }] }, { title: "Formação", type: "jobs", items: [{ org: "Instituição", role: "Curso", date: "Período", items: [] }] }],
+  r: [{ title: "Contato", type: "lines", items: ["Telefone", "E-mail"] }, { title: "Competências", type: "chips", items: ["Competência"] }]
+};
+let ORIGINAL = MODELO; try { ORIGINAL = JSON.parse(localStorage.getItem("curriculo-original-v1")) || MODELO; } catch (e) {}
+const clone = x => JSON.parse(JSON.stringify(x));
+const $ = id => document.getElementById(id), sheet = $("sheet");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+if (!S || !S.l || !S.r) S = clone(ORIGINAL);
+if (S.headline === undefined) S.headline = "";
+let undo = [], editSnap = null;
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function snap() { undo.push(JSON.stringify(S)); if (undo.length > 100) undo.shift(); $("undo").disabled = false; }
+function get(path) { return path.split(".").reduce((o, k) => o[k], S); }
+function set(path, v) { const k = path.split("."), last = k.pop(); (k.length ? k.reduce((o, x) => o[x], S) : S)[last] = v; }
+/* caminho de um item de lista → [lista, índice] */
+function at(path) { const k = path.split("."), i = Number(k.pop()); return [k.reduce((o, x) => o[x], S), i]; }
+
+const ed = (path, ph, cls, tag) => `<${tag || "span"} contenteditable="plaintext-only" spellcheck="true" class="${cls || ""}" data-p="${path}" data-ph="${ph}">${esc(get(path))}</${tag || "span"}>`;
+const ctl = (path, extra) => `<span class="ctl" contenteditable="false">${extra || ""}<button data-act="up" data-i="${path}" title="Mover para cima" aria-label="Mover para cima">↑</button><button data-act="down" data-i="${path}" title="Mover para baixo" aria-label="Mover para baixo">↓</button><button class="x" data-act="del" data-i="${path}" title="Excluir" aria-label="Excluir">×</button></span>`;
+const NEW = { jobs: "Item", chips: "Etiqueta", list: "Item", lines: "Linha" };
+const ADDL = t => /experi/i.test(t) ? "Experiência" : /forma/i.test(t) ? "Formação" : /compet/i.test(t) ? "Competência" : /certific/i.test(t) ? "Prêmio ou curso" : /pr[êe]mio/i.test(t) ? "Prêmio" : /contato/i.test(t) ? "Contato" : null;
+
+function liHtml(p) { return `<li class="it blk"><i class="dot"></i>${ed(p, "Escreva aqui", "", "div")}${ctl(p)}</li>`; }
+function secHtml(side, i) {
+  const s = S[side][i], p = `${side}.${i}`, label = ADDL(s.title) || NEW[s.type];
+  let b = "";
+  if (s.type === "text") b = ed(p + ".text", "Escreva aqui", "para blk", "div");
+  if (s.type === "jobs") b = s.items.map((j, n) => { const q = `${p}.items.${n}`; return `<div class="job it"><div class="jobh blk kn">${ed(q + ".org", "Empresa ou instituição")} — ${ed(q + ".role", "Cargo ou curso", "role")}</div><div class="date blk ${j.items.length ? "kn" : ""}">${ed(q + ".date", "Período")}</div>${j.items.length ? `<ul>${j.items.map((_, m) => liHtml(`${q}.items.${m}`)).join("")}</ul>` : ""}${ctl(q, `<button data-act="bullet" data-i="${q}">+ tópico</button>`)}</div>`; }).join("");
+  if (s.type === "list") b = `<ul>${s.items.map((_, n) => liHtml(`${p}.items.${n}`)).join("")}</ul>`;
+  if (s.type === "lines") b = s.items.map((_, n) => `<div class="ln it blk">${ed(`${p}.items.${n}`, "Escreva aqui", "", "div")}${ctl(`${p}.items.${n}`)}</div>`).join("");
+  if (s.type === "chips") b = `<div class="chips">${s.items.map((_, n) => `<div class="chip it blk">${ed(`${p}.items.${n}`, "Competência")}${ctl(`${p}.items.${n}`)}</div>`).join("")}</div>`;
+  const add = s.type !== "text" ? `<button class="add" contenteditable="false" data-act="add" data-i="${p}">+ ${label}</button>` : "";
+  return `<section class="sec"><h2 class="blk kn">${ed(p + ".title", "Título")}${add}${ctl(p, (add ? `<button data-act="add" data-i="${p}">+ ${label}</button>` : "") + `<button data-act="swap" data-i="${p}" title="Mudar de coluna" aria-label="Mudar de coluna">⇄</button>`)}</h2>${b}</section>`;
+}
+function render(focus) {
+  sheet.innerHTML = `<div class="sidebg"></div><div class="head ${S.headline ? "sub" : ""}"><div class="name">${ed("name", "Seu nome", "", "div")}</div>${ed("headline", "+ título profissional", "headline", "div")}</div><div class="cols"><div class="col l">${S.l.map((_, i) => secHtml("l", i)).join("")}</div><div class="col r">${S.r.map((_, i) => secHtml("r", i)).join("")}</div></div>`;
+  $("undo").disabled = !undo.length;
+  layout();
+  if (focus) { const el = sheet.querySelector(`[data-p="${focus}"]`); if (el) { el.focus(); const r = document.createRange(); r.selectNodeContents(el); const g = getSelection(); g.removeAllRanges(); g.addRange(r); el.scrollIntoView({ block: "nearest" }); } }
+}
+
+/* ---------- página A4: ajuste e quebras ---------- */
+const H = 1123, BOTTOM = 28, TOP2 = 48;
+let pages = 1;
+function yOf(el, top) { let b = 0; const r = el.getBoundingClientRect(), s = sheet.getBoundingClientRect(), z = s.width / 794; return ((top ? r.top : r.bottom) - s.top) / z; }
+function contentBottom() { let m = 0; sheet.querySelectorAll(".blk").forEach(e => { m = Math.max(m, yOf(e)); }); return m; }
+function layout() {
+  sheet.querySelectorAll(".blk").forEach(e => { e.style.marginTop = ""; });
+  sheet.querySelectorAll(".brk").forEach(e => e.remove());
+  sheet.style.minHeight = H + "px";
+  let k = 1; sheet.style.setProperty("--k", 1);
+  pages = 1;
+  if (contentBottom() > H - BOTTOM) {
+    sheet.querySelectorAll(".col").forEach(col => {
+      const bs = [...col.querySelectorAll(".blk")];
+      bs.forEach((e, i) => {
+        let j = i; while (j < bs.length - 1 && bs[j].classList.contains("kn")) j++;
+        const top = yOf(e, true), bottom = yOf(bs[j]), pg = Math.floor(top / H), lim = (pg + 1) * H - BOTTOM;
+        if (bottom > lim && bottom - top < H - 120 && top > pg * H + TOP2 + 1) e.style.marginTop = (parseFloat(getComputedStyle(e).marginTop) || 0) + (pg + 1) * H + TOP2 - top + "px";
+      });
+    });
+    pages = Math.max(1, Math.ceil((contentBottom() + 4) / H));
+    sheet.style.minHeight = pages * H + "px";
+    for (let n = 1; n < pages; n++) { const d = document.createElement("div"); d.className = "brk"; d.style.top = n * H + "px"; sheet.appendChild(d); }
+  }
+  const st = $("status"); st.className = pages > 1 ? "warn" : "";
+  st.textContent = pages > 1 ? `${pages} páginas` : "1 página";
+  scale();
+}
+function scale() {
+  const z = Math.min(1, (document.documentElement.clientWidth - 24) / 794);
+  sheet.style.transform = z < 1 ? `scale(${z})` : "";
+  $("stage").style.width = 794 * z + "px"; $("stage").style.height = sheet.offsetHeight * z + "px";
+}
+addEventListener("resize", scale);
+let tLay; const later = () => { clearTimeout(tLay); tLay = setTimeout(layout, 120); };
+
+/* ---------- edição ---------- */
+sheet.addEventListener("focusin", e => { if (e.target.dataset.p) editSnap = JSON.stringify(S); });
+sheet.addEventListener("input", e => {
+  const p = e.target.dataset.p; if (!p) return;
+  if (editSnap) { undo.push(editSnap); editSnap = null; $("undo").disabled = false; }
+  let v = e.target.textContent; if (!v.trim()) { v = ""; if (e.target.childNodes.length) e.target.textContent = ""; }
+  set(p, v); if (p === "headline") sheet.querySelector(".head").classList.toggle("sub", !!v); save(); later();
+});
+sheet.addEventListener("keydown", e => {
+  const p = e.target.dataset.p; if (!p) return;
+  const m = /^(.*\.items)\.(\d+)$/.exec(p);          // item simples (tópico, prêmio, etiqueta)
+  if (e.key === "Enter") {
+    if (/\.text$/.test(p) && e.shiftKey) return;
+    e.preventDefault();
+    if (m) { snap(); get(m[1]).splice(Number(m[2]) + 1, 0, ""); save(); render(`${m[1]}.${Number(m[2]) + 1}`); }
+    else e.target.blur();
+  }
+  if (e.key === "Backspace" && m && !e.target.textContent) {
+    e.preventDefault(); snap(); const i = Number(m[2]); get(m[1]).splice(i, 1); save(); render(i ? `${m[1]}.${i - 1}` : null);
+  }
+});
+sheet.addEventListener("mousedown", e => { if (e.target.closest("[data-act]")) e.preventDefault(); });
+sheet.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, p = b.dataset.i; let focus = null;
+  if (a === "up" || a === "down") {
+    const [L, i] = at(p), j = i + (a === "up" ? -1 : 1); if (j < 0 || j >= L.length) return;
+    snap(); [L[i], L[j]] = [L[j], L[i]];
+  } else if (a === "del") {
+    snap(); const [L, i] = at(p); L.splice(i, 1);
+  } else if (a === "add") {
+    snap(); const s = get(p); const novo = s.type === "jobs" ? { org: "", role: "", date: "", items: /forma/i.test(s.title) ? [] : [""] } : "", topo = /experi|pr[êe]mio|certific/i.test(s.title); /* mais recente primeiro */ if (topo) s.items.unshift(novo); else s.items.push(novo);
+    focus = `${p}.items.${topo ? 0 : s.items.length - 1}` + (s.type === "jobs" ? ".org" : "");
+  } else if (a === "bullet") {
+    snap(); const j = get(p); j.items.push(""); focus = `${p}.items.${j.items.length - 1}`;
+  } else if (a === "swap") {
+    snap(); const [L, i] = at(p), [s] = L.splice(i, 1); S[p[0] === "l" ? "r" : "l"].push(s);
+  }
+  save(); render(focus);
+});
+document.querySelectorAll("[data-ns]").forEach(b => b.onclick = () => {
+  const t = b.dataset.ns, side = t === "jobs" || t === "text" ? "l" : "r"; snap();
+  S[side].push(t === "text" ? { title: "Nova seção", type: t, text: "" } : { title: "Nova seção", type: t, items: [t === "jobs" ? { org: "", role: "", date: "", items: [""] } : ""] });
+  save(); render(`${side}.${S[side].length - 1}.title`);
+});
+$("undo").onclick = () => { if (!undo.length) return; S = JSON.parse(undo.pop()); if (S.headline === undefined) S.headline = ""; editSnap = null; save(); render(); };
+$("reset").onclick = () => { if (!confirm("Trocar o conteúdo atual pelo do currículo original? Você pode usar Desfazer em seguida.")) return; snap(); S = clone(ORIGINAL); save(); render(); };
+
+/* ---------- PDF: texto de verdade (selecionável), nas mesmas posições da tela ---------- */
+const FONT = "https://cdn.jsdelivr.net/npm/@expo-google-fonts/dm-sans@0.4.0/";
+const FILES = [["400Regular/DMSans_400Regular.ttf", "cv400"], ["500Medium/DMSans_500Medium.ttf", "cv500"], ["700Bold/DMSans_700Bold.ttf", "cv700"], ["500Medium_Italic/DMSans_500Medium_Italic.ttf", "cv500i"]];
+let libs = null;
+function loadLibs() {
+  return libs || (libs = Promise.all([
+    new Promise((ok, no) => { if (window.jspdf) return ok(); const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"; s.onload = ok; s.onerror = () => no(new Error("biblioteca de PDF não carregou")); document.head.appendChild(s); }),
+    ...FILES.map(async ([f]) => { const r = await fetch(FONT + f); if (!r.ok) throw new Error("fonte não carregou"); const u = new Uint8Array(await r.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); })
+  ]).catch(e => { libs = null; throw e; }));
+}
+const rgb = c => (c.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number);
+async function makePdf() {
+  const [, ...fonts] = await loadLibs(); await document.fonts.ready;
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  layout();
+  const doc = new window.jspdf.jsPDF({ unit: "pt", format: "a4", compress: true });
+  FILES.forEach(([f, n], i) => { doc.addFileToVFS(n + ".ttf", fonts[i]); doc.addFont(n + ".ttf", n, "normal"); });
+  const K = doc.internal.pageSize.getWidth() / 794, PH = doc.internal.pageSize.getHeight(), old = sheet.style.transform;
+  document.body.classList.add("gen"); sheet.style.transform = "none";
+  try {
+    const o = sheet.getBoundingClientRect(), X = v => (v - o.left) * K;
+    while (doc.getNumberOfPages() < pages) doc.addPage();
+    const Y = v => { const y = v - o.top, pg = Math.max(0, Math.min(pages - 1, Math.floor(y / H))); doc.setPage(pg + 1); return (y - pg * H) * K; };
+    const fill = c => doc.setFillColor(...rgb(c)), css = e => getComputedStyle(e);
+    for (let n = 1; n <= pages; n++) { doc.setPage(n); fill(css(sheet.querySelector(".sidebg")).backgroundColor); doc.rect(501 * K, 0, 293 * K + 1, PH + 1, "F"); }
+    const hd = sheet.querySelector(".head"), hr = hd.getBoundingClientRect(), hb = (hr.bottom - o.top) * K, gh = 9.5 * K;
+    doc.setPage(1); fill(css(hd).backgroundColor); doc.rect(0, 0, 794 * K + 1, hb - gh + .5, "F");
+    const a = [47, 164, 160], b = [94, 196, 182], N = 120, W = 794 * K;
+    for (let i = 0; i < N; i++) { doc.setFillColor(...a.map((v, j) => Math.round(v + (b[j] - v) * i / (N - 1)))); doc.rect(W * i / N, hb - gh, W - W * i / N, gh, "F"); }
+    sheet.querySelectorAll("h2").forEach(e => { const r = e.getBoundingClientRect(), y = Y(r.bottom - 1.5); doc.setFillColor(47, 164, 160); doc.rect(X(r.left), y, r.width * K, 1.5 * K, "F"); });
+    sheet.querySelectorAll(".chip").forEach(e => { const r = e.getBoundingClientRect(), y = Y(r.top), c = css(e); doc.setFillColor(255, 255, 255); doc.setDrawColor(...rgb(c.borderTopColor)); doc.setLineWidth(K); const rad = Math.min(parseFloat(c.borderTopLeftRadius), r.height / 2) * K; doc.roundedRect(X(r.left + .5), y + .5 * K, (r.width - 1) * K, (r.height - 1) * K, rad, rad, "FD"); });
+    sheet.querySelectorAll(".dot").forEach(e => { const r = e.getBoundingClientRect(), y = Y(r.top); fill(css(e).backgroundColor); doc.circle(X(r.left + r.width / 2), y + r.height / 2 * K, r.width / 2 * K, "F"); });
+    const w = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT), range = document.createRange();
+    for (let t; (t = w.nextNode());) {
+      const par = t.parentElement; if (par.closest(".ctl,.add") || !t.data.trim()) continue;
+      const c = css(par), fs = parseFloat(c.fontSize), up = c.textTransform === "uppercase", ls = parseFloat(c.letterSpacing) || 0;
+      const f = c.fontStyle === "italic" ? "cv500i" : Number(c.fontWeight) >= 700 ? "cv700" : Number(c.fontWeight) >= 500 ? "cv500" : "cv400";
+      doc.setFont(f, "normal"); doc.setFontSize(fs * K); doc.setTextColor(...rgb(c.color));
+      const draw = (s, e) => {
+        range.setStart(t, s); range.setEnd(t, e); const rs = [...range.getClientRects()].filter(r => r.width > 0); if (!rs.length) return;
+        if (rs.length > 1 && e - s > 1) { // palavra partida entre linhas: desenha por trecho
+          let st = s, top = null; for (let i = s; i < e; i++) { range.setStart(t, i); range.setEnd(t, i + 1); const r = range.getBoundingClientRect(); if (top !== null && Math.abs(r.top - top) > 2) { draw(st, i); st = i; } top = r.top; } if (st === s) return; return draw(st, e);
+        }
+        const r = rs[0]; let txt = t.data.slice(s, e); if (up) txt = txt.toLocaleUpperCase("pt-BR");
+        const base = Y(r.top) + Math.round(.992 * fs) * K, n = txt.length, natural = doc.getTextWidth(txt);
+        const cs = ((r.width - ls) * K - natural) / Math.max(1, n - 1);
+        const space = e < t.data.length && /\s/.test(t.data[e]) ? " " : "";
+        doc.text(txt + space, X(r.left), base, { charSpace: n > 1 ? cs : 0 });
+      };
+      for (const m of t.data.matchAll(/\S+/g)) draw(m.index, m.index + m[0].length);
+    }
+    doc.setProperties({ title: "Currículo - " + S.name, author: S.name });
+  } finally { document.body.classList.remove("gen"); sheet.style.transform = old; scale(); }
+  return doc;
+}
+function fileName() { const n = S.name.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().split(/\s+/).slice(0, 2).join("_").replace(/\W/g, ""); return `Curriculo_${n || "novo"}.pdf`; }
+$("pdf").onclick = async () => {
+  const b = $("pdf"); b.disabled = true; b.textContent = "Gerando…";
+  try { (await makePdf()).save(fileName()); }
+  catch (e) { console.error(e); if (confirm("Não consegui gerar o PDF direto (" + e.message + "). Abrir a impressão para salvar como PDF?")) window.print(); }
+  finally { b.disabled = false; b.textContent = "Baixar PDF"; }
+};
+render();
+document.fonts.ready.then(layout);
+</script>
+</body>
+</html>
