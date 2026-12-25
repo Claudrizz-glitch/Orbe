@@ -3,6 +3,7 @@
 import type { Attachment, Category, Channel, Identity, SortMode, Space } from '@/lib/types';
 import { MessageList, type ChannelOption } from './MessageList';
 import { PageView } from './PageView';
+import { Tocador } from './Tocador';
 import type { ExportRequest } from './ExportDialog';
 import { IconDiscord, IconHash, IconMenu, IconOrbit, IconPage, IconPlus, IconSidebar } from './ui/Icons';
 
@@ -82,6 +83,7 @@ export function MainPanel(p: Props) {
           )}
         </div>
       )}
+      <Tocador />
     </main>
   );
 }

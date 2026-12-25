@@ -21,6 +21,7 @@ const COLS: Record<Table, string[]> = {
   login_attempts: ['id', 'ip_hash', 'success', 'attempted_at'],
   settings: ['key', 'value', 'updated_at'],
   page_history: ['id', 'channel_id', 'at', 'items', 'changes'],
+  escutas: ['id', 'arquivo', 'titulo', 'artista', 'segundos', 'duracao', 'at'],
 };
 const JSONB = new Set(['appearance', 'extra', 'options', 'state', 'stats', 'log', 'value', 'items', 'changes']);
 const UUID_COL = (c: string) => c === 'id' || c === 'local_id' || (c.endsWith('_id') && c !== 'external_id');

@@ -15,10 +15,18 @@ Um ORBE recém-instalado abre com o espaço **Organização pessoal**, todo em b
 | Biblioteca | estantes para textos, links e arquivos |
 | Saúde | treino, alimentação com lista de alimentos comuns, sono, anotações e um guia geral |
 | Profissional | currículo com as seções a preencher, exportado em PDF |
+| Gerenciador | galeria com linha do tempo, músicas com contagem e retrospectiva, e documentos da pasta `cartão sd` |
 
 Tudo pode ser renomeado, editado ou excluído: nome, ícone e cores do espaço, os canais, os textos das páginas e o próprio HTML delas.
 O espaço é criado uma única vez, só quando o ORBE não tem nenhum; se você o excluir, ele não volta.
 Os modelos ficam em `modelos/`; o que você escreve fica no seu banco, nunca nesses arquivos.
+
+### A pasta `cartão sd`
+
+O Gerenciador mostra os arquivos da pasta `cartão sd`, criada vazia dentro da pasta do ORBE (fica fora do git). Coloque ali fotos, vídeos, músicas e documentos; as subpastas viram álbuns.
+Para usar outra pasta, defina `ORBE_CARTAO` no `.env.local`. O ORBE só lê essa pasta: não grava, move nem apaga nada nela. Miniaturas ficam em `orbe-data/cache`.
+Outra página só vê esses arquivos se você permitir. Em um ORBE hospedado na Vercel, a pasta não existe e a página avisa isso.
+Quem já usava o ORBE precisa rodar `npm run db:setup` uma vez, para criar a tabela das músicas ouvidas.
 
 ## Arquitetura
 

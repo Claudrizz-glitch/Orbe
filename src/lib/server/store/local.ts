@@ -12,11 +12,12 @@ import { fileHeaders } from '../files';
  * Serve como backup completo e portátil; pode ser restaurado no Supabase depois.
  * Usado apenas fora de produção (a Vercel não tem disco persistente).
  */
-const ROOT = path.resolve(process.cwd(), process.env.ORBE_LOCAL_DIR || 'orbe-data');
+// Sem o comentário, a compilação listaria a pasta inteira do projeto (inclusive o cartão sd) como parte do servidor
+const ROOT = path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.ORBE_LOCAL_DIR || 'orbe-data');
 const DB_DIR = path.join(ROOT, 'db');
 const FILES_DIR = path.join(ROOT, 'files');
 
-const TABLES: Table[] = ['spaces', 'categories', 'channels', 'identities', 'messages', 'attachments', 'import_jobs', 'import_map', 'access_sessions', 'login_attempts', 'settings', 'page_history'];
+const TABLES: Table[] = ['spaces', 'categories', 'channels', 'identities', 'messages', 'attachments', 'import_jobs', 'import_map', 'access_sessions', 'login_attempts', 'settings', 'page_history', 'escutas'];
 
 type Data = Record<Table, Row[]>;
 interface State { data: Data; dirty: Set<Table>; timer: NodeJS.Timeout | null; writing: Promise<void> }
@@ -80,6 +81,7 @@ function defaults(t: Table, r: Row): Row {
     case 'access_sessions': Object.assign(base, { id: randomUUID(), user_agent: null, created_at: ts, last_seen_at: ts }); break;
     case 'login_attempts': Object.assign(base, { id: Date.now() + Math.random(), attempted_at: ts }); break;
     case 'settings': Object.assign(base, { value: {}, updated_at: ts }); break;
+    case 'escutas': Object.assign(base, { id: randomUUID(), titulo: '', artista: '', segundos: 0, duracao: 0, at: ts }); break;
     case 'page_history': Object.assign(base, { id: randomUUID(), at: ts, items: {}, changes: [] }); break;
   }
   return { ...base, ...r };
@@ -106,6 +108,7 @@ const UNIQUE: Partial<Record<Table, string[][]>> = {
   import_map: [['source', 'kind', 'external_id']],
   access_sessions: [['token_hash']],
   settings: [['key']],
+  escutas: [['id']],
 };
 
 function conflicts(t: Table, row: Row, list: Row[]): boolean {

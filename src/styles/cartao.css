@@ -1,0 +1,53 @@
+/* Tocador de música e visor dos arquivos do cartão */
+.toc { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 1.4fr) minmax(0, 1fr); align-items: center; gap: 16px; padding: 9px 16px; background: var(--bg-side); border-top: 1px solid var(--border-strong); }
+.toc__faixa { display: flex; align-items: center; gap: 12px; min-width: 0; text-align: left; border-radius: 10px; }
+.toc__nome { min-width: 0; flex: 1; display: flex; flex-direction: column; line-height: 1.35; }
+.toc__nome b { font-weight: 550; font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toc__nome small { color: var(--text-soft); font-size: .76rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toc__capa { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 9px; overflow: hidden; background: linear-gradient(140deg, #3b3369, #1d2032); color: var(--accent-strong); }
+.toc__capa img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.toc__capa--p { width: 38px; height: 38px; border-radius: 7px; }
+.toc__capa--g { width: min(100%, 44dvh, 380px); height: auto; aspect-ratio: 1; border-radius: 18px; box-shadow: 0 30px 70px -20px #000; }
+.toc__capa--g svg { width: 72px; height: 72px; }
+.toc__meio { display: grid; gap: 3px; min-width: 0; }
+.toc__ctl { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.toc__ctl .icon-btn { position: relative; color: var(--text-soft); }
+.toc__ctl .is-on { color: var(--accent); }
+.toc__um { position: absolute; right: 2px; top: 0; font: 700 9px/1 var(--font); }
+.toc__play { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: var(--accent-contrast); transition: transform .12s; }
+.toc__play:hover { background: var(--accent-strong); } .toc__play:active { transform: scale(.94); }
+.toc__ctl--g { gap: 14px; margin-top: 10px; } .toc__ctl--g .toc__play { width: 64px; height: 64px; } .toc__ctl--g .icon-btn { width: 46px; height: 46px; }
+.toc__barra { display: flex; align-items: center; gap: 9px; color: var(--text-soft); font-size: .72rem; font-variant-numeric: tabular-nums; }
+.toc input[type=range], .tocg input[type=range] { flex: 1; min-width: 0; appearance: none; height: 16px; margin: 0; background: transparent; cursor: pointer; }
+.toc input[type=range]::-webkit-slider-runnable-track, .tocg input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--accent) var(--p, 0%), rgba(255, 255, 255, .15) var(--p, 0%)); }
+.toc input[type=range]::-moz-range-track, .tocg input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--accent) var(--p, 0%), rgba(255, 255, 255, .15) var(--p, 0%)); }
+.toc input[type=range]::-webkit-slider-thumb, .tocg input[type=range]::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 50%; background: #fff; }
+.toc__fim { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.toc__vol { display: flex; align-items: center; gap: 7px; width: 120px; color: var(--text-soft); }
+.tocg { position: fixed; inset: 0; z-index: 85; display: flex; flex-direction: column; background: #0b0c13; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); overflow: hidden; }
+.tocg__fundo { position: absolute; inset: -60px; background: center/cover; filter: blur(60px) brightness(.32) saturate(1.3); }
+.tocg header { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+.tocg header span { flex: 1; } .tocg header small { color: var(--text-soft); }
+.tocg__corpo { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; padding: 10px 5vw 30px; }
+.tocg__agora { align-self: center; justify-self: center; width: min(100%, 440px); display: grid; justify-items: center; text-align: center; }
+.tocg__agora h2 { margin: 24px 0 4px; font-size: 1.35rem; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; } .tocg__agora p { margin: 0 0 18px; color: var(--text-soft); }
+.tocg__agora .toc__barra { width: 100%; }
+.toc__fila { list-style: none; margin: 0; padding: 0 4px; overflow-y: auto; }
+.toc__fila button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 7px 10px; border-radius: 10px; text-align: left; }
+.toc__fila button:hover { background: rgba(255, 255, 255, .06); } .toc__fila .is-atual { background: rgba(169, 156, 255, .16); } .toc__fila .is-atual b { color: var(--accent-strong); }
+.toc__fila button > small, .toc__mais { color: var(--text-soft); font-size: .76rem; } .toc__mais { padding: 12px; }
+@media (max-width: 860px) {
+  .toc { position: relative; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)) 10px; }
+  .toc__vol, .toc__listab, .toc__meio .toc__extra, .toc__meio .toc__ant, .toc__meio .toc__barra span { display: none; }
+  .toc__meio .toc__barra { position: absolute; top: -8px; left: 0; right: 0; }
+  .toc__meio .toc__barra input::-webkit-slider-thumb { opacity: 0; } .toc__meio .toc__barra input::-webkit-slider-runnable-track { border-radius: 0; height: 3px; }
+  .toc__play { width: 42px; height: 42px; } .toc .icon-btn { min-width: 42px; min-height: 42px; }
+  .tocg__corpo { display: block; overflow-y: auto; padding: 4px 22px 24px; }
+  .tocg__agora { margin: 0 auto 24px; width: 100%; } .toc__fila { overflow: visible; }
+}
+.vis { user-select: none; touch-action: pinch-zoom; }
+.vis__foto { cursor: zoom-in; } .vis__foto.is-zoom { cursor: zoom-out; transition: none; }
+.vis__video { max-width: 100%; max-height: calc(100dvh - 90px); border-radius: 8px; background: #000; margin-top: 40px; }
+.vis__pdf { position: absolute; inset: 64px 0 0; width: 100%; height: calc(100% - 64px); border: 0; background: #2b2b30; }
+.vis__texto { user-select: text; width: min(900px, 100%); max-height: calc(100dvh - 110px); overflow: auto; margin-top: 40px; }
+.vis__sem h3 { overflow-wrap: anywhere; } .lb__bar .vis__fav { color: #f58fb0; }
