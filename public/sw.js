@@ -247,6 +247,8 @@ self.addEventListener('fetch', (e) => {
     if (url.pathname === '/api/auth/logout') e.waitUntil(apagarCopia());
     return;
   }
+  // Arquivos do cartão: já estão no aparelho, e vídeo e música vêm em partes
+  if (url.pathname.startsWith('/api/cartao')) return;
   if (url.pathname.startsWith('/api/auth/') || url.pathname === '/sw.js') return;
 
   // A cópia completa também pede "/" (sem ser navegação), para guardar a tela inicial

@@ -226,3 +226,15 @@ do $$ begin
     alter table channels add constraint channels_kind_check check (kind in ('chat', 'page'));
   end if;
 end $$;
+
+-- ── Músicas ouvidas no Gerenciador (contagens e retrospectivas) ──────
+create table if not exists escutas (
+  id         uuid primary key default gen_random_uuid(),
+  arquivo    text not null,               -- id do arquivo no cartão
+  titulo     text not null default '',
+  artista    text not null default '',
+  segundos   integer not null default 0,  -- tempo realmente ouvido
+  duracao    integer not null default 0,
+  at         timestamptz not null default now()
+);
+create index if not exists escutas_at_idx on escutas (at);

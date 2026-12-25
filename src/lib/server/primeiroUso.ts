@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { persist, store } from './store';
 import { logTarget } from './audit';
+import { permitirCanal } from './cartao';
 
 /**
  * ORBE recém-instalado: cria o espaço "Organização pessoal", com páginas vazias
@@ -18,6 +19,7 @@ const PAGINAS = [
   { nome: 'Biblioteca', arquivo: 'biblioteca.html', topico: 'Estantes para guardar textos, links e arquivos.' },
   { nome: 'Saúde', arquivo: 'saude.html', topico: 'Treino, alimentação, sono e anotações de saúde.' },
   { nome: 'Profissional', arquivo: 'profissional.html', topico: 'Currículo editável: preencha as seções e baixe o PDF.' },
+  { nome: 'Gerenciador', arquivo: 'gerenciador.html', topico: 'Fotos, vídeos, músicas e documentos da pasta cartão sd.', cartao: true },
 ];
 
 export async function primeiroUso(): Promise<boolean> {
@@ -38,6 +40,7 @@ export async function primeiroUso(): Promise<boolean> {
       await s.putFile(destino, new Uint8Array(paginas[i]), 'text/html; charset=utf-8');
       arquivos.push(destino);
       await s.insert('channels', [{ id, space_id: espaco, name: p.nome, topic: p.topico, kind: 'page', page_path: destino, position: i }]);
+      if (p.cartao) await permitirCanal(id);
     }
     await logTarget();
     await persist();
@@ -47,7 +50,7 @@ export async function primeiroUso(): Promise<boolean> {
     console.error('[ORBE] não foi possível criar o espaço inicial', e);
     if (espaco) await s.remove('spaces', { eq: { id: espaco } }).catch(() => {});
     for (const a of arquivos) await s.removeFile(a).catch(() => {});
-    await s.remove('settings', { eq: { key: CHAVE } }).catch(() => {});
+    for (const key of [CHAVE, 'cartao.canais']) await s.remove('settings', { eq: { key } }).catch(() => {});
     return false;
   }
 }

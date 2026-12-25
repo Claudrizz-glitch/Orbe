@@ -47,3 +47,15 @@ export const IconUsers =(p: P) => <Svg {...p}><circle cx="9" cy="8" r="3.2" /><p
 export const IconDownload =(p: P) => <Svg {...p}><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></Svg>;
 export const IconExternal = (p: P) => <Svg {...p}><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></Svg>;
 export const IconRefresh =(p: P) => <Svg {...p}><path d="M20 11a8 8 0 1 0-2 5.3M20 5v6h-6" /></Svg>;
+
+// Tocador e visor do cartão
+export const IconTocar = (p: P) => <Svg {...p}><path d="M8 5.5v13l11-6.5Z" fill="currentColor" /></Svg>;
+export const IconPausa = (p: P) => <Svg {...p}><path d="M8 5.5h2v13H8zM14 5.5h2v13h-2z" fill="currentColor" /></Svg>;
+export const IconProxima = (p: P) => <Svg {...p}><path d="M6 6v12l9-6Z" fill="currentColor" /><path d="M18 6v12" /></Svg>;
+export const IconAnterior = (p: P) => <Svg {...p}><path d="M18 6v12l-9-6Z" fill="currentColor" /><path d="M6 6v12" /></Svg>;
+export const IconAleatorio = (p: P) => <Svg {...p}><path d="M3 7h3c5 0 7 10 12 10h3M3 17h3c1.6 0 2.8-1 3.9-2.4M13.5 9.4C14.7 8 16 7 18 7h3M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5" /></Svg>;
+export const IconRepetir = (p: P) => <Svg {...p}><path d="M4 12V9.5A2.5 2.5 0 0 1 6.5 7H20M17 4l3 3-3 3M20 12v2.5a2.5 2.5 0 0 1-2.5 2.5H4M7 20l-3-3 3-3" /></Svg>;
+export const IconVolume = (p: P) => <Svg {...p}><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4ZM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /></Svg>;
+export const IconLista = (p: P) => <Svg {...p}><path d="M4 6h16M4 12h16M4 18h10" /></Svg>;
+export const IconNota = (p: P) => <Svg {...p}><path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /></Svg>;
+export const IconCoracao = ({ cheio, ...p }: P & { cheio?: boolean }) => <Svg {...p}><path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20Z" fill={cheio ? 'currentColor' : 'none'} /></Svg>;

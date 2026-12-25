@@ -127,8 +127,11 @@ export async function canaisLidos(html: string, channelId: string, spaceId: stri
  * O app troca a parte dos dados ao salvar (ver lib/client/copiaPagina.ts): manter o formato.
  */
 const VERSAO_APP = (process.env.VERCEL_GIT_COMMIT_SHA ?? 'local').slice(0, 10);
+let versaoShim: string | undefined;
 export function etiqueta(pagePath: string, origem: string, dados: string, outras: [string, string][]): string {
-  const base = createHash('sha256').update(`${VERSAO_APP}|${origem}|${pagePath}`).digest('hex').slice(0, 20);
+  // O script injetado também conta: se ele muda, a cópia guardada no aparelho deixa de valer
+  versaoShim ??= createHash('sha256').update(storageShim({}, '')).digest('hex').slice(0, 10);
+  const base = createHash('sha256').update(`${VERSAO_APP}|${versaoShim}|${origem}|${pagePath}`).digest('hex').slice(0, 20);
   return `"${[base, dados, ...outras.map(([c, v]) => `${c}~${v}`)].join('.')}"`;
 }
 /** A etiqueta que o aparelho tem continua valendo? */
@@ -159,13 +162,18 @@ var Q={},N=0,IN=window.parent!==window;
 addEventListener("message",function(e){if(e.source!==window.parent)return;var d=e.data;if(d&&d.orbe==="reply"&&Q[d.id]){var q=Q[d.id];delete Q[d.id];if(d.error)q[1](new Error(d.error));else q[0](d.result)}});
 function ask(t,a,ms){return new Promise(function(res,rej){if(!IN){rej(new Error("Disponível só dentro do ORBE."));return}var id=++N;Q[id]=[res,rej];
 window.parent.postMessage({orbe:t,id:id,args:a||null},O);setTimeout(function(){if(Q[id]){delete Q[id];rej(new Error("O ORBE não respondeu. Recarregue a página do ORBE (Ctrl+F5) e tente de novo."))}},ms||10000)})}
+addEventListener("message",function(e){if(e.source!==window.parent)return;var d=e.data;if(d&&d.orbe==="evento")dispatchEvent(new CustomEvent("orbe:"+d.nome,{detail:d.dado}))});
+function ct(acao,a,ms){a=a||{};a.acao=acao;return ask("cartao",a,ms||60000)}
 var U={};
 var OU=/*orbe-outras*/${json(outras)}/*orbe-outras*/,OV={};for(var oi in OU)for(var ok in OU[oi])OV[ok]=OU[oi][ok];
 window.orbe={inside:IN,outras:OV,files:function(){return ask("files")},open:function(id){return ask("open",{id:String(id)})},
 read:function(id){return ask("read",{id:String(id)},30000)},
 url:function(id){id=String(id);return U[id]||(U[id]=ask("read",{id:id},30000).then(function(r){return URL.createObjectURL(r.blob)},function(e){delete U[id];throw e}))},
 menu:function(){if(IN)window.parent.postMessage({orbe:"menu"},O)},
-upload:function(blob,name){return ask("upload",{blob:blob,name:String(name||"arquivo"),type:blob&&blob.type},120000)}};
+upload:function(blob,name){return ask("upload",{blob:blob,name:String(name||"arquivo"),type:blob&&blob.type},120000)},
+cartao:{lista:function(){return ct("lista",null,600000)},mini:function(id){return ct("mini",{id:id})},ver:function(ids,inicio,fav){return ct("ver",{ids:ids,inicio:inicio||0,fav:fav||[]})},
+baixar:function(id){return ct("baixar",{id:id})},tocar:function(faixas,inicio,aleatorio){return ct("tocar",{faixas:faixas,inicio:inicio,aleatorio:aleatorio})},seguir:function(f){return ct("seguir",{faixa:f})},
+alternar:function(){return ct("alternar")},estado:function(){return ct("estado")},escutas:function(){return ct("escutas")}}};
 function alvo(h){if(h===""||h==="top")return document.documentElement;var e=document.getElementById(h);if(!e)try{e=document.getElementById(decodeURIComponent(h))}catch(x){}
 if(!e){var n=document.getElementsByName(h);e=n&&n[0]}return e||null}
 function ir(h,ev){var e=alvo(h);if(!e)return false;if(ev)ev.preventDefault();

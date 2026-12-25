@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import '@/styles/globals.css';
 import '@/styles/app.css';
 import '@/styles/editor.css';
+import '@/styles/cartao.css';
 import { ServiceWorker } from '@/components/ServiceWorker';
 
 // Fontes servidas pelo próprio ORBE (baixadas no build, sem requisições ao Google em uso)

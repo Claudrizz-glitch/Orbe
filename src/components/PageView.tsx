@@ -17,6 +17,8 @@ import { FileViewer, viewKind } from './FileViewer';
 import type { Attachment } from '@/lib/types';
 import { SANDBOX, fileHref } from './FileViewer';
 import { estaOffline, notarResposta } from '@/lib/client/offline';
+import { ouvirResumo, pedidoCartao, podeVerCartao, type PedidoVisor } from '@/lib/client/cartao';
+import { VisorCartao } from './VisorCartao';
 import { MARCA, atualizarCopiaPagina, jsonSeguro } from '@/lib/client/copiaPagina';
 
 interface Props {
@@ -142,6 +144,8 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
   const [showFiles, setShowFiles] = useState(false);
   const [viewFile, setViewFile] = useState<Attachment | null>(null);
   const [fileCount, setFileCount] = useState(0);
+  const [visor, setVisor] = useState<PedidoVisor | null>(null);
+  const avisarPagina = (nome: string, dado: unknown) => frame.current?.contentWindow?.postMessage({ orbe: 'evento', nome, dado }, '*');
   const refreshCount = () => { loadPageFiles(channel.id).then((r) => setFileCount(r.files.length)).catch(() => {}); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(refreshCount, [channel.id]);
@@ -259,6 +263,15 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
         }).catch(() => reply(null, 'Não foi possível consultar os arquivos.'));
         return;
       }
+      // Arquivos do cartão sd e tocador (ex.: a página Gerenciador)
+      if (d?.orbe === 'cartao') {
+        const a = (d.args ?? {}) as Record<string, unknown>;
+        pedidoCartao(String(a.acao), a, {
+          canal: channel.id, ver: setVisor,
+          permitir: () => confirm({ title: 'Mostrar os arquivos do cartão?', confirmLabel: 'Permitir', message: <p>A página <b>#{channel.name}</b> quer ver as fotos, vídeos, músicas e documentos da pasta <b>cartão sd</b>. Permita só em páginas de sua confiança.</p> }).then((r) => !!r),
+        }).then((r) => reply(r), (err: Error) => reply(null, err.message || 'Não foi possível abrir os arquivos do cartão.'));
+        return;
+      }
       // A página pediu para abrir a lista de canais (ex.: deslizou para a direita na primeira aba)
       if (d?.orbe === 'menu') { abrirMenu.current?.(); return; }
       if (d?.orbe !== 'storage' || !d.items || typeof d.items !== 'object') return;
@@ -266,7 +279,8 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
       if (!timer) timer = setTimeout(flush, 400);
     };
     window.addEventListener('message', onMsg);
-    return () => { semFila(); document.removeEventListener('pointerdown', reabrirAgora); window.removeEventListener('message', onMsg); if (timer) { clearTimeout(timer); flush(); } };
+    const semTocador = ouvirResumo((r) => { if (podeVerCartao(channel.id)) avisarPagina('tocador', r); });
+    return () => { semFila(); semTocador(); document.removeEventListener('pointerdown', reabrirAgora); window.removeEventListener('message', onMsg); if (timer) { clearTimeout(timer); flush(); } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [channel.id]);
 
@@ -350,6 +364,7 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
 
       {showFiles && <PageFiles channelId={channel.id} onClose={() => setShowFiles(false)} onOpen={(a) => setViewFile(a)} onChanged={refreshCount} />}
       {viewFile && <FileViewer attachment={viewFile} onClose={() => setViewFile(null)} />}
+      {visor && <VisorCartao pedido={visor} onClose={() => setVisor(null)} onFavorito={(id, sim) => avisarPagina('favorito', { id, sim })} />}
       {showHistory && <PageHistory channelId={channel.id} onClose={() => setShowHistory(false)} onRestored={() => setFrameKey((k) => k + 1)} />}
 
       {editing !== null && (
