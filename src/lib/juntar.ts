@@ -4,6 +4,7 @@
  *
  * - Listas de itens com id: o que foi acrescentado, editado ou apagado em cada lado é mantido.
  * - Editado de um lado e apagado do outro: fica o editado (não se perde texto).
+ * - Itens sem id, mas com título único na lista (ex.: seções do currículo): o título faz o papel do id.
  * - O mesmo campo mudado nos dois lados: vale o deste aparelho; o outro continua no histórico.
  */
 export type Itens = Record<string, string>;
@@ -57,11 +58,15 @@ function porChave(l: Json[], chave: (x: Json) => string | null): Map<string, Jso
   return m;
 }
 const peloId = (x: Json) => (ehObj(x) && (typeof x.id === 'string' || typeof x.id === 'number') ? `${typeof x.id}:${x.id}` : null);
+const peloTitulo = (x: Json) => (ehObj(x) && typeof x.title === 'string' && x.title.trim() ? `titulo:${x.title.trim().toLowerCase()}` : null);
 
 function listas(base: Json[], meu: Json[], atual: Json[]): Json[] {
   let b = porChave(base, peloId), m = porChave(meu, peloId), a = porChave(atual, peloId);
   const comId = !!(b && m && a);
-  if (!comId) {
+  if (!comId) { // sem isto, a seção editada e a antiga contariam como duas e ficariam repetidas
+    b = porChave(base, peloTitulo); m = porChave(meu, peloTitulo); a = porChave(atual, peloTitulo);
+  }
+  if (!b || !m || !a) {
     // Lista de posições fixas (ex.: dias da semana, níveis): junta posição por posição
     if (base.length === meu.length && base.length === atual.length) return meu.map((x, i) => tres(base[i], x, atual[i])!);
     const texto = (x: Json) => JSON.stringify(x);
