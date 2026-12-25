@@ -6,6 +6,7 @@ import { primeiroUso } from '../src/lib/server/primeiroUso';
 import { canaisDoCartao } from './pecas/cartao';
 import { ponte } from './ponte';
 import { ESQUEMA } from './esquema';
+import { sincronia } from './sincronia';
 export { ligaPonte } from './ponte';
 export { ESQUEMA, COLUNAS } from './esquema';
 
@@ -39,6 +40,7 @@ export async function atende(metodo: string, url: string, cabecalhos: Record<str
       return Response.json(w);
     }
     if (caminho === '/api/celular/canais' && metodo === 'GET') return Response.json(await canaisDoCartao());
+    if (caminho.startsWith('/api/celular/sincronia/')) return await sincronia(caminho.slice(23), metodo, corpo);
     for (const r of rotas) {
       const m = r.re.exec(caminho);
       if (!m) continue;

@@ -15,7 +15,7 @@ import java.net.URL;
 /** ORBE deste celular: banco, arquivos e programa ficam aqui. Não precisa de notebook, Wi-Fi nem internet. */
 public class Principal extends Activity {
   static final int ESCOLHER = 1, SALVAR = 2;
-  WebView orbe, motor; Servidor servidor; ValueCallback<Uri[]> escolha; String baixar;
+  WebView orbe; boolean motorLigado; Servidor servidor; ValueCallback<Uri[]> escolha; String baixar;
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -23,7 +23,7 @@ public class Principal extends Activity {
     try { servidor = Servidor.liga(this); } catch (Exception e) {
       android.util.Log.e("orbe", "servidor", e); TextView t = new TextView(this); t.setTextColor(Color.LTGRAY); t.setTextSize(17); t.setPadding(60, 120, 60, 60); t.setText("O ORBE deste celular não abriu.\n\n" + e.getMessage()); tela.addView(t); return;
     }
-    motor = web(); motor.setWebChromeClient(new WebChromeClient() { @Override public boolean onConsoleMessage(ConsoleMessage m) { android.util.Log.i("orbe", "motor: " + m.message() + " (" + m.lineNumber() + ")"); return true; } }); motor.setWebViewClient(new Cliente()); tela.addView(motor, new FrameLayout.LayoutParams(1, 1)); motor.loadUrl(Servidor.ENDERECO_MOTOR + "/motor.html#" + servidor.novoMotor());
+    Motor.usa(this, servidor); motorLigado = true; servidor.tela = this;
     orbe = web(); tela.addView(orbe); orbe.setWebViewClient(new Cliente());
     orbe.setWebChromeClient(new WebChromeClient() {
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> r, FileChooserParams p) {
@@ -39,12 +39,12 @@ public class Principal extends Activity {
 
   final class Cliente extends WebViewClient {
     @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-      if (r.getUrl().toString().startsWith((v == motor ? Servidor.ENDERECO_MOTOR : Servidor.ENDERECO) + "/")) return false;
+      if (r.getUrl().toString().startsWith(Servidor.ENDERECO + "/")) return false;
       String s = String.valueOf(r.getUrl().getScheme());
-      if (v == orbe && r.isForMainFrame() && r.hasGesture() && (s.equals("https") || s.equals("http"))) try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception e) { /* sem navegador */ }
+      if (r.isForMainFrame() && r.hasGesture() && (s.equals("https") || s.equals("http"))) try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception e) { /* sem navegador */ }
       return r.isForMainFrame();
     }
-    /** Pouca memória: o Android fechou a tela ou o motor. Abre os dois de novo. */
+    /** Pouca memória: o Android fechou a tela. Abre de novo. */
     @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { if (!isDestroyed()) recreate(); return true; }
   }
 
@@ -88,7 +88,9 @@ public class Principal extends Activity {
   }
 
   @Override protected void onPause() { super.onPause(); CookieManager.getInstance().flush(); }
-  @Override protected void onDestroy() { if (orbe != null) orbe.destroy(); if (motor != null) motor.destroy(); super.onDestroy(); }
+  /** Chegou algo de outro aparelho: a tela relê, como faz ao voltar para ela. */
+  void sincronizou(String aviso) { runOnUiThread(() -> { if (orbe == null || isDestroyed()) return; orbe.evaluateJavascript("document.dispatchEvent(new Event('visibilitychange'))", null); if (!aviso.isEmpty()) Toast.makeText(this, aviso, Toast.LENGTH_LONG).show(); }); }
+  @Override protected void onDestroy() { if (servidor != null && servidor.tela == this) servidor.tela = null; if (orbe != null) orbe.destroy(); if (motorLigado) Motor.solta(); super.onDestroy(); }
 
   WebView web() {
     WebView w = new WebView(this); WebSettings s = w.getSettings();

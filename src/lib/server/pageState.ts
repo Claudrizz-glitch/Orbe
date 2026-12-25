@@ -81,10 +81,13 @@ export async function mudancas(channelId: string, versao: string): Promise<(Chan
 /** Grava o novo estado se algo mudou; devolve a entrada criada (ou null). */
 export async function saveItems(channelId: string, items: Items, note?: string): Promise<Pick<HistoryRow, 'id' | 'at'> | null> {
   const s = store();
-  const before = await currentItems(channelId);
+  const [last] = await s.select<HistoryRow>('page_history', { cols: 'items, at', eq: { channel_id: channelId }, order: [{ col: 'at', asc: false }], limit: 1 });
+  const before = last?.items ?? {};
+  // Relógio atrasado em relação ao de outro aparelho: a versão nova ainda assim é a mais recente
+  const at = new Date(Math.max(Date.now(), last ? new Date(last.at).getTime() + 1 : 0)).toISOString();
   if (!comparar(before, items).length) return null;
   const changes = note ? [{ note }] : []; // só a observação: guardar o antes e o depois dobraria o espaço
-  const [row] = await s.insert<HistoryRow>('page_history', [{ channel_id: channelId, at: new Date().toISOString(), items, changes }], { cols: 'id, at' });
+  const [row] = await s.insert<HistoryRow>('page_history', [{ channel_id: channelId, at, items, changes }], { cols: 'id, at' });
 
   // Mantém só as versões mais recentes
   const old = await s.select<{ id: string }>('page_history', { cols: 'id', eq: { channel_id: channelId }, order: [{ col: 'at', asc: false }], offset: KEEP, limit: 500 });

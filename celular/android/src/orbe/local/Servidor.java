@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Environment;
+import android.os.SystemClock;
 import android.util.Log;
 import java.io.*;
 import java.net.*;
@@ -20,14 +21,14 @@ import org.json.*;
 final class Servidor {
   static final boolean DIAG = false;
   static final int TELA = 47811, MOTOR = 47812;
-  static final String ENDERECO = "http://127.0.0.1:" + TELA, ENDERECO_MOTOR = "http://127.0.0.1:" + MOTOR;
+  static final String ENDERECO = "http://127.0.0.1:" + TELA, ENDERECO_MOTOR = "http://127.0.0.1:" + MOTOR, SINCRONIA = "/api/celular/sincronia/";
  
   private static Servidor eu;
   static synchronized Servidor liga(Context c) throws Exception { if (eu == null) eu = new Servidor(c.getApplicationContext()); return eu; }
 
   static final class Pedido { int n; String m, u; Map<String, String> h; byte[] corpo; final CompletableFuture<Resp> r = new CompletableFuture<>(); }
 
-  final Context ctx; final Banco banco; final Cartao cartao; final String chave;
+  final Context ctx; final Banco banco; final Cartao cartao; final String chave; private final String chaveSincronia; volatile Principal tela; volatile long ultimaSincronia;
   private volatile String chaveMotor = ""; private volatile String falha;
   private final LinkedBlockingDeque<Pedido> fila = new LinkedBlockingDeque<>(); private final Map<Integer, Pedido> abertos = new ConcurrentHashMap<>();
   private final ExecutorService gente = Executors.newCachedThreadPool(); private int conta;
@@ -39,6 +40,8 @@ final class Servidor {
     SharedPreferences p = c.getSharedPreferences("orbe", Context.MODE_PRIVATE);
     if (p.getString("chave", null) == null) p.edit().putString("chave", sorteia(32)).commit();
     chave = p.getString("chave", null);
+    // Quem sincroniza prova que alcança a pasta do app (cabo com depuração); a chave vale só para sincronizar e muda a cada abertura
+    chaveSincronia = sorteia(32); File k = new File(cartaoApp, "sincronia.txt"); try (FileOutputStream o = new FileOutputStream(k)) { o.write(chaveSincronia.getBytes(StandardCharsets.UTF_8)); }
     ServerSocket a = abre(TELA), b;
     try { b = abre(MOTOR); } catch (IOException e) { a.close(); throw e; }
     try { banco = new Banco(new File(cartaoApp, "orbe")); } catch (Exception e) { a.close(); b.close(); throw e; }
@@ -66,7 +69,7 @@ final class Servidor {
         Resp r;
         // A chave é conferida antes de ler o corpo
         if (!("127.0.0.1:" + (motor ? MOTOR : TELA)).equals(h.get("host")) || !q[1].startsWith("/")) r = Resp.erro(403, "Recusado.");
-        else if (!motor && !igual(cookie(h.get("cookie")), chave)) r = Resp.erro(401, "Abra pelo aplicativo do ORBE.");
+        else if (!motor && q[1].startsWith(SINCRONIA) ? !igual(h.get("x-sincronia"), chaveSincronia) : !motor && !igual(cookie(h.get("cookie")), chave)) r = Resp.erro(401, "Abra pelo aplicativo do ORBE.");
         else if (motor && q[1].startsWith("/__motor/") && !igual(h.get("x-motor"), chaveMotor)) r = Resp.erro(403, "Recusado.");
         else {
           byte[] b = new byte[(int) n]; new DataInputStream(i).readFully(b); n = 0;
@@ -97,7 +100,22 @@ final class Servidor {
       String o = h.get("origin"); if (!m.equals("GET") && !ENDERECO.equals(o)) return Resp.erro(403, "Recusado.");
       return cartao.responde(m, c, h);
     }
+    if (c.startsWith(SINCRONIA)) return sincronia(m, u, c.substring(SINCRONIA.length()), h, b);
     return motor(m, u, h, b);
+  }
+  /** Arquivos vão direto do cartão para a rede e de volta; o resto é com o motor (celular/sincronia.ts). */
+  private Resp sincronia(String m, String u, String acao, Map<String, String> h, byte[] b) throws Exception {
+    ultimaSincronia = SystemClock.elapsedRealtime();
+    try {
+      if (acao.equals("arquivo")) {
+        Uri x = Uri.parse(u); String c = x.getQueryParameter("c"); File f = banco.arquivo(c);
+        if (m.equals("GET")) return f.isFile() ? new Resp(200, "application/octet-stream", new byte[0]).arquivo(f, null) : Resp.erro(404, "O arquivo não está na pasta do ORBE.");
+        long de = Long.parseLong(String.valueOf(x.getQueryParameter("de"))); if (de > 0 && f.length() != de) return Resp.erro(400, "Parte fora de ordem.");
+        banco.grava(c, b, de > 0); return Resp.json("{}");
+      }
+      if (acao.equals("fim")) { Principal t = tela; if (t != null) t.sincronizou(new String(b, StandardCharsets.UTF_8)); return Resp.json("{}"); }
+      return motor(m, u, h, b);
+    } finally { ultimaSincronia = SystemClock.elapsedRealtime(); }
   }
   private Resp doApp(String n) throws IOException {
     String t = n.endsWith(".js") ? "text/javascript" : n.endsWith(".css") ? "text/css" : n.endsWith(".html") ? "text/html" : n.endsWith(".svg") ? "image/svg+xml" : "font/woff2";
