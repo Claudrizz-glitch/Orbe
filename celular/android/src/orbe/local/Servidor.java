@@ -3,7 +3,6 @@ package orbe.local;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
-import android.os.Environment;
 import android.os.SystemClock;
 import android.util.Log;
 import java.io.*;
@@ -34,19 +33,20 @@ final class Servidor {
   private final ExecutorService gente = Executors.newCachedThreadPool(); private int conta;
 
   private Servidor(Context c) throws Exception {
-    ctx = c; File cartaoApp = null;
-    for (File f : c.getExternalFilesDirs(null)) if (f != null && Environment.isExternalStorageRemovable(f) && Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState(f))) { cartaoApp = f; break; }
-    if (cartaoApp == null) throw new IOException("O cartão SD não está no celular. O ORBE fica todo nele: coloque o cartão e abra de novo.");
+    ctx = c; Pasta pasta = Pasta.acha(c);
+    if (pasta == null) throw new IOException("O cartão SD não está no celular. O ORBE fica todo nele: coloque o cartão e abra de novo.");
+    pasta.prepara();
     SharedPreferences p = c.getSharedPreferences("orbe", Context.MODE_PRIVATE);
     if (p.getString("chave", null) == null) p.edit().putString("chave", sorteia(32)).commit();
     chave = p.getString("chave", null);
     // Quem sincroniza prova que alcança a pasta do app (cabo com depuração); a chave vale só para sincronizar e muda a cada abertura
-    chaveSincronia = sorteia(32); File k = new File(cartaoApp, "sincronia.txt"); try (FileOutputStream o = new FileOutputStream(k)) { o.write(chaveSincronia.getBytes(StandardCharsets.UTF_8)); }
+    chaveSincronia = sorteia(32); File k = new File(pasta.app, "sincronia.txt"); try (FileOutputStream o = new FileOutputStream(k)) { o.write(chaveSincronia.getBytes(StandardCharsets.UTF_8)); }
     ServerSocket a = abre(TELA), b;
     try { b = abre(MOTOR); } catch (IOException e) { a.close(); throw e; }
-    try { banco = new Banco(new File(cartaoApp, "orbe")); } catch (Exception e) { a.close(); b.close(); throw e; }
+    try { banco = new Banco(pasta.dados); } catch (Exception e) { a.close(); b.close(); throw e; }
     cartao = Abrir.cartao = new Cartao(c, this);
     escuta(a, false); escuta(b, true);
+    gente.execute(() -> pasta.completa(c));
   }
   static String sorteia(int n) { byte[] b = new byte[n]; new SecureRandom().nextBytes(b); StringBuilder s = new StringBuilder(); for (byte x : b) s.append(String.format("%02x", x)); return s.toString(); }
   private static ServerSocket abre(int porta) throws IOException { ServerSocket s = new ServerSocket(); s.setReuseAddress(true); s.bind(new InetSocketAddress(InetAddress.getByAddress(new byte[]{127, 0, 0, 1}), porta), 64); return s; }

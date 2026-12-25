@@ -22,7 +22,7 @@ import org.json.*;
 /**
  * A pasta "cartão sd" deste celular, para o Gerenciador. Só lê essa pasta.
  * Mesmos ids e formato de src/lib/server/cartao.ts, então favoritos e músicas ouvidas valem em todas as cópias.
- * Miniaturas e etiquetas já lidas ficam na área do app no próprio cartão.
+ * Miniaturas e etiquetas já lidas ficam em ORBE/miniaturas, no próprio cartão.
  */
 final class Cartao {
   static final class Item { File f; String id, nome, pasta, tipo; long tam, mt; JSONObject lido; }
@@ -52,12 +52,8 @@ final class Cartao {
   private boolean acha() {
     raiz = null;
     if (!permitido()) return false;
-    for (File f : ctx.getExternalFilesDirs(null)) {
-      if (f == null || !Environment.isExternalStorageRemovable(f)) continue;
-      File r = new File(f.getPath().split("/Android/")[0], "cartão sd");
-      if (r.isDirectory()) { raiz = r; guarda = f; return true; }
-    }
-    return false;
+    Pasta p = Pasta.acha(ctx); if (p == null || !p.cartaoSd().isDirectory()) return false;
+    raiz = p.cartaoSd(); guarda = p.miniaturas; return true;
   }
 
   Resp responde(String metodo, String c, Map<String, String> cab) throws Exception {

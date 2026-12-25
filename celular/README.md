@@ -3,6 +3,7 @@
 O ORBE inteiro dentro do celular, sem servidor, Wi-Fi ou internet. Usa o mesmo código do site:
 
 - `motor.ts` roda as rotas de `src/app/api` num WebView escondido; `sqlite.ts` guarda em SQLite e numa pasta de arquivos do cartão SD.
+- Tudo o que é da pessoa mora na pasta `ORBE` do cartão (`Pasta.java`): `dados`, `miniaturas` e o instalador. Desinstalar o aplicativo não apaga nada.
 - `cliente.tsx` monta a mesma tela de `src/app/page.tsx`.
 - `sincronia.ts` é o lado do celular na sincronização com outro ORBE; as regras ficam em `../sincronia/dados.mjs`.
 - `android/` é o aplicativo: um servidor que só o próprio aparelho alcança (127.0.0.1), com uma chave criada na instalação.

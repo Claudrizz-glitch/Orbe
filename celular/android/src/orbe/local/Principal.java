@@ -21,7 +21,8 @@ public class Principal extends Activity {
     super.onCreate(b);
     FrameLayout tela = new FrameLayout(this); tela.setBackgroundColor(Color.rgb(16, 15, 24)); tela.setFitsSystemWindows(true); setContentView(tela);
     try { servidor = Servidor.liga(this); } catch (Exception e) {
-      android.util.Log.e("orbe", "servidor", e); TextView t = new TextView(this); t.setTextColor(Color.LTGRAY); t.setTextSize(17); t.setPadding(60, 120, 60, 60); t.setText("O ORBE deste celular não abriu.\n\n" + e.getMessage()); tela.addView(t); return;
+      android.util.Log.e("orbe", "servidor", e); TextView t = new TextView(this); t.setTextColor(Color.LTGRAY); t.setTextSize(17); t.setPadding(60, 120, 60, 60); t.setText("O ORBE deste celular não abriu.\n\n" + e.getMessage()); tela.addView(t);
+      if (e instanceof Pasta.SemPermissao) { espera = true; pedePermissao(); } return;
     }
     Motor.usa(this, servidor); motorLigado = true; servidor.tela = this;
     orbe = web(); tela.addView(orbe); orbe.setWebViewClient(new Cliente());
@@ -34,7 +35,6 @@ public class Principal extends Activity {
     });
     orbe.setDownloadListener((u, a, d, m, n) -> baixa(u, d, m));
     CookieManager.getInstance().setCookie(Servidor.ENDERECO, "orbe_session=" + servidor.chave + "; Path=/; HttpOnly; SameSite=Lax", ok -> orbe.loadUrl(Servidor.ENDERECO + "/"));
-    if (!Cartao.permitido()) pedePermissao();
   }
 
   final class Cliente extends WebViewClient {
@@ -49,7 +49,7 @@ public class Principal extends Activity {
   }
 
   void pedePermissao() {
-    new AlertDialog.Builder(this).setTitle("Ler o cartão deste celular").setMessage("Para o Gerenciador mostrar as fotos, músicas e documentos deste celular, autorize o acesso na próxima tela. O ORBE só lê a pasta \"cartão sd\": não apaga nem altera nada nela.")
+    new AlertDialog.Builder(this).setTitle("Usar o cartão deste celular").setMessage("O ORBE guarda tudo na pasta \"ORBE\" do cartão SD. Autorize o acesso na próxima tela. A pasta \"cartão sd\", com fotos e músicas, ele só lê: não apaga nem altera nada nela.")
       .setPositiveButton("Autorizar", (d, w) -> startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName())))).setNegativeButton("Agora não", null).show();
   }
 
@@ -94,6 +94,9 @@ public class Principal extends Activity {
     }
   }
 
+  /** Voltou da tela de autorização: abre de verdade. */
+  private boolean espera;
+  @Override protected void onResume() { super.onResume(); if (espera && Cartao.permitido()) recreate(); }
   @Override protected void onPause() { super.onPause(); CookieManager.getInstance().flush(); }
   /** Chegou algo de outro aparelho: a tela relê, como faz ao voltar para ela. */
   void sincronizou(String aviso) { runOnUiThread(() -> { if (orbe == null || isDestroyed()) return; orbe.evaluateJavascript("document.dispatchEvent(new Event('visibilitychange'))", null); if (!aviso.isEmpty()) Toast.makeText(this, aviso, Toast.LENGTH_LONG).show(); }); }
