@@ -6,7 +6,7 @@ O ORBE inteiro dentro do celular, sem servidor, Wi-Fi ou internet. Usa o mesmo c
 - Tudo o que é da pessoa mora na pasta `ORBE` do cartão (`Pasta.java`): `dados`, `miniaturas` e o instalador. Desinstalar o aplicativo não apaga nada.
 - `cliente.tsx` monta a mesma tela de `src/app/page.tsx`.
 - `rede.ts` repete leituras que falharam e anota falhas em `ORBE/registro.txt` (só caminhos, nunca conteúdo).
-- A pasta `cartão sd` só muda pelo Gerenciador; as regras são as mesmas do computador (`../sincronia/pasta.mjs`).
+- A pasta `backup-pessoal` só muda pelo Gerenciador; as regras são as mesmas do computador (`../sincronia/pasta.mjs`).
 - `sincronia.ts` é o lado do celular na sincronização com outro ORBE; as regras ficam em `../sincronia/dados.mjs`.
 - `android/` é o aplicativo: um servidor que só o próprio aparelho alcança (127.0.0.1), com uma chave criada na instalação.
 

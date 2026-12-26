@@ -49,18 +49,18 @@ public class Principal extends Activity {
   }
 
   void pedePermissao() {
-    new AlertDialog.Builder(this).setTitle("Usar o cartão deste celular").setMessage("O ORBE guarda tudo na pasta \"ORBE\" do cartão SD. Autorize o acesso na próxima tela. A pasta \"cartão sd\", com fotos e músicas, só muda quando você mandar, pelo Gerenciador.")
+    new AlertDialog.Builder(this).setTitle("Usar o cartão deste celular").setMessage("O ORBE guarda tudo na pasta \"ORBE\" do cartão SD. Autorize o acesso na próxima tela. A pasta \"backup-pessoal\", com fotos e músicas, só muda quando você mandar, pelo Gerenciador.")
       .setPositiveButton("Autorizar", (d, w) -> startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName())))).setNegativeButton("Agora não", null).show();
   }
 
-  /** Arquivo da pasta "cartão sd" já está no celular: abre. Os outros: a pessoa escolhe onde salvar. */
+  /** Arquivo da pasta "backup-pessoal" já está no celular: abre. Os outros: a pessoa escolhe onde salvar. */
   void baixa(String u, String disposicao, String tipo) {
     if (!u.startsWith(Servidor.ENDERECO + "/")) { Toast.makeText(this, "Este tipo de download ainda não funciona no aplicativo.", Toast.LENGTH_LONG).show(); return; }
     String c = String.valueOf(Uri.parse(u).getPath());
     if (c.startsWith("/api/cartao/arquivo/")) {
       Cartao.Item i = servidor.cartao.itens.get(c.substring(c.lastIndexOf('/') + 1)); if (i == null) return;
       try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Abrir.de(i.id), Cartao.mime(i.nome)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); }
-      catch (Exception e) { Toast.makeText(this, "Este arquivo já está no celular: cartão sd/" + (i.pasta.isEmpty() ? "" : i.pasta + "/") + i.nome, Toast.LENGTH_LONG).show(); }
+      catch (Exception e) { Toast.makeText(this, "Este arquivo já está no celular: backup-pessoal/" + (i.pasta.isEmpty() ? "" : i.pasta + "/") + i.nome, Toast.LENGTH_LONG).show(); }
       return;
     }
     String nome = Uri.parse(u).getQueryParameter("download"); if (nome == null || nome.length() < 3) nome = URLUtil.guessFileName(u, disposicao, tipo); baixar = u; gerado = null;

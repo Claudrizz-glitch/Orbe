@@ -159,11 +159,11 @@ final class Servidor {
     fila.add(p);
     try {
       // Ninguém pegou o pedido: o motor travou ou o Android o suspendeu. Abre outro e tenta de novo, sem depender de a pessoa fechar o app
-      try { return p.r.get(15, TimeUnit.SECONDS); } catch (TimeoutException e) {
+      try { return p.r.get(6, TimeUnit.SECONDS); } catch (TimeoutException e) {
         boolean parado; synchronized (p) { parado = !p.aceito; }
         if (parado && pronto && SystemClock.elapsedRealtime() - religado > 60000) { religado = SystemClock.elapsedRealtime(); anota("motor parado em " + m + " " + u.split("\\?")[0] + ": religando"); new Handler(Looper.getMainLooper()).post(() -> Motor.religa(ctx, this)); }
       }
-      return p.r.get(105, TimeUnit.SECONDS);
+      return p.r.get(114, TimeUnit.SECONDS);
     } catch (TimeoutException e) { anota("demorou demais: " + m + " " + u.split("\\?")[0]); return Resp.erro(504, "O ORBE demorou demais. Tente de novo."); } finally { synchronized (p) { p.r.cancel(false); } fila.remove(p); abertos.remove(p.n); }
   }
   String motorTexto(String u) throws Exception { Resp r = motor("GET", u, new HashMap<>(), new byte[0]); if (r.s != 200) throw new IOException("motor " + r.s); return new String(Cartao.tudo(r.corpo), StandardCharsets.UTF_8); }

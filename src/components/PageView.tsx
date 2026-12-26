@@ -263,13 +263,13 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
         }).catch(() => reply(null, 'Não foi possível consultar os arquivos.'));
         return;
       }
-      // Arquivos do cartão sd e tocador (ex.: a página Gerenciador)
+      // Arquivos do backup-pessoal e tocador (ex.: a página Gerenciador)
       if (d?.orbe === 'cartao') {
         const a = (d.args ?? {}) as Record<string, unknown>;
         pedidoCartao(String(a.acao), a, {
           canal: channel.id, ver: setVisor,
-          permitir: () => confirm({ title: 'Mostrar os arquivos do cartão?', confirmLabel: 'Permitir', message: <p>A página <b>#{channel.name}</b> quer ver as fotos, vídeos, músicas e documentos da pasta <b>cartão sd</b>. Permita só em páginas de sua confiança.</p> }).then((r) => !!r),
-          permitirMexer: () => confirm({ title: 'Organizar os arquivos por esta página?', confirmLabel: 'Permitir', message: <p>A página <b>#{channel.name}</b> quer criar pastas, renomear, mover e excluir arquivos da pasta <b>cartão sd</b>. Cada exclusão ainda pede a sua confirmação. Permita só em páginas de sua confiança.</p> }).then((r) => !!r),
+          permitir: () => confirm({ title: 'Mostrar os seus arquivos?', confirmLabel: 'Permitir', message: <p>A página <b>#{channel.name}</b> quer ver as fotos, vídeos, músicas e documentos da pasta <b>backup-pessoal</b>. Permita só em páginas de sua confiança.</p> }).then((r) => !!r),
+          permitirMexer: () => confirm({ title: 'Organizar os arquivos por esta página?', confirmLabel: 'Permitir', message: <p>A página <b>#{channel.name}</b> quer criar pastas, renomear, mover e excluir arquivos da pasta <b>backup-pessoal</b>. Cada exclusão ainda pede a sua confirmação. Permita só em páginas de sua confiança.</p> }).then((r) => !!r),
           confirmar: (o) => confirm({ title: o.titulo, confirmLabel: o.botao, danger: true, message: <p>{o.texto}</p> }).then((r) => !!r),
         }).then((r) => reply(r), (err: Error) => reply(null, err.message || 'Não foi possível abrir os arquivos do cartão.'));
         return;

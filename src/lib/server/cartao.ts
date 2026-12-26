@@ -12,12 +12,12 @@ import { ErroPasta, mexe } from '../../../sincronia/pasta.mjs';
 import { discoPasta } from '../../../sincronia/disco.mjs';
 
 /**
- * A pasta "cartão sd": fotos, vídeos, músicas e documentos que ficam no disco, fora do banco.
+ * A pasta "backup-pessoal": fotos, vídeos, músicas e documentos que ficam no disco, fora do banco.
  * O ORBE só muda essa pasta quando a pessoa manda, pelo Gerenciador (mexerCartao). Miniaturas e etiquetas já lidas ficam em orbe-data/cache.
  * Um arquivo só é entregue pelo id que saiu da leitura da pasta: nenhum caminho vem do navegador.
  */
 const naVercel = !!process.env.VERCEL;
-const RAIZ = path.resolve(/*turbopackIgnore: true*/ process.env.ORBE_CARTAO?.trim() || path.join(/*turbopackIgnore: true*/ process.cwd(), 'cartão sd'));
+const RAIZ = path.resolve(/*turbopackIgnore: true*/ process.env.ORBE_CARTAO?.trim() || path.join(/*turbopackIgnore: true*/ process.cwd(), 'backup-pessoal'));
 const CACHE = path.join(/*turbopackIgnore: true*/ process.cwd(), process.env.ORBE_LOCAL_DIR || 'orbe-data', 'cache', 'cartao');
 const MINI = 360;
 

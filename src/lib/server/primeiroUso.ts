@@ -19,7 +19,7 @@ const PAGINAS = [
   { nome: 'Biblioteca', arquivo: 'biblioteca.html', topico: 'Estantes para guardar textos, links e arquivos.' },
   { nome: 'Saúde', arquivo: 'saude.html', topico: 'Treino, alimentação, sono e anotações de saúde.' },
   { nome: 'Profissional', arquivo: 'profissional.html', topico: 'Currículo editável: preencha as seções e baixe o PDF.' },
-  { nome: 'Gerenciador', arquivo: 'gerenciador.html', topico: 'Fotos, vídeos, músicas e documentos da pasta cartão sd.', cartao: true },
+  { nome: 'Gerenciador', arquivo: 'gerenciador.html', topico: 'Fotos, vídeos, músicas e documentos da pasta backup-pessoal.', cartao: true },
 ];
 
 export async function primeiroUso(): Promise<boolean> {

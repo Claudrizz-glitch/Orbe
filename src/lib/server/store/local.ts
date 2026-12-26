@@ -12,7 +12,7 @@ import { fileHeaders } from '../files';
  * Serve como backup completo e portátil; pode ser restaurado no Supabase depois.
  * Usado apenas fora de produção (a Vercel não tem disco persistente).
  */
-// Sem o comentário, a compilação listaria a pasta inteira do projeto (inclusive o cartão sd) como parte do servidor
+// Sem o comentário, a compilação listaria a pasta inteira do projeto (inclusive o backup-pessoal) como parte do servidor
 const ROOT = path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.ORBE_LOCAL_DIR || 'orbe-data');
 const DB_DIR = path.join(ROOT, 'db');
 const FILES_DIR = path.join(ROOT, 'files');

@@ -1,4 +1,4 @@
-/** A pasta "cartão sd" é lida pelo aplicativo (Cartao.java). Mudanças seguem as mesmas regras do computador; o aplicativo só toca nos arquivos. */
+/** A pasta "backup-pessoal" é lida pelo aplicativo (Cartao.java). Mudanças seguem as mesmas regras do computador; o aplicativo só toca nos arquivos. */
 import { ErroPasta, mexe, type Disco } from '../../sincronia/pasta.mjs';
 import { ApiError } from '../../src/lib/server/api';
 import { ponte } from '../ponte';

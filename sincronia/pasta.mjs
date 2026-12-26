@@ -1,5 +1,5 @@
 /**
- * Mexer na pasta "cartão sd": criar pasta, renomear, mover, excluir para a lixeira e trazer de volta.
+ * Mexer na pasta "backup-pessoal": criar pasta, renomear, mover, excluir para a lixeira e trazer de volta.
  * As mesmas regras valem no computador e no celular; muda só o "disco" (quem toca nos arquivos).
  * Cada mudança fica anotada em .orbe/diario.jsonl dentro da própria pasta. Quando dois ORBEs se encontram, um repete o que o outro fez.
  * Excluir nunca apaga: leva para .lixeira, onde fica 30 dias.

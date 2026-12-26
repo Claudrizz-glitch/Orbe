@@ -10,8 +10,8 @@ import java.nio.file.*;
  * Onde o ORBE mora: a pasta "ORBE" na raiz do cartão SD. Tudo o que é da pessoa fica nela; desinstalar o aplicativo não apaga nada.
  *   ORBE.apk     instalador, para abrir esta pasta em outro celular
  *   dados/       orbe.db e arquivos/ (anexos, páginas)
- *   miniaturas/  prévias da pasta "cartão sd"; o ORBE refaz se faltar
- *   cartão sd/   fotos, músicas e documentos (enquanto não estiver aqui, vale a da raiz do cartão)
+ *   miniaturas/  prévias da pasta "backup-pessoal"; o ORBE refaz se faltar
+ *   backup-pessoal/   fotos, músicas e documentos (só muda quando a pessoa manda)
  */
 final class Pasta {
   final File app, orbe, dados, miniaturas;
@@ -40,7 +40,8 @@ final class Pasta {
     for (File d : new File[]{dados, miniaturas}) new File(d, ".nomedia").createNewFile();
   }
 
-  File cartaoSd() { File f = new File(orbe, "cartão sd"); return f.isDirectory() ? f : new File(raiz(app), "cartão sd"); }
+  /** A pasta se chamava "cartão sd" e ficava na raiz do cartão: vale enquanto a nova não existir. */
+  File pessoal() { File f = new File(orbe, "backup-pessoal"), a = new File(raiz(app), "cartão sd"); return f.isDirectory() || !a.isDirectory() ? f : a; }
 
   /** Deixa na pasta o instalador desta versão e a explicação de como levar o ORBE para outro aparelho. */
   void completa(Context c) {

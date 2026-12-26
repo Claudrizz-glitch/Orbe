@@ -1,5 +1,5 @@
 export type TipoCartao = 'foto' | 'video' | 'audio' | 'doc';
-/** Um arquivo da pasta "cartão sd". Nomes curtos: são milhares por resposta. */
+/** Um arquivo da pasta "backup-pessoal". Nomes curtos: são milhares por resposta. */
 export interface ItemCartao {
   id: string;
   n: string;        // nome do arquivo

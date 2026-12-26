@@ -20,7 +20,7 @@ import java.util.regex.*;
 import org.json.*;
 
 /**
- * A pasta "cartão sd" deste celular, para o Gerenciador. Só muda essa pasta quando a pessoa manda, pelo Gerenciador.
+ * A pasta "backup-pessoal" deste celular, para o Gerenciador. Só muda essa pasta quando a pessoa manda, pelo Gerenciador.
  * Mesmos ids e formato de src/lib/server/cartao.ts, então favoritos e músicas ouvidas valem em todas as cópias.
  * Miniaturas e etiquetas já lidas ficam em ORBE/miniaturas, no próprio cartão.
  */
@@ -52,8 +52,8 @@ final class Cartao {
   private boolean acha() {
     raiz = null;
     if (!permitido()) return false;
-    Pasta p = Pasta.acha(ctx); if (p == null || !p.cartaoSd().isDirectory()) return false;
-    raiz = p.cartaoSd(); guarda = p.miniaturas; return true;
+    Pasta p = Pasta.acha(ctx); if (p == null || !p.pessoal().isDirectory()) return false;
+    raiz = p.pessoal(); guarda = p.miniaturas; return true;
   }
 
   Resp responde(String metodo, String c, Map<String, String> cab) throws Exception {
@@ -63,6 +63,7 @@ final class Cartao {
     if (metodo.equals("PUT")) return Resp.json("{\"ok\":true}");
     if (itens.isEmpty()) lista();
     Item i = itens.get(m.group(2));
+    if (i != null && !i.f.exists()) { lista(); i = itens.get(m.group(2)); } // a pasta mudou de lugar
     if (i == null) return Resp.erro(404, "Arquivo não encontrado.");
     return m.group(1).equals("mini") ? mini(i) : arquivo(i, cab);
   }
