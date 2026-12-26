@@ -57,4 +57,3 @@ export const IconRepetir = (p: P) => <Svg {...p}><path d="M4 12V9.5A2.5 2.5 0 0 
 export const IconVolume = (p: P) => <Svg {...p}><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4ZM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /></Svg>;
 export const IconLista = (p: P) => <Svg {...p}><path d="M4 6h16M4 12h16M4 18h10" /></Svg>;
 export const IconNota = (p: P) => <Svg {...p}><path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /></Svg>;
-export const IconCoracao = ({ cheio, ...p }: P & { cheio?: boolean }) => <Svg {...p}><path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20Z" fill={cheio ? 'currentColor' : 'none'} /></Svg>;

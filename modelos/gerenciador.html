@@ -44,7 +44,7 @@ select.ch{background:var(--painel);padding:0 8px 0 12px}.esp{flex:1}
 .mini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .22s,transform .3s}.mini img.v{opacity:1}
 .mini:hover img{transform:scale(1.045)}.mini:focus-visible{outline-offset:-3px}
 .mini .sel{position:absolute;right:6px;bottom:6px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.6);color:#fff}
-.mini .sel svg{width:11px;height:11px;fill:currentColor}.mini .co{position:absolute;left:6px;bottom:6px;color:var(--rosa);filter:drop-shadow(0 1px 2px #000)}.mini .co svg{width:15px;height:15px;fill:currentColor}
+.mini .sel svg{width:11px;height:11px;fill:currentColor}
 .mini .sem{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:6px;padding:8px;color:#85879a;font-size:.68rem;text-align:center;overflow-wrap:anywhere}.mini .sem svg{width:22px;height:22px}
 #regua{position:fixed;right:0;top:calc(var(--topo) + 14px);bottom:16px;width:46px;z-index:12;touch-action:none;cursor:ns-resize;user-select:none}
 #regua span{position:absolute;right:9px;transform:translateY(-50%);font-size:.7rem;color:var(--suave);font-weight:600;pointer-events:none}
@@ -140,7 +140,7 @@ const rel=s=>{s=Math.round(s||0);const h=Math.floor(s/3600),m=Math.floor(s/60)%6
 const horas=s=>s<30?'menos de 1 minuto':s<3600?pl(Math.round(s/60),'minuto','minutos'):pl(Math.round(s/3600),'hora','horas');
 const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'],Mai=s=>s[0].toUpperCase()+s.slice(1);
 const I={
- coracao:'<path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20Z"/>',nota:'<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+ nota:'<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
  toca:'<path d="M8 5.5v13l11-6.5Z" fill="currentColor"/>',mais:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
  alea:'<path d="M3 7h3c5 0 7 10 12 10h3M3 17h3c1.6 0 2.8-1 3.9-2.4M13.5 9.4C14.7 8 16 7 18 7h3M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/>',
  foto:'<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4 3 2 4-4 4.5 4"/>',pasta:'<path d="M3.5 7a2 2 0 0 1 2-2H10l2 2.5h6.5a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/>',
@@ -156,7 +156,7 @@ const guarda=()=>localStorage.setItem(CH,JSON.stringify(G));
 let itens=[],mapa=new Map(),esc_=[],vezes=new Map(),som={id:null,tocando:false},pronto=false,erroEscutas=false,pastas=[];
 const M=!!(C&&C.mexer),cam=i=>i.p?i.p+'/'+i.n:i.n,porCam=c=>itens.find(i=>cam(i)===c),pai=c=>c.slice(0,Math.max(0,c.lastIndexOf('/'))),nomeDe=c=>c.slice(c.lastIndexOf('/')+1);
 let S=null; // caminhos escolhidos, ou null fora do modo de escolher
-const V={sub:'linha',tipo:'tudo',album:null,mus:'todas',ord:G.ord||'nova',pasta:'',artista:null,genero:null,de:null,per:'ano',ref:new Date(),doc:'todos',dord:'data',dir:'',lixo:null,aord:'nome'};
+const V={sub:'linha',album:null,mus:'todas',ord:G.ord||'nova',pasta:'',artista:null,genero:null,de:null,per:'ano',ref:new Date(),doc:'todos',dord:'data',dir:'',lixo:null,aord:'nome'};
 const tit=i=>G.nomes[i.id]?.t||i.ti||i.n,art=i=>G.nomes[i.id]?.a??i.a??'',arts=i=>art(i).split(/\s*;\s*/).filter(Boolean),artt=i=>arts(i).join(', '),SEMG='Sem gênero',gen=i=>G.nomes[i.id]?.g||i.g||SEMG;
 const ult=p=>p?p.split('/').pop():'Raiz do cartão';
 // pastas de efeitos sonoros (Edição, Efeitos, SFX…): ficam à parte e não entram em artistas, contagens nem retrospectiva
@@ -190,10 +190,10 @@ const no=h=>{const t=document.createElement('template');t.innerHTML=h.trim();ret
 // ---------- galeria ----------
 const TAMS=[[92,5],[135,3],[200,2]]; // largura da miniatura e colunas mínimas
 let visiveis=[];
-function midias(){const q=sem($('#q').value.trim());return itens.filter(i=>(i.tp==='foto'||i.tp==='video')&&(V.tipo==='tudo'||V.tipo===i.tp||(V.tipo==='fav'&&G.fav[i.id]))&&(V.album!==null?i.p===V.album:!G.fora.includes(i.p)||V.tipo==='fav'||q)&&(!q||sem(i.n+' '+i.p+' '+dataLonga(i)).includes(q)))}
+function midias(){const q=sem($('#q').value.trim());return itens.filter(i=>(i.tp==='foto'||i.tp==='video')&&(V.album!==null?i.p===V.album:!G.fora.includes(i.p)||q)&&(!q||sem(i.n+' '+i.p+' '+dataLonga(i)).includes(q)))}
 const dataLonga=i=>{const d=new Date(i.d);return d.getDate()+' de '+MES[d.getMonth()]+' de '+d.getFullYear()};
 const marcado=c=>S&&S.has(c)?' esc':'',marca_='<span class="marca">'+ic('certo')+'</span>';
-const quadro=(i)=>'<button class="mini'+marcado(cam(i))+'" data-c="'+esc(cam(i))+'" data-id="'+i.id+'" aria-label="'+(i.tp==='video'?'Vídeo':'Foto')+', '+esc(dataLonga(i))+'"><span class="sem" hidden>'+ic('foto')+esc(i.n)+'</span>'+(i.tp==='video'?'<span class="sel">'+ic('toca')+'</span>':'')+(G.fav[i.id]?'<span class="co">'+ic('coracao')+'</span>':'')+marca_+'</button>';
+const quadro=(i)=>'<button class="mini'+marcado(cam(i))+'" data-c="'+esc(cam(i))+'" data-id="'+i.id+'" aria-label="'+(i.tp==='video'?'Vídeo':'Foto')+', '+esc(dataLonga(i))+'"><span class="sem" hidden>'+ic('foto')+esc(i.n)+'</span>'+(i.tp==='video'?'<span class="sel">'+ic('toca')+'</span>':'')+marca_+'</button>';
 function grade(){visiveis=midias();if(!visiveis.length)return null;
  const w=corpo.clientWidth-parseFloat(getComputedStyle(corpo).paddingLeft)*2-(V.album===null&&larg>760?26:0),[px,mi]=TAMS[G.tam],n=Math.max(mi,Math.round(w/px)),gap=larg<=760?3:4,h=(w-gap*(n-1))/n+gap,linhas=[];
  let k=null,cab=null;visiveis.forEach((i,x)=>{const d=new Date(i.d),m=d.getFullYear()*12+d.getMonth();if(m!==k){k=m;cab={tipo:'mes',h:54,m,n:0};linhas.push(cab)}const u=linhas[linhas.length-1];if(u.tipo==='mes'||u.a.length===n)linhas.push({tipo:'fotos',h,m,a:[x]});else u.a.push(x);cab.n++});
@@ -203,12 +203,12 @@ function grade(){visiveis=midias();if(!visiveis.length)return null;
 function neste(){const h=new Date(),a=itens.filter(i=>{if(i.q||(i.tp!=='foto'&&i.tp!=='video')||G.fora.includes(i.p))return false;const d=new Date(i.d);return d.getDate()===h.getDate()&&d.getMonth()===h.getMonth()&&d.getFullYear()<h.getFullYear()});
  if(!a.length)return null;const e=no('<section class="memo"><h2>Neste dia</h2><div class="fita"></div></section>'),f=$('.fita',e);
  a.slice(0,40).forEach((i,k)=>{const n=h.getFullYear()-new Date(i.d).getFullYear(),b=no('<button><span class="mini"><span class="sem" hidden>'+ic('foto')+'</span></span><b>Há '+pl(n,'ano','anos')+'</b></button>');b.onclick=()=>ver(a,k);f.append(b);requestAnimationFrame(()=>mini($('.mini',b),i.id))});return e}
-function albuns(){const q=sem($('#q').value.trim()),m=new Map();for(const i of itens)if(i.tp==='foto'||i.tp==='video'){const a=m.get(i.p)??{p:i.p,n:0,v:0,c:i};a.n++;if(i.tp==='video')a.v++;if(a.c.tp==='video'&&i.tp==='foto')a.c=i;m.set(i.p,a)}
+function albuns(){const q=sem($('#q').value.trim()),m=new Map();for(const i of itens)if(i.tp==='foto'||i.tp==='video'){const a=m.get(i.p)??{p:i.p,n:0,c:i};a.n++;if(a.c.tp==='video'&&i.tp==='foto')a.c=i;m.set(i.p,a)}
  const l=[...m.values()].filter(a=>!q||sem(a.p).includes(q)).sort((a,b)=>b.n-a.n);if(!l.length)return null;const e=no('<div class="albuns"></div>');
- for(const a of l){const fora=G.fora.includes(a.p),c=no('<div class="alb'+(fora?' fora':'')+'"><button><div class="mini"><span class="sem" hidden>'+ic('pasta')+'</span></div></button><div class="pe"><div><b title="'+esc(a.p)+'">'+esc(ult(a.p))+'</b><small>'+(a.n-a.v?pl(a.n-a.v,'foto','fotos'):'')+(a.v&&a.n-a.v?' · ':'')+(a.v?pl(a.v,'vídeo','vídeos'):'')+'</small></div><button class="ic" aria-pressed="'+fora+'" title="'+(fora?'Mostrar na linha do tempo':'Tirar da linha do tempo')+'" aria-label="'+(fora?'Mostrar':'Tirar')+' '+esc(ult(a.p))+(fora?' na':' da')+' linha do tempo">'+ic(fora?'fechado':'olho')+'</button></div></div>');
+ for(const a of l){const fora=G.fora.includes(a.p),c=no('<div class="alb'+(fora?' fora':'')+'"><button><div class="mini"><span class="sem" hidden>'+ic('pasta')+'</span></div></button><div class="pe"><div><b title="'+esc(a.p)+'">'+esc(ult(a.p))+'</b><small>'+pl(a.n,'item','itens')+'</small></div><button class="ic" aria-pressed="'+fora+'" title="'+(fora?'Mostrar na linha do tempo':'Tirar da linha do tempo')+'" aria-label="'+(fora?'Mostrar':'Tirar')+' '+esc(ult(a.p))+(fora?' na':' da')+' linha do tempo">'+ic(fora?'fechado':'olho')+'</button></div></div>');
   c.firstElementChild.onclick=()=>{V.album=a.p;desenha()};$('.ic',c).onclick=()=>{G.fora=fora?G.fora.filter(x=>x!==a.p):[...G.fora,a.p];guarda();aviso(fora?'A pasta voltou para a linha do tempo.':'A pasta saiu da linha do tempo. Os arquivos continuam no lugar.');desenha(true)};
   e.append(c);requestAnimationFrame(()=>mini($('.mini',c),a.c.id))}return e}
-const ver=(l,k)=>pedir(C.ver(l.map(i=>i.id),k,l.filter(i=>G.fav[i.id]).map(i=>i.id),M));
+const ver=(l,k)=>pedir(C.ver(l.map(i=>i.id),k,null,M));
 
 // régua dos anos
 const regua=$('#regua'),balao=$('#balao');let arr=false;
@@ -336,7 +336,7 @@ function vazio(i,t,d,b){const e=no('<div class="vazio">'+ic(i)+'<h2>'+t+'</h2><p
 const ch=(g,v,t,n)=>'<button class="ch" data-g="'+g+'" data-v="'+v+'" aria-pressed="'+(V[g]===v)+'">'+t+(n!==undefined?' <small class="num">'+num(n)+'</small>':'')+'</button>';
 const sel=(g,o,r)=>'<select class="ch" data-s="'+g+'" aria-label="'+r+'">'+o.map(([v,t])=>'<option value="'+esc(v)+'"'+(V[g]===v?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>';
 function barra(){const c=f=>itens.reduce((n,i)=>n+(f(i)?1:0),0);let h='';
- if(G.aba==='galeria'){h=ch('sub','linha','Linha do tempo')+ch('sub','albuns','Pastas');if(V.sub==='linha'||V.album!==null)h+='<span style="width:8px;flex:none"></span>'+ch('tipo','tudo','Tudo')+ch('tipo','foto','Fotos')+ch('tipo','video','Vídeos')+ch('tipo','fav','Favoritos')+'<span class="esp"></span><button class="ch" data-z="-1" aria-label="Miniaturas menores"'+(G.tam===0?' disabled':'')+'>−</button><button class="ch" data-z="1" aria-label="Miniaturas maiores"'+(G.tam===2?' disabled':'')+'>+</button>'}
+ if(G.aba==='galeria'){h=ch('sub','linha','Linha do tempo')+ch('sub','albuns','Pastas');if(V.sub==='linha'||V.album!==null)h+='<span class="esp"></span><button class="ch" data-z="-1" aria-label="Miniaturas menores"'+(G.tam===0?' disabled':'')+'>−</button><button class="ch" data-z="1" aria-label="Miniaturas maiores"'+(G.tam===2?' disabled':'')+'>+</button>'}
  if(G.aba==='musicas'){const p=[...new Set(itens.filter(i=>i.tp==='audio'&&!efeito(i)).map(i=>i.p))].sort(),ef=[...new Set(itens.filter(efeito).map(i=>i.p))];h=ch('mus','todas','Músicas')+(ef.length?ch('mus','efeitos',ef.length===1?esc(ult(ef[0])):'Efeitos sonoros'):'')+ch('mus','generos','Gêneros')+ch('mus','mais','Mais ouvidas')+ch('mus','retro','Retrospectiva')+'<span class="esp"></span>';if(V.mus!=='retro'&&V.mus!=='efeitos'&&p.length>1)h+=sel('pasta',[['','Todas as pastas'],...p.map(x=>[x,ult(x)])],'Pasta');}
  if(G.aba==='documentos'){h=ch('doc','todos','Todos',c(i=>i.tp==='doc'));for(const t in DT){const n=c(i=>i.tp==='doc'&&dtipo(i)===t);if(n)h+=ch('doc',t,DT[t],n)}h+='<span class="esp"></span>'+sel('dord',[['data','Mais recentes'],['nome','Por nome'],['tam','Maiores']],'Ordem')}
  if(G.aba==='arquivos'&&!V.lixo)h='<span class="esp"></span>'+sel('aord',[['nome','Por nome'],['data','Mais recentes'],['tam','Maiores']],'Ordem');
@@ -347,8 +347,8 @@ function desenha(fica){if(!pronto)return;const y=scrollY;L=null;fila.length=0;ba
  if(!itens.length&&G.aba!=='arquivos')e=vazio('pasta','A pasta está vazia','Coloque fotos, vídeos, músicas e documentos na pasta <b>backup-pessoal</b>, dentro da pasta do ORBE. Pode organizar em subpastas: elas viram álbuns aqui.',['Procurar de novo',()=>carrega()]);
  else if(G.aba==='galeria'){
   if(V.album!==null){const t=no('<div class="trilha"><button class="ic" aria-label="Voltar às pastas">'+ic('volta')+'</button><h2>'+esc(ult(V.album))+'</h2></div>');t.firstElementChild.onclick=()=>{V.album=null;V.sub='albuns';desenha()};corpo.append(t);e=grade()}
-  else if(V.sub==='albuns')e=albuns();else{if(V.tipo==='tudo'&&!q){const m=neste();if(m)corpo.append(m)}e=grade()}
-  e??=q?vazio('foto','Nada encontrado','Tente outro nome, pasta ou mês.'):V.tipo==='fav'?vazio('coracao','Nenhum favorito ainda','Abra uma foto ou um vídeo e toque no coração.'):vazio('foto','Nenhuma foto ou vídeo aqui','O que você colocar na pasta aparece nesta linha do tempo.')}
+  else if(V.sub==='albuns')e=albuns();else{if(!q){const m=neste();if(m)corpo.append(m)}e=grade()}
+  e??=q?vazio('foto','Nada encontrado','Tente outro nome, pasta ou mês.'):vazio('foto','Nenhuma foto ou vídeo aqui','O que você colocar na pasta aparece nesta linha do tempo.')}
  else if(G.aba==='musicas'){
   if((V.artista!==null||V.genero!==null)&&V.mus==='todas'){const t=no('<div class="trilha"><button class="ic" aria-label="Voltar">'+ic('volta')+'</button><h2>'+esc(V.artista!==null?V.nomeArt:V.genero)+'</h2></div>');t.firstElementChild.onclick=voltaMus;corpo.append(t)}
   e=V.mus==='retro'?retro():V.mus==='generos'?generos():listaMus();
@@ -380,7 +380,6 @@ corpo.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.data
  if(d.mais)opcoes(mapa.get(d.mais));
  if(d.d!==undefined)ver(docs,+d.d);if(d.baixa)pedir(C.baixar(d.baixa));
  if(d.per){V.per=d.per;V.ref=new Date();desenha()}if(d.anda){const r=V.ref;V.ref=V.per==='mes'?new Date(r.getFullYear(),r.getMonth()+ +d.anda,1):new Date(r.getFullYear()+ +d.anda,0,1);desenha()}};
-function favorita(id,s){if(s)G.fav[id]=1;else delete G.fav[id];guarda()}
 const jan=$('#jan');jan.onclick=e=>{if(e.target===jan)jan.close()};
 function opcoes(i){jan.innerHTML='<h2>'+esc(tit(i))+'</h2><div class="menu"><button data-o="seguir">'+ic('fila')+'Tocar a seguir</button>'+arts(i).map((a,k)=>'<button data-o="art'+k+'">'+ic('nota')+'Ver tudo de '+esc(a)+'</button>').join('')+'<button data-o="nome">'+ic('lapis')+'Corrigir música, artista e gênero</button><button data-o="baixa">'+ic('baixa')+'Baixar</button>'+(M?'<hr>'+ACOES(cam(i)):'')+'</div>';
  $('.menu',jan).onclick=e=>{const o=e.target.closest('button')?.dataset.o;if(!o||acaoDe(o,cam(i)))return;if(o==='nome'){corrige(i);return}jan.close();if(o==='seguir')seguir([i]);if(o==='baixa')pedir(C.baixar(i.id));if(/^art\d/.test(o))abreArtista(arts(i)[+o.slice(3)])};jan.showModal()}
@@ -390,7 +389,6 @@ function corrige(i){jan.innerHTML='<h2>Corrigir música</h2><form method="dialog
 addEventListener('orbe:tocador',e=>{const a=som;som=e.detail;junta(som.escuta);conta();document.querySelectorAll('.mus').forEach(m=>{m.classList.toggle('on',m.dataset.m===som.id);m.classList.toggle('tocando',som.tocando)});if(a.id!==som.id&&G.aba==='musicas'&&V.mus==='retro')desenha(true)});
 addEventListener('orbe:artista',async()=>{if(!pronto)return;const n=await C.artista().catch(()=>null);if(n)abreArtista(n)});
 addEventListener('orbe:arquivo',e=>{const i=mapa.get(e.detail.id);if(i)e.detail.acao==='exclui'?exclui([cam(i)]):menuArq(cam(i))});
-addEventListener('orbe:favorito',e=>{favorita(e.detail.id,e.detail.sim);const m=document.querySelector('.mini[data-id="'+e.detail.id+'"]');if(m){$('.co',m)?.remove();if(e.detail.sim)m.append(no('<span class="co">'+ic('coracao')+'</span>'))}});
 const dica=$('#dica'),mostra=e=>{const b=e.target.closest?.('[data-dica]');dica.hidden=!b;if(b){const r=b.getBoundingClientRect();dica.textContent=b.dataset.dica;dica.style.left=Math.min(innerWidth-70,Math.max(70,r.left+r.width/2))+'px';dica.style.top=Math.max(40,r.top-4)+'px'}};
 corpo.addEventListener('pointerover',mostra);corpo.addEventListener('focusin',mostra);corpo.addEventListener('pointerleave',()=>dica.hidden=true);
 barra();carrega();

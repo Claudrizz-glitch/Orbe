@@ -367,7 +367,7 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
 
       {showFiles && <PageFiles channelId={channel.id} onClose={() => setShowFiles(false)} onOpen={(a) => setViewFile(a)} onChanged={refreshCount} />}
       {viewFile && <FileViewer attachment={viewFile} onClose={() => setViewFile(null)} />}
-      {visor && <VisorCartao pedido={visor} onClose={() => setVisor(null)} onFavorito={(id, sim) => avisarPagina('favorito', { id, sim })} onMexer={(acao, id) => { setVisor(null); avisarPagina('arquivo', { acao, id }); }} />}
+      {visor && <VisorCartao pedido={visor} onClose={() => setVisor(null)} onMexer={(acao, id) => { setVisor(null); avisarPagina('arquivo', { acao, id }); }} />}
       {showHistory && <PageHistory channelId={channel.id} onClose={() => setShowHistory(false)} onRestored={() => setFrameKey((k) => k + 1)} />}
 
       {editing !== null && (

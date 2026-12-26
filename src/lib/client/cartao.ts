@@ -65,7 +65,7 @@ const faixas = (l: unknown, canal: string): Faixa[] => (Array.isArray(l) ? l : [
   return i?.tp === 'audio' ? [{ id: i.id, ti: String(x.ti || i.ti || i.n).slice(0, 300), a: artistasDe(String(x.a ?? i.a ?? '').slice(0, 300)).join('; '), dur: i.dur ?? 0, canal }] : [];
 });
 
-export interface PedidoVisor { itens: ItemCartao[]; inicio: number; fav: Set<string>; mexe?: boolean }
+export interface PedidoVisor { itens: ItemCartao[]; inicio: number; mexe?: boolean }
 interface Contexto { canal: string; permitir: () => Promise<boolean>; permitirMexer: () => Promise<boolean>; confirmar: (o: { titulo: string; texto: string; botao: string }) => Promise<boolean>; ver: (p: PedidoVisor) => void }
 
 // ---------- mudanças na pasta ----------
@@ -127,7 +127,7 @@ export async function pedidoCartao(acao: string, a: Record<string, unknown>, ctx
     case 'escutas': return (await api<{ escutas: Escuta[] }>('/api/cartao/escutas')).escutas;
     case 'ver': {
       const pedidos = Array.isArray(a.ids) ? a.ids : [], ids = pedidos.filter((x) => itens.has(String(x)));
-      if (ids.length) ctx.ver({ itens: ids.map((x) => itens.get(String(x))!), inicio: Math.max(0, ids.indexOf(pedidos[Number(a.inicio) || 0])), fav: new Set(Array.isArray(a.fav) ? a.fav.map(String) : []), mexe: a.mexe === true });
+      if (ids.length) ctx.ver({ itens: ids.map((x) => itens.get(String(x))!), inicio: Math.max(0, ids.indexOf(pedidos[Number(a.inicio) || 0])), mexe: a.mexe === true });
       return true;
     }
     case 'baixar': baixar(id); return true;

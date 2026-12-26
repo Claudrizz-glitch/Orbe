@@ -7,7 +7,7 @@ import type { ItemCartao } from '@/lib/cartao';
 import { arquivoHref, baixar, type PedidoVisor } from '@/lib/client/cartao';
 import { alternar } from '@/lib/client/tocador';
 import { humanSize } from '@/lib/client/upload';
-import { IconChevronLeft, IconChevronRight, IconClose, IconCoracao, IconMore, IconDownload, IconExternal, IconTrash } from './ui/Icons';
+import { IconChevronLeft, IconChevronRight, IconClose, IconMore, IconDownload, IconExternal, IconTrash } from './ui/Icons';
 
 const MAX_TEXTO = 3 * 1024 * 1024;
 const extensao = (n: string) => n.split('.').pop()!.toLowerCase();
@@ -63,10 +63,9 @@ function Conteudo({ i }: { i: ItemCartao }) {
 }
 
 /** Foto, vídeo ou documento do cartão em tela cheia. */
-export function VisorCartao({ pedido, onClose, onFavorito, onMexer }: { pedido: PedidoVisor; onClose: () => void; onFavorito: (id: string, sim: boolean) => void; onMexer: (acao: 'opcoes' | 'exclui', id: string) => void }) {
+export function VisorCartao({ pedido, onClose, onMexer }: { pedido: PedidoVisor; onClose: () => void; onMexer: (acao: 'opcoes' | 'exclui', id: string) => void }) {
   const { itens } = pedido;
   const [n, setN] = useState(pedido.inicio);
-  const [fav, setFav] = useState(pedido.fav);
   const toque = useRef<{ x: number; y: number } | null>(null);
   const sair = useRef(onClose); sair.current = onClose;
   const i = itens[n], varios = itens.length > 1;
@@ -94,7 +93,6 @@ export function VisorCartao({ pedido, onClose, onFavorito, onMexer }: { pedido: 
   }, [n, itens]);
 
   if (!i) return null;
-  const f = fav.has(i.id);
   return createPortal(
     <div className="lb vis" role="dialog" aria-modal="true" aria-label={i.n}
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
@@ -108,8 +106,6 @@ export function VisorCartao({ pedido, onClose, onFavorito, onMexer }: { pedido: 
       }}>
       <header className="lb__bar">
         <span className="lb__title"><b>{i.n}</b><small>{[varios ? `${n + 1} de ${itens.length}` : null, `${i.q ? 'cerca de ' : ''}${quando(i)}`, i.p || null, humanSize(i.t)].filter(Boolean).join(' · ')}</small></span>
-        {i.tp !== 'doc' && <button className={`icon-btn ${f ? 'vis__fav' : ''}`} aria-pressed={f} aria-label="Favorito" title={f ? 'Tirar dos favoritos' : 'Favoritar'}
-          onClick={() => { const s = new Set(fav); if (f) s.delete(i.id); else s.add(i.id); setFav(s); onFavorito(i.id, !f); }}><IconCoracao size={18} cheio={f} /></button>}
         <button className="icon-btn" onClick={() => baixar(i.id)} aria-label="Baixar" title="Baixar"><IconDownload size={18} /></button>
         {pedido.mexe && <button className="icon-btn" onClick={() => onMexer('exclui', i.id)} aria-label="Excluir" title="Excluir"><IconTrash size={18} /></button>}
         {pedido.mexe && <button className="icon-btn" onClick={() => onMexer('opcoes', i.id)} aria-label="Mais opções" title="Propriedades, renomear, mover"><IconMore size={18} /></button>}
