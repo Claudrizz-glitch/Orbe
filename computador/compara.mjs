@@ -14,7 +14,7 @@ async function ve(grupo, c, cab, soOnde) {
   return a.t === null ? null : JSON.parse(a.t);
 }
 async function lote(l, f, n = 6) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < l.length) await f(l[i++]); })); }
-const w = await ve('geral', '/api/workspace'); for (const c of ['/api/export', '/api/discord/status', '/api/cartao/escutas', '/api/cartao/permitir', '/api/identities', '/api/copia']) await ve('geral', c);
+const w = await ve('geral', '/api/workspace'); for (const c of ['/api/export', '/api/cartao/escutas', '/api/cartao/permitir', '/api/identities', '/api/copia']) await ve('geral', c);
 const arq = new Set();
 for (const c of w.channels) {
   const b = `/api/channels/${c.id}`, m = await ve('conversas', b + '/messages'); await ve('conversas', b + '/pins');

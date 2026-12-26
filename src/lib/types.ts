@@ -104,34 +104,6 @@ export interface MessagePage {
   has_more: boolean;
 }
 
-export interface ImportStats {
-  categories: number; channels: number; messages: number; attachments: number; identities: number;
-  skipped_channels: number; skipped_messages: number; failed_attachments: number; bytes: number;
-}
-
-export interface ImportJob {
-  id: string; name: string; guild_id: string;
-  status: 'running' | 'done' | 'error' | 'cancelled';
-  space_id: string | null;
-  stats: ImportStats;
-  log: { t: string; level: 'info' | 'warn'; msg: string }[];
-  error: string | null;
-  progress: { phase: 'structure' | 'messages' | 'done'; channel: number; total: number; current: string | null; pending_files: number };
-  created_at: string; updated_at: string;
-}
-
-export interface DiscordStatus {
-  configured: boolean;
-  storage: 'local' | 'postgres' | 'supabase';
-  error?: string;
-  bot?: { id: string; name: string };
-  message_content?: boolean;
-  invite_url?: string;
-  invite_admin_url?: string;
-  guilds?: { id: string; name: string; icon_url: string | null; space_id: string | null }[];
-  jobs: ImportJob[];
-}
-
 export interface ExportChannel {
   id: string; name: string; topic: string | null; icon: string | null; sort_mode: string;
   space: string; category: string | null;

@@ -3,18 +3,16 @@
 import { DndContext, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import type { ImportJob, Space } from '@/lib/types';
+import type { Space } from '@/lib/types';
 import { useContextMenu, type MenuEntry } from './ui/ContextMenu';
-import { IconDiscord, IconOrbit, IconPlus } from './ui/Icons';
+import { IconOrbit, IconPlus } from './ui/Icons';
 import { fileUrl } from './MessageList';
 
 interface Props {
   spaces: Space[];
   activeId: string | null;
-  importJob: ImportJob | null;
   onSelect: (id: string) => void;
   onCreate: () => void;
-  onImport: () => void;
   onReorder: (ids: string[]) => void;
   menuFor: (s: Space) => MenuEntry[];
 }
@@ -49,9 +47,7 @@ function Orb({ s, active, onSelect, menu }: { s: Space; active: boolean; onSelec
   );
 }
 
-export function SpaceRail({ spaces, activeId, importJob, onSelect, onCreate, onImport, onReorder, menuFor }: Props) {
-  const running = importJob?.status === 'running';
-  const pct = importJob && importJob.progress.total ? Math.round((importJob.progress.channel / importJob.progress.total) * 100) : 0;
+export function SpaceRail({ spaces, activeId, onSelect, onCreate, onReorder, menuFor }: Props) {
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
@@ -79,11 +75,6 @@ export function SpaceRail({ spaces, activeId, importJob, onSelect, onCreate, onI
       </DndContext>
       <button className="orb orb--add" onClick={onCreate} aria-label="Criar espaço" data-tip="Criar espaço">
         <IconPlus size={18} />
-      </button>
-      <button className={`orb orb--tool ${running ? 'is-busy' : ''}`} onClick={onImport} aria-label="Importar do Discord"
-        data-tip={running ? `Importando ${importJob!.name}… ${pct}%` : 'Importar do Discord'}
-        style={running ? ({ '--p': `${pct}%` } as React.CSSProperties) : undefined}>
-        <IconDiscord size={18} />
       </button>
     </nav>
   );

@@ -14,7 +14,7 @@ async function ve(c) {
   if (igual) ok++; else dif.push([c, a.status, b.status, ab.length, bb.length]);
   return js ? JSON.parse(ab) : ab;
 }
-const w = await ve('/api/workspace'); await ve('/api/export'); await ve('/api/discord/status'); await ve('/api/cartao/escutas');
+const w = await ve('/api/workspace'); await ve('/api/export'); await ve('/api/cartao/escutas');
 for (const c of w.channels) {
   const b = `/api/channels/${c.id}`; const m = await ve(b + '/messages'); await ve(b + '/pins'); await ve(b + '/attachments');
   const l = m.messages ?? []; if (l.length) { await ve(`/api/messages/${l[0].id}/locate`); await ve(`${b}/messages?before=${l[0].id}`); await ve(`${b}/messages?around=${l[0].id}`); }

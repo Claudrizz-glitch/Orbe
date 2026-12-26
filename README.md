@@ -1,6 +1,6 @@
 # ORBE
 
-Plataforma pessoal de organização, escrita e conhecimento — espaços, categorias e canais, com acesso por senha única e importação de servidores do Discord. Roda no seu computador, com os dados guardados nele.
+Plataforma pessoal de organização, escrita e conhecimento — espaços, categorias e canais, com acesso por senha única. Roda no seu computador, com os dados guardados nele.
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Postgres (ou arquivos em disco).
 Dependências de runtime: `next`, `react`, `react-dom`, `postgres`, `server-only` (e `@supabase/supabase-js`, opcional/legado).
@@ -48,8 +48,8 @@ Navegador ──(cookie HttpOnly)──► Endpoints Next.js (/api/*) ──► 
 ```
 src/
   app/            páginas (/, /login) e endpoints (/api/...)
-  components/     interface (SpaceRail, ChannelSidebar, MainPanel, MessageList, DiscordImportDialog, ui/…)
-  lib/server/     código exclusivo do servidor (store Postgres/local/Supabase, sessão, senha, Discord)
+  components/     interface (SpaceRail, ChannelSidebar, MainPanel, MessageList, ui/…)
+  lib/server/     código exclusivo do servidor (store Postgres/local/Supabase, sessão, senha)
   lib/client/     chamadas à API e estado do espaço de trabalho
   lib/markdown.ts renderizador Markdown (dialeto Discord) seguro
   styles/         tokens de tema e layout
@@ -82,29 +82,12 @@ Defina `ORBE_STORAGE` no `.env.local`. O modo local funciona com `npm run dev`; 
 4. `npm run db:import-local` — copia o backup `orbe-data/` (servidores importados, identidades, anexos) para o Postgres. Pode repetir: nunca duplica.
 5. `npm run build` e `npm start`. Para entrar por http, sem https, coloque `ORBE_REDE_LOCAL=1` no `.env.local`.
 
-## Importar do Discord
-
-Usa um **bot oficial** — nunca o token da sua conta (isso viola os termos do Discord e pode banir a conta).
-
-1. https://discord.com/developers/applications → **New Application**.
-2. Menu **Bot** → ative **Message Content Intent** → **Reset Token** e copie o token.
-3. No `.env.local`: `DISCORD_BOT_TOKEN=...` e reinicie o `npm run dev`.
-4. No ORBE, botão do Discord na barra de espaços → **Adicionar bot a um servidor** → escolha o servidor → **Importar servidor**.
-
-**O que é importado:** servidor → espaço (com ícone), categorias, canais de texto/anúncio/voz, tópicos e posts de
-fórum, mensagens com data original, formatação, respostas, fixadas, embeds e anexos (até 50 MB cada). Cada autor
-vira uma **identidade** (nome e avatar); personagens de webhook (Tupperbox/PluralKit) viram identidades separadas;
-as mensagens do dono do servidor podem aparecer como “Eu”.
-
-A importação roda em etapas curtas, pode ser pausada/retomada e **nunca duplica**: reimportar traz apenas o que é novo.
-Mensagens de sistema (entradas de membros, etc.) são ignoradas. Canais sem permissão de leitura são listados como aviso.
-
 ## Fases
 
 | Fase | Conteúdo | Status |
 |---|---|---|
 | 1 | Fundação: projeto, banco, acesso por senha, layout, espaços/categorias/canais | ✅ |
-| — | Visual noturno · importação do Discord · leitura de mensagens · modo local | ✅ |
+| — | Visual noturno · leitura de mensagens · modo local | ✅ |
 | 2 | Escrever/editar/duplicar/excluir mensagens, identidades (avatar, cor, mesclar), editor com formatação, datas editáveis | ✅ |
 | — | Banco Postgres + migração do backup local | ✅ |
 | 3 | Arrastar e soltar (mensagens, canais entre categorias, categorias, espaços — com toque), ordem manual/cronológica, mover mensagens entre canais, respostas, fixadas, link interno | ✅ |

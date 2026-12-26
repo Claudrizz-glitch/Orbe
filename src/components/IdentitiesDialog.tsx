@@ -106,7 +106,7 @@ export function IdentitiesDialog({ onClose, onChanged }: Props) {
     const target = list?.find((i) => i.id === mergeInto);
     const ok = await confirm({
       title: `Mesclar “${cur.name}” em “${target?.name}”?`, confirmLabel: 'Mesclar',
-      message: <p>As {cur.message_count} mensagens de “{cur.name}” passarão a ser de “{target?.name}”, e “{cur.name}” será excluída. Reimportações do Discord também usarão “{target?.name}”.</p>,
+      message: <p>As {cur.message_count} mensagens de “{cur.name}” passarão a ser de “{target?.name}”, e “{cur.name}” será excluída.</p>,
     });
     if (ok) await run(async () => { await api(`/api/identities/${cur.id}?reassign_to=${mergeInto}`, { method: 'DELETE' }); await reload(mergeInto); }, 'Identidades mescladas.');
   }

@@ -1,7 +1,7 @@
 import { ApiError, json, protectedRoute, readBody } from '@/lib/server/api';
 import { store } from '@/lib/server/store';
 import * as v from '@/lib/server/validate';
-import { COLORS, addLogAuthors, audit, describeChannel, discordReadable, isLogChannel, logTarget } from '@/lib/server/audit';
+import { COLORS, audit, describeChannel, discordReadable, isLogChannel, logTarget } from '@/lib/server/audit';
 import type { Embed, Identity, Message } from '@/lib/types';
 
 export const maxDuration = 60;
@@ -26,10 +26,6 @@ export const POST = protectedRoute(async (req) => {
 
   // Nomes legíveis para as marcações do Discord dentro dos registros
   const readable = await discordReadable();
-  // Mensagens futuras destes autores (reimportações) também vão direto ao #log
-  const authorIds = (await s.select<{ external_id: string }>('import_map', { eq: { source: 'discord', kind: 'identity' }, in: { local_id: ids } }))
-    .map((r) => r.external_id.replace(/^webhook:(\d+):.*$/, '$1')).filter((x) => /^\d+$/.test(x));
-  await addLogAuthors(authorIds);
 
   let moved = 0;
   const origins = new Map<string, number>();

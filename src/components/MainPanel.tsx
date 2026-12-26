@@ -5,7 +5,7 @@ import { MessageList, type ChannelOption } from './MessageList';
 import { PageView } from './PageView';
 import { Tocador } from './Tocador';
 import type { ExportRequest } from './ExportDialog';
-import { IconDiscord, IconHash, IconMenu, IconOrbit, IconPage, IconPlus, IconSidebar } from './ui/Icons';
+import { IconHash, IconMenu, IconOrbit, IconPage, IconPlus, IconSidebar } from './ui/Icons';
 
 interface Props {
   space: Space | null;
@@ -17,7 +17,6 @@ interface Props {
   onOpenDrawer: () => void;
   onCreateSpace: () => void;
   onCreateChannel: () => void;
-  onImport: () => void;
   activeIdentityId: string | null;
   onIdentityChange: (id: string) => void;
   onManageIdentities: () => void;
@@ -68,10 +67,9 @@ export function MainPanel(p: Props) {
             <div className="empty">
               <div className="empty__orb"><IconOrbit size={34} /></div>
               <h3>Bem-vindo ao seu ORBE</h3>
-              <p>Comece criando um espaço — uma grande área da sua vida, como Diário, Ideias ou Escrita — ou traga seus servidores do Discord.</p>
+              <p>Comece criando um espaço — uma grande área da sua vida, como Diário, Ideias ou Escrita.</p>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
                 <button className="btn btn--primary" onClick={p.onCreateSpace}><IconPlus size={15} /> Criar espaço</button>
-                <button className="btn" onClick={p.onImport}><IconDiscord size={15} /> Importar do Discord</button>
               </div>
             </div>
           ) : (

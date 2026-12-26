@@ -52,17 +52,11 @@
 .orb__glyph { font-size: 1.15em; line-height: 1; }
 .orb--img { background: var(--surface-2); overflow: hidden; }
 .orb--img img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-/* anel de progresso da importação */
-.orb--tool.is-busy { color: var(--accent); box-shadow: none; background: conic-gradient(var(--accent) var(--p, 0%), var(--border-strong) 0); animation: pulse 2.4s ease-in-out infinite; }
-.orb--tool.is-busy::before { content: ''; position: absolute; inset: 2px; border-radius: 50%; background: var(--bg-rail); }
-.orb--tool.is-busy svg { position: relative; }
-@keyframes pulse { 50% { filter: brightness(1.25); } }
-.orb--add, .orb--tool {
+.orb--add {
   background: transparent; color: var(--text-muted); filter: none;
   box-shadow: inset 0 0 0 1px var(--border-strong);
 }
 .orb--add:hover { color: var(--success); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--success) 50%, transparent); background: color-mix(in srgb, var(--success) 8%, transparent); }
-.orb--tool:hover { color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent); background: var(--accent-soft); }
 
 @media (hover: hover) {
   .orb[data-tip]:hover::after {
@@ -225,33 +219,10 @@
 .embed { margin-top: 6px; padding: 10px 14px; max-width: 520px; border-radius: 4px 10px 10px 4px; background: var(--surface); border-left: 3px solid var(--ec, var(--border-strong)); font-size: .87rem; }
 .embed b { display: block; color: var(--text); font-weight: 500; margin-bottom: 2px; }
 
-/* ── Importação do Discord ──────────────────────────────── */
-.imp { display: flex; flex-direction: column; gap: 16px; }
 .imp__intro { color: var(--text-muted); font-size: .88rem; }
-.imp__steps { display: flex; flex-direction: column; gap: 10px; counter-reset: s; }
-.imp__steps li { counter-increment: s; display: grid; grid-template-columns: 24px 1fr; gap: 10px; font-size: .88rem; color: var(--text-soft); }
-.imp__steps li::before { content: counter(s); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: .72rem; background: var(--accent-soft); color: var(--accent); }
-.imp__steps code { font-family: var(--font-mono); font-size: .82em; padding: 1px 5px; border-radius: 4px; background: rgba(255,255,255,.06); }
-.guilds { display: flex; flex-direction: column; gap: 6px; }
-.guild { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--border); text-align: left; transition: background .15s, box-shadow .15s; }
-.guild:hover { background: var(--hover); box-shadow: inset 0 0 0 1px var(--border-strong); }
-.guild.is-on { background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent); }
-.guild img, .guild__ph { width: 36px; height: 36px; border-radius: 50%; flex: none; background: var(--surface-2); display: grid; place-items: center; font-size: .8rem; color: var(--text-soft); }
-.guild__name { flex: 1; min-width: 0; }
-.guild__name strong { display: block; font-weight: 500; color: var(--text); }
-.guild__name small { color: var(--text-muted); font-size: .76rem; }
 .check { display: flex; align-items: flex-start; gap: 10px; font-size: .86rem; color: var(--text-soft); cursor: pointer; }
 .check input { margin-top: 3px; accent-color: var(--accent); }
 .check small { display: block; color: var(--text-muted); }
-.progress { height: 4px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
-.progress > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 4px; transition: width .4s var(--ease); }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.stat { padding: 10px 12px; border-radius: 10px; background: rgba(0,0,0,.2); box-shadow: inset 0 0 0 1px var(--border); }
-.stat b { display: block; font-size: 1.15rem; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; }
-.stat span { font-size: .72rem; color: var(--text-muted); letter-spacing: .04em; }
-.imp__log { max-height: 140px; overflow-y: auto; font-size: .78rem; color: var(--text-muted); font-family: var(--font-mono); padding: 8px 10px; border-radius: 8px; background: rgba(0,0,0,.25); }
-.imp__log div.is-warn { color: var(--warning); }
-.imp__note { font-size: .8rem; color: var(--text-muted); padding: 10px 12px; border-radius: 8px; border: 1px dashed var(--border-strong); }
 
 .only-mobile { display: none; }
 
@@ -276,7 +247,6 @@
   .main__crumb, .main__topic { display: none; }
   .msg { padding-inline: 14px; column-gap: 10px; grid-template-columns: 34px 1fr; }
   .msg__avatar { width: 34px; height: 34px; }
-  .stats { grid-template-columns: repeat(2, 1fr); }
 }
 
 /* Offline: faixa discreta quando o ORBE mostra a cópia guardada no aparelho */
