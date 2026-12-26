@@ -1,12 +1,17 @@
-import { store } from './store';
-/** A pasta "cartão sd" é lida pelo aplicativo (Cartao.java); aqui ficam só as permissões das páginas. */
-const CHAVE = 'cartao.canais';
-export async function canaisDoCartao(): Promise<string[]> {
-  const [r] = await store().select<{ value: { ids?: string[] } }>('settings', { cols: 'value', eq: { key: CHAVE } });
-  return r?.value?.ids ?? [];
-}
-export async function permitirCanal(id: string) {
-  const ids = [...new Set([...(await canaisDoCartao()), id])];
-  await store().insert('settings', [{ key: CHAVE, value: { ids } }], { ignoreDuplicatesOn: 'key', cols: 'key' });
-  await store().update('settings', { eq: { key: CHAVE } }, { value: { ids } }, 'key');
+/** A pasta "cartão sd" é lida pelo aplicativo (Cartao.java). Mudanças seguem as mesmas regras do computador; o aplicativo só toca nos arquivos. */
+import { ErroPasta, mexe, type Disco } from '../../sincronia/pasta.mjs';
+import { ApiError } from '../../src/lib/server/api';
+import { ponte } from '../ponte';
+export { canaisDoCartao, canaisQueMexem, permitirCanal } from '../../src/lib/server/cartaoCanais';
+
+const pede = <T>(f: string, a: Record<string, unknown>) => ponte().disco({ f, ...a }) as Promise<T>;
+const disco: Disco = {
+  info: (ps) => pede('info', { ps }), lista: (p) => pede('lista', { p }), lote: (ops) => pede('lote', { ops }),
+  le: (p) => pede('le', { p }), acrescenta: (p, s) => pede('acrescenta', { p, s }), escreve: (p, s) => pede('escreve', { p, s }),
+};
+let vez: Promise<unknown> = Promise.resolve();
+export function mexerCartao(pedido: Record<string, unknown>) {
+  const r = vez.then(() => mexe(disco, pedido)).catch((e) => { throw e instanceof ErroPasta ? new ApiError(400, e.message) : e; });
+  vez = r.catch(() => {});
+  return r;
 }

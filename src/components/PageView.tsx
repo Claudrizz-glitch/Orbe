@@ -138,7 +138,7 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
         if (pend) setSaveState('offline');
         setDoc(prepararOutras(pronto.html));
       })
-      .catch((e) => { if (vivo) setDocErr((e as Error).message === 'erro' ? 'Não foi possível abrir a página.' : 'Sem conexão, e esta página ainda não foi aberta neste aparelho.'); });
+      .catch((e) => { if (vivo) setDocErr((e as Error).message === 'erro' ? 'Não foi possível abrir a página.' : '__rede' in window ? 'O ORBE deste celular não respondeu.' : 'Sem conexão, e esta página ainda não foi aberta neste aparelho.'); });
     return () => { vivo = false; };
   }, [src, frameKey]);
   const [showFiles, setShowFiles] = useState(false);
@@ -269,6 +269,8 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
         pedidoCartao(String(a.acao), a, {
           canal: channel.id, ver: setVisor,
           permitir: () => confirm({ title: 'Mostrar os arquivos do cartão?', confirmLabel: 'Permitir', message: <p>A página <b>#{channel.name}</b> quer ver as fotos, vídeos, músicas e documentos da pasta <b>cartão sd</b>. Permita só em páginas de sua confiança.</p> }).then((r) => !!r),
+          permitirMexer: () => confirm({ title: 'Organizar os arquivos por esta página?', confirmLabel: 'Permitir', message: <p>A página <b>#{channel.name}</b> quer criar pastas, renomear, mover e excluir arquivos da pasta <b>cartão sd</b>. Cada exclusão ainda pede a sua confirmação. Permita só em páginas de sua confiança.</p> }).then((r) => !!r),
+          confirmar: (o) => confirm({ title: o.titulo, confirmLabel: o.botao, danger: true, message: <p>{o.texto}</p> }).then((r) => !!r),
         }).then((r) => reply(r), (err: Error) => reply(null, err.message || 'Não foi possível abrir os arquivos do cartão.'));
         return;
       }
@@ -345,7 +347,7 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
           <div className="swipe-edge only-mobile" aria-hidden="true" />
           {doc !== null
             ? <iframe ref={frame} key={frameKey} className="page__frame" srcDoc={doc} sandbox={SANDBOX} title={channel.name} />
-            : <div className="empty">{docErr ? <p>{docErr}</p> : <span className="spinner" />}</div>}
+            : <div className="empty">{docErr ? <><p>{docErr}</p><button className="btn" onClick={() => setFrameKey((k) => k + 1)}>Tentar de novo</button></> : <span className="spinner" />}</div>}
         </div>
       ) : (
         <div className="main__body">
@@ -364,7 +366,7 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
 
       {showFiles && <PageFiles channelId={channel.id} onClose={() => setShowFiles(false)} onOpen={(a) => setViewFile(a)} onChanged={refreshCount} />}
       {viewFile && <FileViewer attachment={viewFile} onClose={() => setViewFile(null)} />}
-      {visor && <VisorCartao pedido={visor} onClose={() => setVisor(null)} onFavorito={(id, sim) => avisarPagina('favorito', { id, sim })} />}
+      {visor && <VisorCartao pedido={visor} onClose={() => setVisor(null)} onFavorito={(id, sim) => avisarPagina('favorito', { id, sim })} onMexer={(acao, id) => { setVisor(null); avisarPagina('arquivo', { acao, id }); }} />}
       {showHistory && <PageHistory channelId={channel.id} onClose={() => setShowHistory(false)} onRestored={() => setFrameKey((k) => k + 1)} />}
 
       {editing !== null && (

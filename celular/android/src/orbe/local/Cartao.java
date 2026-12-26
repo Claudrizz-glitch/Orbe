@@ -20,7 +20,7 @@ import java.util.regex.*;
 import org.json.*;
 
 /**
- * A pasta "cartão sd" deste celular, para o Gerenciador. Só lê essa pasta.
+ * A pasta "cartão sd" deste celular, para o Gerenciador. Só muda essa pasta quando a pessoa manda, pelo Gerenciador.
  * Mesmos ids e formato de src/lib/server/cartao.ts, então favoritos e músicas ouvidas valem em todas as cópias.
  * Miniaturas e etiquetas já lidas ficam em ORBE/miniaturas, no próprio cartão.
  */
@@ -67,6 +67,46 @@ final class Cartao {
     return m.group(1).equals("mini") ? mini(i) : arquivo(i, cab);
   }
 
+  // ---------- mudanças: só toca nos arquivos; as regras ficam em sincronia/pasta.mjs ----------
+  private File em(String p) throws IOException {
+    for (String s : p.split("/", -1)) if (!p.isEmpty() && (s.isEmpty() || s.equals(".") || s.equals(".."))) throw new IOException("caminho");
+    return p.isEmpty() ? raiz : new File(raiz, p);
+  }
+  private static JSONObject ficha(File f) throws JSONException { return f.exists() ? new JSONObject().put("pasta", f.isDirectory()).put("t", f.isDirectory() ? 0 : f.length()).put("mt", f.lastModified()) : null; }
+  private void desce(File d, String rel, JSONArray l) throws JSONException { File[] fs = d.listFiles(); if (fs != null) for (File f : fs) { String r = rel.isEmpty() ? f.getName() : rel + "/" + f.getName(); l.put(ficha(f).put("p", r)); if (f.isDirectory()) desce(f, r, l); } }
+  private static boolean some(File f) { File[] fs = f.listFiles(); if (fs != null) for (File x : fs) some(x); return f.delete(); }
+  private String faz(JSONObject x) throws Exception {
+    switch (x.getString("o")) {
+      case "cria": { File f = em(x.getString("p")); return f.isDirectory() || f.mkdirs() ? "" : "não consegui criar a pasta."; }
+      case "vazia": return em(x.getString("p")).delete() ? "" : "a pasta não está vazia.";
+      case "apaga": { String p = x.getString("p"); if (!p.matches("\\.lixeira/[0-9a-z]+-[0-9a-f]+")) throw new IOException("só a lixeira"); return some(em(p)) ? "" : "não consegui apagar."; }
+      case "move": {
+        String a = x.getString("de"), b = x.getString("para"); File de = em(a), para = em(b); boolean mesma = a.equalsIgnoreCase(b);
+        if (!de.exists()) return "não está mais na pasta."; if (!mesma && para.exists()) return "já existe algo com esse nome no destino.";
+        para.getParentFile().mkdirs();
+        if (mesma) { File m = new File(para.getPath() + ".orbe-parcial"); return de.renameTo(m) && m.renameTo(para) ? "" : "não consegui mudar o nome."; }
+        return de.renameTo(para) ? "" : "não consegui mover.";
+      }
+      default: throw new IOException("pedido");
+    }
+  }
+  Object disco(JSONObject x) throws Exception {
+    synchronized (trava) {
+      if (!acha()) throw new IOException("A pasta não está no cartão.");
+      String p = x.optString("p");
+      switch (x.getString("f")) {
+        case "info": { JSONArray l = x.getJSONArray("ps"), r = new JSONArray(); for (int i = 0; i < l.length(); i++) { JSONObject o = ficha(em(l.getString(i))); r.put(o == null ? JSONObject.NULL : o); } return r; }
+        case "lista": { JSONArray r = new JSONArray(); desce(em(p), p, r); return r; }
+        case "lote": { JSONArray l = x.getJSONArray("ops"), r = new JSONArray(); for (int i = 0; i < l.length(); i++) r.put(faz(l.getJSONObject(i))); return r; }
+        case "le": { File f = em(p); return f.isFile() ? le(f) : JSONObject.NULL; }
+        case "acrescenta": case "escreve": {
+          File f = em(p); f.getParentFile().mkdirs(); try (FileOutputStream o = new FileOutputStream(f, x.getString("f").equals("acrescenta"))) { o.write(x.getString("s").getBytes(StandardCharsets.UTF_8)); o.getFD().sync(); } return true;
+        }
+        default: throw new IOException("pedido");
+      }
+    }
+  }
+
   // ---------- lista ----------
   private boolean abriu;
   /** Ao abrir o app, mostra a última lista na hora e confere a pasta por trás; as próximas leituras já vêm conferidas. */
@@ -96,7 +136,7 @@ final class Cartao {
       try { canais = new JSONArray(servidor.motorTexto("/api/celular/canais")); escreve(arqCanais, canais.toString()); }
       catch (Exception e) { if (canais == null) try { canais = new JSONArray(le(arqCanais)); } catch (Exception x) { canais = new JSONArray(); } }
 
-      List<Item> l = new ArrayList<>(); anda(raiz, "", l);
+      List<Item> l = new ArrayList<>(); JSONArray pastas = new JSONArray(); anda(raiz, "", l, pastas);
       Map<String, Item> novo = new HashMap<>(); JSONObject usados = new JSONObject(); boolean mudou = false;
       File minis = new File(guarda, "mini"); Set<String> prontas = new HashSet<>();
       File[] ds = minis.listFiles(); if (ds != null) for (File d : ds) { String[] n = d.list(); if (n != null) prontas.addAll(Arrays.asList(n)); }
@@ -111,19 +151,19 @@ final class Cartao {
       }
       if (mudou || usados.length() != lidos.length()) escreve(arqLidos, usados.toString());
       lidos = usados; itens = novo;
-      String s = new JSONObject().put("configurado", true).put("itens", saida).put("canais", canais).toString();
+      String s = new JSONObject().put("configurado", true).put("pastas", pastas).put("itens", saida).put("canais", canais).toString();
       escreve(new File(guarda, "lista.json"), s);
       return Resp.json(s);
     }
   }
 
-  private void anda(File d, String rel, List<Item> l) throws Exception {
+  private void anda(File d, String rel, List<Item> l, JSONArray pastas) throws Exception {
     File[] fs = d.listFiles();
     if (fs == null) { if (rel.isEmpty()) throw new IOException("pasta"); return; }
     for (File f : fs) {
       String n = f.getName(), r = rel.isEmpty() ? n : rel + "/" + n;
       if (n.startsWith(".") || IGNORA.contains(n.toLowerCase(Locale.ROOT))) continue;
-      if (f.isDirectory()) { anda(f, r, l); continue; }
+      if (f.isDirectory()) { pastas.put(r); anda(f, r, l, pastas); continue; }
       if (!f.isFile()) continue;
       Item i = new Item(); i.f = f; i.nome = n; i.pasta = rel; i.tam = f.length(); i.mt = f.lastModified();
       byte[] h = MessageDigest.getInstance("SHA-1").digest(Normalizer.normalize(r, Normalizer.Form.NFC).toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8));

@@ -13,6 +13,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Outra pasta de compilação: prepara uma versão nova sem derrubar a que está no ar
+  distDir: process.env.ORBE_DIST || '.next',
   reactStrictMode: true,
   // Páginas vazias do primeiro uso: lidas do disco pelo servidor
   outputFileTracingIncludes: { '/': ['./modelos/*.html'] },

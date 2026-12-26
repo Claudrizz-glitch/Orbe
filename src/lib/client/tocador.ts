@@ -8,7 +8,8 @@ import type { Escuta } from '../cartao';
  * Conta o tempo realmente ouvido (avançar a música não conta) e grava em /api/cartao/escutas;
  * sem conexão, as escutas ficam no aparelho e sobem depois.
  */
-export interface Faixa { id: string; ti: string; a: string; dur: number }
+/** seg: a pessoa pediu para tocar a seguir (vem antes do resto da lista, na ordem dos pedidos). */
+export interface Faixa { id: string; ti: string; a: string; dur: number; seg?: boolean }
 export type Repetir = 'nao' | 'todas' | 'uma';
 export interface EstadoTocador {
   fila: Faixa[]; pos: number; tocando: boolean; tempo: number; dur: number;
@@ -118,6 +119,7 @@ function tocarPos(pos: number) {
   const f = E.fila[pos], a = preparar();
   if (!f) return;
   guardarEscuta();
+  f.seg = false;
   novoRegistro(f);
   a.src = `/api/cartao/arquivo/${f.id}`;
   mudar({ pos, tempo: 0, dur: f.dur, erro: null, tocando: true });
@@ -131,18 +133,48 @@ const embaralhar = <T,>(l: T[]) => { const r = [...l]; for (let i = r.length - 1
 /** Toca uma lista. `pos` -1 com aleatório: começa por qualquer uma. */
 export function tocar(lista: Faixa[], pos: number, aleatorio = E.aleatorio) {
   if (!lista.length) return;
+  const pedidas = E.pos < 0 ? [] : E.fila.slice(E.pos + 1).filter((f) => f.seg); // trocar de lista não desfaz a fila de "a seguir"
   ordem = lista; falhas = 0;
   if (!aleatorio) E = { ...E, fila: lista, aleatorio };
   else {
     const p = pos < 0 ? Math.floor(Math.random() * lista.length) : pos;
     E = { ...E, fila: [lista[p], ...embaralhar(lista.filter((_, i) => i !== p))], aleatorio };
   }
-  tocarPos(aleatorio ? 0 : Math.max(0, pos));
+  const inicio = aleatorio ? 0 : Math.max(0, pos), atual = E.fila[inicio];
+  if (pedidas.length) { E = { ...E, fila: encaixar(E.fila, atual, pedidas) }; ordem = encaixar(ordem, atual, pedidas); }
+  tocarPos(inicio);
 }
-export function aSeguir(f: Faixa) {
-  if (E.pos < 0) { tocar([f], 0); return; }
-  ordem = [...ordem, f];
-  mudar({ fila: [...E.fila.slice(0, E.pos + 1), f, ...E.fila.slice(E.pos + 1)] });
+/** Depois da música atual e das que já foram pedidas: a primeira pedida toca primeiro. */
+function encaixar(l: Faixa[], atual: Faixa, novas: Faixa[]) {
+  let i = l.indexOf(atual) + 1;
+  while (l[i]?.seg) i++;
+  return [...l.slice(0, i), ...novas, ...l.slice(i)];
+}
+/** Põe no fim da fila de "tocar a seguir". Devolve em quantas músicas a primeira delas toca (0 = agora). */
+export function aSeguir(l: Faixa[]): number {
+  if (!l.length) return -1;
+  const novas = l.map((f) => ({ ...f, seg: true }));
+  if (E.pos < 0) { tocar(novas, 0, false); return 0; }
+  const atual = E.fila[E.pos];
+  ordem = encaixar(ordem, atual, novas);
+  mudar({ fila: encaixar(E.fila, atual, novas) });
+  return E.fila.indexOf(novas[0]) - E.pos;
+}
+/** Tira da fila uma música que ainda não tocou. */
+export function tirarDaFila(pos: number) {
+  const f = E.fila[pos];
+  if (!f || pos <= E.pos) return;
+  ordem = ordem.filter((x) => x !== f);
+  mudar({ fila: E.fila.filter((_, i) => i !== pos) });
+}
+/** Arquivos renomeados, movidos ou excluídos no Gerenciador: a fila acompanha. */
+export function arquivosMudaram(ids: Record<string, string>, fora: Set<string> = new Set()) {
+  if (E.pos < 0) return;
+  for (const f of new Set([...E.fila, ...ordem])) if (ids[f.id]) f.id = ids[f.id];
+  if (reg && ids[reg.arquivo]) reg.arquivo = ids[reg.arquivo];
+  const atual = E.fila[E.pos], fica = (f: Faixa) => f === atual || !fora.has(f.id), fila = E.fila.filter(fica);
+  ordem = ordem.filter(fica);
+  mudar({ fila, pos: fila.indexOf(atual) });
 }
 export function pularPara(pos: number) { falhas = 0; tocarPos(pos); }
 export function alternar(tocar = !E.tocando) {
@@ -166,8 +198,8 @@ export function irPara(s: number) {
 }
 export function definirVolume(v: number) { preparar().volume = v; try { localStorage.setItem(LS_VOL, String(v)); } catch { /* ignora */ } mudar({ volume: v }); }
 export function alternarAleatorio() {
-  const atual = E.fila[E.pos];
-  if (!E.aleatorio) mudar({ aleatorio: true, fila: [...E.fila.slice(0, E.pos + 1), ...embaralhar(E.fila.slice(E.pos + 1))] });
+  const atual = E.fila[E.pos], resto = E.fila.slice(E.pos + 1);
+  if (!E.aleatorio) mudar({ aleatorio: true, fila: [...E.fila.slice(0, E.pos + 1), ...resto.filter((f) => f.seg), ...embaralhar(resto.filter((f) => !f.seg))] });
   else mudar({ aleatorio: false, fila: ordem, pos: Math.max(0, ordem.indexOf(atual)) });
 }
 export function alternarRepetir() { mudar({ repetir: E.repetir === 'nao' ? 'todas' : E.repetir === 'todas' ? 'uma' : 'nao' }); }

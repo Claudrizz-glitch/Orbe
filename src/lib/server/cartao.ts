@@ -7,12 +7,13 @@ import { Readable } from 'node:stream';
 import { ApiError } from './api';
 import { capaDoAudio, lerAudio, nomeia } from './audioInfo';
 import { SANDBOX_CSP } from './files';
-import { store } from './store';
 import type { ItemCartao, TipoCartao } from '../cartao';
+import { ErroPasta, mexe } from '../../../sincronia/pasta.mjs';
+import { discoPasta } from '../../../sincronia/disco.mjs';
 
 /**
  * A pasta "cartão sd": fotos, vídeos, músicas e documentos que ficam no disco, fora do banco.
- * O ORBE só LÊ essa pasta. Miniaturas e etiquetas já lidas ficam em orbe-data/cache.
+ * O ORBE só muda essa pasta quando a pessoa manda, pelo Gerenciador (mexerCartao). Miniaturas e etiquetas já lidas ficam em orbe-data/cache.
  * Um arquivo só é entregue pelo id que saiu da leitura da pasta: nenhum caminho vem do navegador.
  */
 const naVercel = !!process.env.VERCEL;
@@ -33,7 +34,7 @@ const ext = (n: string) => n.slice(n.lastIndexOf('.') + 1).toLowerCase();
 
 interface Interno extends ItemCartao { abs: string; mt: number }
 type Lido = Pick<ItemCartao, 'd' | 'q' | 'ti' | 'a' | 'dur' | 'capa'>;
-interface Estado { itens: Map<string, Interno>; lidos: Map<string, Lido> | null; lendo: Promise<void> | null; quando: number }
+interface Estado { pastas?: string[]; itens: Map<string, Interno>; lidos: Map<string, Lido> | null; lendo: Promise<void> | null; quando: number }
 const g = globalThis as unknown as { __orbeCartao?: Estado };
 const E: Estado = (g.__orbeCartao ??= { itens: new Map(), lidos: null, lendo: null, quando: 0 });
 
@@ -64,14 +65,14 @@ async function emLotes<T>(l: T[], n: number, f: (x: T) => Promise<void>) {
 async function varrer() {
   const arqCache = path.join(CACHE, 'lidos-3.json');
   E.lidos ??= new Map(Object.entries(await fs.readFile(arqCache, 'utf8').then((t) => JSON.parse(t) as Record<string, Lido>, () => ({}))));
-  const achados: { rel: string; abs: string }[] = [];
+  const achados: { rel: string; abs: string }[] = [], pastas: string[] = [];
   const anda = async (rel: string) => {
     let l;
     try { l = await fs.readdir(path.join(RAIZ, rel), { withFileTypes: true }); } catch (e) { if (!rel) throw e; return; }
     for (const d of l) {
       if (d.name.startsWith('.') || IGNORA.has(d.name.toLowerCase())) continue;
       const r = rel ? `${rel}/${d.name}` : d.name;
-      if (d.isDirectory()) await anda(r);
+      if (d.isDirectory()) { pastas.push(r); await anda(r); }
       else if (d.isFile()) achados.push({ rel: r, abs: path.join(RAIZ, r) });
     }
   };
@@ -98,7 +99,7 @@ async function varrer() {
     itens.set(id, { id, n, p: rel.slice(0, Math.max(0, rel.length - n.length - 1)), tp: tipo, t: st.size, ...lido, abs, mt: Math.round(st.mtimeMs) });
   });
   const mudou = usados.size !== E.lidos.size || [...usados.keys()].some((k) => !E.lidos!.has(k));
-  E.itens = itens; E.lidos = usados; E.quando = Date.now();
+  E.itens = itens; E.pastas = pastas; E.lidos = usados; E.quando = Date.now();
   if (mudou) {
     await fs.mkdir(CACHE, { recursive: true });
     const tmp = `${arqCache}.${randomUUID()}`;
@@ -108,13 +109,13 @@ async function varrer() {
 }
 const atualizar = () => (E.lendo ??= varrer().finally(() => { E.lendo = null; }));
 
-export async function listaCartao(): Promise<{ configurado: boolean; itens: ItemCartao[] }> {
+export async function listaCartao(): Promise<{ configurado: boolean; itens: ItemCartao[]; pastas?: string[] }> {
   if (naVercel) return { configurado: false, itens: [] };
   // Pasta padrão: nasce vazia. Uma pasta escolhida que sumiu (cartão desconectado) não é recriada.
   if (!process.env.ORBE_CARTAO?.trim()) await fs.mkdir(RAIZ, { recursive: true });
   try { await atualizar(); } catch { return { configurado: false, itens: [] }; }
   const prontas = new Set((await fs.readdir(path.join(CACHE, 'mini'), { recursive: true }).catch(() => [] as string[])).map((x) => path.basename(x)));
-  return { configurado: true, itens: [...E.itens.values()].map((i) => {
+  return { configurado: true, pastas: E.pastas ?? [], itens: [...E.itens.values()].map((i) => {
     const { abs: _a, mt: _m, ...x } = i;
     return (i.tp === 'foto' || i.tp === 'video') && !prontas.has(path.basename(arqMini(i))) ? { ...x, sm: 1 as const } : x;
   }) };
@@ -192,15 +193,25 @@ export async function receberMini(id: string, dado: Buffer) {
   await guardaMini(i, b);
 }
 
-// ---------- quais páginas podem ler a pasta ----------
-const CHAVE = 'cartao.canais';
-export async function canaisDoCartao(): Promise<string[]> {
-  const [r] = await store().select<{ value: { ids?: string[] } }>('settings', { cols: 'value', eq: { key: CHAVE } });
-  return r?.value?.ids ?? [];
+// ---------- mudanças (sincronia/pasta.mjs) ----------
+let vez: Promise<unknown> = Promise.resolve();
+export function mexerCartao(pedido: Record<string, unknown>): Promise<Record<string, unknown>> {
+  if (naVercel) throw new ApiError(404, 'A pasta não está neste endereço.');
+  const r = vez.then(async () => {
+    // Pasta fora do lugar (cartão desconectado): não cria outra no lugar dela
+    if (!(await fs.stat(RAIZ).catch(() => null))?.isDirectory()) throw new ApiError(404, 'A pasta não está no lugar.');
+    await E.lendo?.catch(() => {});
+    const s = await mexe(discoPasta(RAIZ), pedido);
+    // Quem só mudou de pasta não precisa ser lido de novo
+    if (pedido.acao === 'move') for (const [a, b] of Object.entries((s.ids ?? {}) as Record<string, string>)) {
+      const i = E.itens.get(a), l = i && E.lidos?.get(`${a}-${i.t}-${i.mt}`);
+      if (i && l) E.lidos!.set(`${b}-${i.t}-${i.mt}`, l);
+    }
+    E.quando = 0;
+    return s;
+  }).catch((e) => { throw e instanceof ErroPasta ? new ApiError(400, e.message) : e; });
+  vez = r.catch(() => {});
+  return r;
 }
-export async function permitirCanal(id: string) {
-  const ids = [...new Set([...(await canaisDoCartao()), id])];
-  const s = store();
-  await s.insert('settings', [{ key: CHAVE, value: { ids } }], { ignoreDuplicatesOn: 'key', cols: 'key' });
-  await s.update('settings', { eq: { key: CHAVE } }, { value: { ids } }, 'key');
-}
+
+export { canaisDoCartao, canaisQueMexem, permitirCanal } from './cartaoCanais';

@@ -24,3 +24,12 @@ export const POST = protectedRoute(async (req) => {
   if (!nova) await s.update('escutas', { eq: { id }, lt: { segundos } }, { segundos }, 'id');
   return json({ ok: true });
 });
+
+/** Arquivos renomeados ou movidos: o que já foi ouvido acompanha. { ids: { antigo: novo } } */
+export const PATCH = protectedRoute(async (req) => {
+  const ids = (await readBody(req)).ids as Record<string, unknown>, s = store(), ok = /^[0-9a-f]{16}$/;
+  if (!ids || typeof ids !== 'object') throw new ApiError(400, 'Dados inválidos.');
+  const usados = new Set((await s.select<{ arquivo: string }>('escutas', { cols: 'arquivo' })).map((e) => e.arquivo));
+  for (const [a, b] of Object.entries(ids)) if (usados.has(a) && ok.test(a) && ok.test(String(b))) await s.update('escutas', { eq: { arquivo: a } }, { arquivo: String(b) }, 'id');
+  return json({ ok: true });
+});

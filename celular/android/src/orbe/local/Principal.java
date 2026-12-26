@@ -49,7 +49,7 @@ public class Principal extends Activity {
   }
 
   void pedePermissao() {
-    new AlertDialog.Builder(this).setTitle("Usar o cartão deste celular").setMessage("O ORBE guarda tudo na pasta \"ORBE\" do cartão SD. Autorize o acesso na próxima tela. A pasta \"cartão sd\", com fotos e músicas, ele só lê: não apaga nem altera nada nela.")
+    new AlertDialog.Builder(this).setTitle("Usar o cartão deste celular").setMessage("O ORBE guarda tudo na pasta \"ORBE\" do cartão SD. Autorize o acesso na próxima tela. A pasta \"cartão sd\", com fotos e músicas, só muda quando você mandar, pelo Gerenciador.")
       .setPositiveButton("Autorizar", (d, w) -> startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName())))).setNegativeButton("Agora não", null).show();
   }
 
@@ -105,6 +105,7 @@ public class Principal extends Activity {
   WebView web() {
     WebView w = new WebView(this); WebSettings s = w.getSettings();
     s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setMediaPlaybackRequiresUserGesture(true);
+    s.setTextZoom(100); // o tamanho da letra do sistema encolhia só o texto e desmontava a página; no navegador isso não acontece
     w.setBackgroundColor(Color.rgb(16, 15, 24)); return w;
   }
 

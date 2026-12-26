@@ -3,6 +3,8 @@ package orbe.local;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import java.io.*;
@@ -25,17 +27,18 @@ final class Servidor {
   private static Servidor eu;
   static synchronized Servidor liga(Context c) throws Exception { if (eu == null) eu = new Servidor(c.getApplicationContext()); return eu; }
 
-  static final class Pedido { int n; String m, u; Map<String, String> h; byte[] corpo; final CompletableFuture<Resp> r = new CompletableFuture<>(); }
+  static final class Pedido { int n, vez; boolean aceito; String m, u; Map<String, String> h; byte[] corpo; final CompletableFuture<Resp> r = new CompletableFuture<>(); }
 
-  final Context ctx; final Banco banco; final Cartao cartao; final String chave; private final String chaveSincronia; volatile Principal tela; volatile long ultimaSincronia;
-  private volatile String chaveMotor = ""; private volatile String falha;
+  final Context ctx; final Banco banco; final Cartao cartao; final String chave; private final File registro; private final String chaveSincronia; volatile Principal tela; volatile long ultimaSincronia;
+  private volatile String chaveMotor = ""; private volatile String falha; private volatile boolean pronto; private volatile long religado;
+  private final ScheduledExecutorService relogio = Executors.newSingleThreadScheduledExecutor();
   private final LinkedBlockingDeque<Pedido> fila = new LinkedBlockingDeque<>(); private final Map<Integer, Pedido> abertos = new ConcurrentHashMap<>();
   private final ExecutorService gente = Executors.newCachedThreadPool(); private int conta;
 
   private Servidor(Context c) throws Exception {
     ctx = c; Pasta pasta = Pasta.acha(c);
     if (pasta == null) throw new IOException("O cartão SD não está no celular. O ORBE fica todo nele: coloque o cartão e abra de novo.");
-    pasta.prepara();
+    pasta.prepara(); registro = pasta.orbe;
     SharedPreferences p = c.getSharedPreferences("orbe", Context.MODE_PRIVATE);
     if (p.getString("chave", null) == null) p.edit().putString("chave", sorteia(32)).commit();
     chave = p.getString("chave", null);
@@ -56,7 +59,7 @@ final class Servidor {
   }
 
   /** Um motor novo (app reaberto) assume: o anterior perde a chave e o que ele devia responder falha na hora. */
-  synchronized String novoMotor() { chaveMotor = sorteia(24); falha = null; for (Pedido p : abertos.values()) p.r.complete(Resp.erro(503, "O ORBE reiniciou. Tente de novo.")); abertos.clear(); return chaveMotor; }
+  synchronized String novoMotor() { chaveMotor = sorteia(24); falha = null; pronto = false; for (Pedido p : abertos.values()) p.r.complete(Resp.erro(503, "O ORBE reiniciou. Tente de novo.")); abertos.clear(); return chaveMotor; }
 
   private void conversa(Socket k, boolean motor) {
     try (Socket s = k) {
@@ -89,6 +92,14 @@ final class Servidor {
   private static boolean igual(String a, String b) { return a != null && !b.isEmpty() && MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8)); }
   private static String cookie(String c) { if (c != null) for (String x : c.split(";")) if (x.trim().startsWith("orbe_session=")) return x.trim().substring(13); return null; }
 
+  /** O que falhou e quando, em ORBE/registro.txt: sem isso, uma falha longe do cabo não deixa rastro. Só caminhos, nunca conteúdo. */
+  synchronized void anota(String t) {
+    Log.w("orbe", t);
+    try { File f = new File(registro, "registro.txt"); if (f.length() > 200000) f.renameTo(new File(registro, "registro-antigo.txt"));
+      try (FileOutputStream o = new FileOutputStream(f, true)) { o.write((new java.text.SimpleDateFormat("dd/MM HH:mm:ss", Locale.ROOT).format(new Date()) + " " + t.replaceAll("[\\r\\n]+", " ") + "\r\n").getBytes(StandardCharsets.UTF_8)); }
+    } catch (IOException e) { /* cartão fora */ }
+  }
+
   // ---------- tela ----------
   private Resp daTela(String m, String u, Map<String, String> h, byte[] b) throws Exception {
     if (DIAG) Log.i("orbe", "tela pede " + m + " " + u);
@@ -101,6 +112,7 @@ final class Servidor {
       return cartao.responde(m, c, h);
     }
     if (c.startsWith(SINCRONIA)) return sincronia(m, u, c.substring(SINCRONIA.length()), h, b);
+    if (c.equals("/api/celular/registro")) { if (!m.equals("POST") || !ENDERECO.equals(h.get("origin")) || b.length > 2000) return Resp.erro(403, "Recusado."); anota("tela: " + new String(b, StandardCharsets.UTF_8)); return Resp.json("{}"); }
     if (c.equals("/api/celular/baixa")) return m.equals("POST") && ENDERECO.equals(h.get("origin")) ? recebeBaixa(Uri.parse(u), b) : Resp.erro(403, "Recusado.");
     return motor(m, u, h, b);
   }
@@ -138,7 +150,14 @@ final class Servidor {
     if (falha != null) return Resp.erro(500, falha);
     Pedido p = new Pedido(); p.m = m; p.u = ENDERECO + u; p.h = new HashMap<>(h); p.h.remove("cookie"); p.corpo = b; synchronized (this) { p.n = ++conta; }
     fila.add(p);
-    try { return p.r.get(120, TimeUnit.SECONDS); } catch (TimeoutException e) { return Resp.erro(504, "O ORBE demorou demais. Tente de novo."); } finally { fila.remove(p); abertos.remove(p.n); }
+    try {
+      // Ninguém pegou o pedido: o motor travou ou o Android o suspendeu. Abre outro e tenta de novo, sem depender de a pessoa fechar o app
+      try { return p.r.get(15, TimeUnit.SECONDS); } catch (TimeoutException e) {
+        boolean parado; synchronized (p) { parado = !p.aceito; }
+        if (parado && pronto && SystemClock.elapsedRealtime() - religado > 60000) { religado = SystemClock.elapsedRealtime(); anota("motor parado em " + m + " " + u.split("\\?")[0] + ": religando"); new Handler(Looper.getMainLooper()).post(() -> Motor.religa(ctx, this)); }
+      }
+      return p.r.get(105, TimeUnit.SECONDS);
+    } catch (TimeoutException e) { anota("demorou demais: " + m + " " + u.split("\\?")[0]); return Resp.erro(504, "O ORBE demorou demais. Tente de novo."); } finally { synchronized (p) { p.r.cancel(false); } fila.remove(p); abertos.remove(p.n); }
   }
   String motorTexto(String u) throws Exception { Resp r = motor("GET", u, new HashMap<>(), new byte[0]); if (r.s != 200) throw new IOException("motor " + r.s); return new String(Cartao.tudo(r.corpo), StandardCharsets.UTF_8); }
 
@@ -152,8 +171,15 @@ final class Servidor {
     if (c.equals("proximo")) {
       Pedido p = fila.poll(25, TimeUnit.SECONDS); if (p == null) return vazio;
       if (!igual(h.get("x-motor"), chaveMotor)) { fila.addFirst(p); return Resp.erro(403, "Recusado."); }
-      abertos.put(p.n, p); Resp r = new Resp(200, "application/octet-stream", p.corpo);
-      r.h.put("X-Pedido", Uri.encode(new JSONObject().put("n", p.n).put("m", p.m).put("u", p.u).put("h", new JSONObject(p.h)).toString())); return r;
+      final int vez; synchronized (p) { vez = ++p.vez; } abertos.put(p.n, p); Resp r = new Resp(200, "application/octet-stream", p.corpo);
+      // A conexão pode ter caído no caminho (rede mudou, tela apagou): sem o "peguei" do motor, o pedido volta para a fila
+      relogio.schedule(() -> { synchronized (p) { if (p.aceito || p.vez != vez || p.r.isDone()) return; p.vez++; } anota("pedido repetido: " + p.m + " " + Uri.parse(p.u).getPath()); fila.addFirst(p); }, 3, TimeUnit.SECONDS);
+      r.h.put("X-Pedido", Uri.encode(new JSONObject().put("n", p.n).put("vez", vez).put("m", p.m).put("u", p.u).put("h", new JSONObject(p.h)).toString())); return r;
+    }
+    if (c.startsWith("peguei/")) {
+      Pedido p = abertos.get(Integer.parseInt(c.substring(7))); boolean ok = false;
+      if (p != null) synchronized (p) { if (!p.r.isDone() && p.vez == Integer.parseInt(String.valueOf(x.getQueryParameter("vez")))) ok = p.aceito = true; }
+      return Resp.json(ok ? "true" : "false");
     }
     if (c.startsWith("resposta/")) {
       Pedido p = abertos.remove(Integer.parseInt(c.substring(9))); if (p == null) return vazio;
@@ -166,7 +192,7 @@ final class Servidor {
       return vazio;
     }
     switch (c) {
-      case "pronto": Log.i("orbe", "motor pronto"); return vazio;
+      case "pronto": pronto = true; Log.i("orbe", "motor pronto"); return vazio;
       case "falhou": falha = "O banco do ORBE no cartão não abriu: " + new String(b, StandardCharsets.UTF_8); Log.e("orbe", falha); for (Pedido p; (p = fila.poll()) != null; ) p.r.complete(Resp.erro(500, falha)); return vazio;
       case "sql": return Resp.json(banco.sql(new JSONArray(new String(b, StandardCharsets.UTF_8))));
       case "arquivo/le": { File f = banco.arquivo(a); if (f.isFile()) return new Resp(200, "application/octet-stream", new byte[0]).arquivo(f, null); vazio.h.put("X-Ausente", "1"); return vazio; }
@@ -174,6 +200,7 @@ final class Servidor {
       case "arquivo/acrescenta": banco.grava(a, b, true); return vazio;
       case "arquivo/copia": banco.copia(a, x.getQueryParameter("para")); return vazio;
       case "arquivo/apaga": banco.apaga(a); return vazio;
+      case "disco": return Resp.json(new JSONObject().put("r", cartao.disco(new JSONObject(new String(b, StandardCharsets.UTF_8)))).toString());
       case "modelo": if (a == null || !a.matches("[a-z]+\\.html")) throw new IOException("modelo"); return doApp("modelos/" + a);
       default: return new Resp(404, texto, new byte[0]);
     }

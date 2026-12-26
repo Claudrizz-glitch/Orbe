@@ -33,7 +33,8 @@
 .tocg__agora h2 { margin: 24px 0 4px; font-size: 1.35rem; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; } .tocg__agora p { margin: 0 0 18px; color: var(--text-soft); }
 .tocg__agora .toc__barra { width: 100%; }
 .toc__fila { list-style: none; margin: 0; padding: 0 4px; overflow-y: auto; }
-.toc__fila button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 7px 10px; border-radius: 10px; text-align: left; }
+.toc__fila li { display: flex; align-items: center; flex-wrap: wrap; } .toc__fila h3 { flex-basis: 100%; margin: 12px 10px 4px; font-size: .78rem; font-weight: 600; color: var(--text-soft); }
+.toc__fila button:not(.toc__tira) { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 7px 10px; border-radius: 10px; text-align: left; }
 .toc__fila button:hover { background: rgba(255, 255, 255, .06); } .toc__fila .is-atual { background: rgba(169, 156, 255, .16); } .toc__fila .is-atual b { color: var(--accent-strong); }
 .toc__fila button > small, .toc__mais { color: var(--text-soft); font-size: .76rem; } .toc__mais { padding: 12px; }
 @media (max-width: 860px) {

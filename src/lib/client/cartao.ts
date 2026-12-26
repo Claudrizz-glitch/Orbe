@@ -2,10 +2,10 @@
 
 import type { Escuta, ItemCartao } from '../cartao';
 import { api } from './api';
-import { aSeguir, alternar, escutaAtual, estadoTocador, ouvirTocador, tocar, type Faixa } from './tocador';
+import { arquivosMudaram, aSeguir, alternar, escutaAtual, estadoTocador, ouvirTocador, tocar, type Faixa } from './tocador';
 
 export const arquivoHref = (id: string) => `/api/cartao/arquivo/${id}`;
-interface Resposta { configurado: boolean; itens: ItemCartao[]; canais: string[] }
+interface Resposta { configurado: boolean; itens: ItemCartao[]; pastas?: string[]; canais: string[] }
 
 let itens = new Map<string, ItemCartao>();
 let canais = new Set<string>();
@@ -64,8 +64,49 @@ const faixas = (l: unknown): Faixa[] => (Array.isArray(l) ? l : []).slice(0, 500
   return i?.tp === 'audio' ? [{ id: i.id, ti: String(x.ti || i.ti || i.n).slice(0, 300), a: String(x.a ?? i.a ?? '').slice(0, 300), dur: i.dur ?? 0 }] : [];
 });
 
-export interface PedidoVisor { itens: ItemCartao[]; inicio: number; fav: Set<string> }
-interface Contexto { canal: string; permitir: () => Promise<boolean>; ver: (p: PedidoVisor) => void }
+export interface PedidoVisor { itens: ItemCartao[]; inicio: number; fav: Set<string>; mexe?: boolean }
+interface Contexto { canal: string; permitir: () => Promise<boolean>; permitirMexer: () => Promise<boolean>; confirmar: (o: { titulo: string; texto: string; botao: string }) => Promise<boolean>; ver: (p: PedidoVisor) => void }
+
+// ---------- mudanças na pasta ----------
+let mexem: Set<string> | null = null;
+const nArq = (n: number) => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'arquivo' : 'arquivos'}`;
+async function mexer(p: Record<string, unknown>, ctx: Contexto): Promise<unknown> {
+  const acao = String(p.acao);
+  if (acao !== 'propriedades' && acao !== 'lixeira') {
+    mexem ??= new Set((await api<{ mexem: string[] }>('/api/cartao/permitir')).mexem);
+    if (!mexem.has(ctx.canal)) {
+      if (!(await ctx.permitirMexer())) return { cancelado: true };
+      await api('/api/cartao/permitir', { method: 'POST', body: { canal: ctx.canal, mexer: true } });
+      mexem.add(ctx.canal);
+    }
+  }
+  // Quem confirma é o ORBE, não a página
+  if (acao === 'exclui') {
+    const l = (Array.isArray(p.itens) ? p.itens : []).map(String), nome = (x: string) => x.slice(x.lastIndexOf('/') + 1);
+    const n = [...itens.values()].filter((i) => { const c = i.p ? `${i.p}/${i.n}` : i.n; return l.some((x) => c === x || c.startsWith(x + '/')); }).length;
+    if (!(await ctx.confirmar({ titulo: l.length === 1 ? `Excluir “${nome(l[0])}”?` : `Excluir ${l.length} itens?`, botao: 'Excluir', texto: `${nArq(n)} ${n === 1 ? 'vai' : 'vão'} para a lixeira do Gerenciador e ${n === 1 ? 'sai' : 'saem'} também dos outros aparelhos na próxima sincronização. Dá para restaurar por 30 dias.` }))) return { cancelado: true };
+  }
+  if (acao === 'esvazia') {
+    const n = Array.isArray(p.ks) ? p.ks.length : 0;
+    if (!(await ctx.confirmar({ titulo: 'Apagar de vez?', botao: 'Apagar de vez', texto: `${n} ${n === 1 ? 'item da lixeira será apagado' : 'itens da lixeira serão apagados'} deste aparelho. Não dá para desfazer.` }))) return { cancelado: true };
+  }
+  const r = await api<Record<string, unknown>>('/api/cartao/mexer', { method: 'POST', body: p });
+  if (r.ids) arquivosMudaram(r.ids as Record<string, string>);
+  if (acao === 'exclui') { const l = (p.itens as unknown[]).map(String); arquivosMudaram({}, new Set([...itens.values()].filter((i) => { const c = i.p ? `${i.p}/${i.n}` : i.n; return l.some((x) => c === x || c.startsWith(x + '/')); }).map((i) => i.id))); }
+  const ids = r.ids as Record<string, string> | undefined;
+  if (ids && Object.keys(ids).some((x) => itens.get(x)?.tp === 'audio')) await api('/api/cartao/escutas', { method: 'PATCH', body: { ids: Object.fromEntries(Object.entries(ids).filter(([x]) => itens.get(x)?.tp === 'audio')) } });
+  return r;
+}
+/** Largura e altura de uma foto ou vídeo, lidas pelo navegador. */
+function medidas(id: string): Promise<[number, number] | null> {
+  const i = itens.get(id);
+  if (i?.tp !== 'foto' && i?.tp !== 'video') return Promise.resolve(null);
+  return new Promise((ok) => {
+    const t = setTimeout(() => ok(null), 8000), fim = (w: number, h: number) => { clearTimeout(t); ok(w && h ? [w, h] : null); };
+    if (i.tp === 'foto') { const m = new Image(); m.onload = () => fim(m.naturalWidth, m.naturalHeight); m.onerror = () => fim(0, 0); m.src = arquivoHref(id); }
+    else { const v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => { fim(v.videoWidth, v.videoHeight); v.removeAttribute('src'); v.load(); }; v.onerror = () => fim(0, 0); v.src = arquivoHref(id); }
+  });
+}
 
 /** Pedidos que uma página faz sobre o cartão (window.orbe.cartao). Só páginas autorizadas são atendidas. */
 export async function pedidoCartao(acao: string, a: Record<string, unknown>, ctx: Contexto): Promise<unknown> {
@@ -78,17 +119,19 @@ export async function pedidoCartao(acao: string, a: Record<string, unknown>, ctx
   }
   const id = String(a.id ?? '');
   switch (acao) {
-    case 'lista': return { configurado: true, itens: r.itens };
+    case 'lista': return { configurado: true, itens: r.itens, pastas: r.pastas };
+    case 'mexer': return mexer((a.pedido ?? {}) as Record<string, unknown>, ctx);
+    case 'medidas': return medidas(id);
     case 'mini': return miniatura(id);
     case 'escutas': return (await api<{ escutas: Escuta[] }>('/api/cartao/escutas')).escutas;
     case 'ver': {
       const pedidos = Array.isArray(a.ids) ? a.ids : [], ids = pedidos.filter((x) => itens.has(String(x)));
-      if (ids.length) ctx.ver({ itens: ids.map((x) => itens.get(String(x))!), inicio: Math.max(0, ids.indexOf(pedidos[Number(a.inicio) || 0])), fav: new Set(Array.isArray(a.fav) ? a.fav.map(String) : []) });
+      if (ids.length) ctx.ver({ itens: ids.map((x) => itens.get(String(x))!), inicio: Math.max(0, ids.indexOf(pedidos[Number(a.inicio) || 0])), fav: new Set(Array.isArray(a.fav) ? a.fav.map(String) : []), mexe: a.mexe === true });
       return true;
     }
     case 'baixar': baixar(id); return true;
     case 'tocar': tocar(faixas(a.faixas), Number(a.inicio ?? 0), typeof a.aleatorio === 'boolean' ? a.aleatorio : undefined); return true;
-    case 'seguir': { const [f] = faixas([a.faixa]); if (f) aSeguir(f); return true; }
+    case 'seguir': return aSeguir(faixas(Array.isArray(a.faixa) ? a.faixa : [a.faixa]));
     case 'alternar': alternar(); return true;
     case 'estado': return resumoTocador();
     default: throw new Error('Pedido desconhecido.');

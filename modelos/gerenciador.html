@@ -89,17 +89,26 @@ select.ch{background:var(--painel);padding:0 8px 0 12px}.esp{flex:1}
 .tipo{flex:none;width:44px;height:48px;border-radius:9px;display:grid;place-items:center;font-size:.66rem;font-weight:760;letter-spacing:.03em;background:#262a37;color:#c5c7d6}
 .tipo.pdf{background:#46242e;color:#ffb0bf}.tipo.apk{background:#1f3d33;color:#93e6bd}.tipo.zip{background:#443822;color:#f4d28e}.tipo.texto{background:#253551;color:#a9ccff}
 .doc .qd{flex:none;width:112px;text-align:right;color:var(--suave);font-size:.8rem}
+/* arquivos */
+.mig{display:flex;align-items:center;gap:2px;flex-wrap:wrap;padding:14px 0 6px;font-size:.92rem}.mig button{padding:7px 9px;border-radius:9px;color:var(--suave);font-weight:560;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mig button:hover{background:var(--painel);color:var(--texto)}.mig button[aria-current]{color:var(--texto)}.mig svg{width:13px;height:13px;color:#6d7083;flex:none}
+.tipo.pasta{background:rgba(169,156,255,.15);color:var(--lilas2)}.tipo.pasta svg{width:22px;height:22px}.tipo.audio{background:linear-gradient(140deg,#3b3369,#1d2032);color:#a79fe0}.tipo svg{width:19px;height:19px}.doc .capa{width:44px;height:48px}
+.marca{display:none;flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #6d7083;place-items:center;color:transparent}.marca svg{width:13px;height:13px;stroke-width:3}.sel .marca{display:grid}.sel .esc .marca{background:var(--lilas);border-color:var(--lilas);color:#141026}.sel .doc.esc,.sel .mus.esc{background:rgba(169,156,255,.13)}
+.sel .mus>.ic,.sel .doc>.ic{visibility:hidden}.mini .marca{position:absolute;left:7px;top:7px;background:rgba(0,0,0,.45);border-color:#fff}.mini.esc img{transform:scale(.86);border-radius:9px}.mini.esc{background:rgba(169,156,255,.3)}
+#acao{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:4px;background:#262a37;border:1px solid #434960;border-radius:16px;padding:6px 8px 6px 16px;box-shadow:0 12px 40px rgba(0,0,0,.5);max-width:calc(100vw - 20px)}#acao b{font-size:.88rem;margin-right:8px;white-space:nowrap;font-weight:620}#acao .bt{background:none;border-color:transparent;padding:0 11px}#acao .bt:hover{background:#343a4c}
+body.sel main{padding-bottom:90px}.perigo,.menu .perigo svg{color:#ff9aa8}.menu hr{border:0;border-top:1px solid var(--linha);margin:6px 0}
+.prop{display:grid;grid-template-columns:auto 1fr;gap:9px 18px;font-size:.9rem;margin:0 0 16px}.prop dt{color:var(--suave)}.prop dd{margin:0;overflow-wrap:anywhere}
+.escolhe{max-height:46vh;overflow:auto;border:1px solid var(--linha);border-radius:12px;padding:4px;margin-bottom:14px}.escolhe button{display:flex;align-items:center;gap:11px;width:100%;padding:11px 10px;border-radius:9px;text-align:left}.escolhe button:hover{background:var(--painel2)}.escolhe svg{width:18px;height:18px;flex:none;color:var(--lilas)}.escolhe p{padding:14px 10px;color:var(--suave);font-size:.88rem}.erro{color:#ff9aa8;font-size:.85rem;margin-bottom:12px}
 /* avisos, janela */
 .vazio{text-align:center;max-width:460px;margin:11vh auto;padding:0 20px;color:var(--suave)}.vazio svg{width:46px;height:46px;margin:0 auto 16px;color:var(--lilas)}.vazio h2{color:var(--texto);font-size:1.16rem;margin-bottom:7px}.vazio .bt{margin-top:18px;color:var(--texto)}.vazio .bt.p{color:#141026}
 dialog{border:1px solid var(--linha);border-radius:19px;background:var(--painel);color:var(--texto);padding:22px;width:min(430px,calc(100vw - 28px))}dialog::backdrop{background:rgba(4,5,9,.7)}dialog h2{font-size:1.08rem;margin-bottom:14px;overflow-wrap:anywhere}dialog label{display:block;color:var(--suave);font-size:.83rem;margin-bottom:12px}dialog input{display:block;width:100%;height:42px;margin-top:5px;border-radius:10px;border:1px solid var(--linha);background:var(--fundo);padding:0 12px;color:var(--texto)}
 .acoes{display:flex;justify-content:flex-end;gap:8px;margin-top:6px;flex-wrap:wrap}.menu button{display:flex;width:100%;align-items:center;gap:12px;padding:12px 10px;border-radius:10px;text-align:left}.menu button:hover{background:var(--painel2)}.menu svg{flex:none;width:17px;height:17px;color:var(--suave)}
-#aviso{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:70;background:#2a2e3d;border:1px solid #434960;border-radius:12px;padding:9px 17px;font-size:.88rem;max-width:calc(100vw - 28px)}
+#aviso{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:70;background:#2a2e3d;border:1px solid #434960;border-radius:12px;padding:9px 17px;font-size:.88rem;max-width:calc(100vw - 28px)}#aviso{width:max-content}#aviso button{margin-left:14px;color:var(--lilas2);font-weight:640}body.sel #aviso{bottom:80px}
 @media(max-width:760px){
- .larg{padding-left:12px;padding-right:12px}.cab{flex-wrap:wrap;gap:8px}.cab h1{display:none}.abas{flex:1}.abas button{flex:1;padding:8px 4px}.busca{order:3;flex-basis:100%;max-width:none}.busca input{height:40px;font-size:16px}
+ .larg{padding-left:12px;padding-right:12px}.cab{flex-wrap:wrap;gap:8px}.cab h1{display:none}.abas{flex:1}.abas button{flex:1;padding:8px 2px;font-size:.84rem}.busca{order:3;flex-basis:100%;max-width:none}.busca input{height:40px;font-size:16px}
  .ch{height:36px}.lin{gap:3px}.mini{border-radius:5px}.mus,.doc{padding:0 2px;gap:4px}.mus .vz,.mus .du,.doc .qd{display:none}.ic{width:42px;height:42px}
  .duas{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}.heroi{padding:26px 20px}.arts{grid-template-columns:repeat(3,1fr);gap:16px 10px}.albuns{grid-template-columns:1fr 1fr;gap:16px 10px}.per h2{min-width:0;flex:1}
  dialog input{font-size:16px}
- .resumo{padding:14px 0 10px;gap:8px}.cab{flex-basis:100%}.resumo .bt{flex:1;justify-content:center;height:42px}.fita{scrollbar-width:none}.vazio .bt{height:42px}
+ .resumo{padding:14px 0 10px;gap:8px}.cab{flex-basis:100%}.resumo .bt{flex:1;justify-content:center;height:42px}.fita{scrollbar-width:none}.vazio .bt{height:42px}.resumo.arq p{flex-basis:100%}.vazio .bt{margin-top:18px}#acao{padding-left:12px;gap:0}#acao .bt{padding:0 9px;height:42px;font-size:.84rem}#acao .bt svg{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -109,7 +118,7 @@ dialog{border:1px solid var(--linha);border-radius:19px;background:var(--painel)
   <div class="larg cab">
     <h1>Gerenciador</h1>
     <div class="abas" role="tablist" aria-label="Seções">
-      <button role="tab" data-aba="galeria">Galeria</button><button role="tab" data-aba="musicas">Músicas</button><button role="tab" data-aba="documentos">Documentos</button>
+      <button role="tab" data-aba="galeria">Galeria</button><button role="tab" data-aba="musicas">Músicas</button><button role="tab" data-aba="documentos">Documentos</button><button role="tab" data-aba="arquivos" id="abaArq">Arquivos</button>
     </div>
     <div class="busca"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="q" type="search" autocomplete="off" aria-label="Buscar"><button id="limpa" aria-label="Limpar a busca" hidden>✕</button></div>
     <button class="ic" id="atualiza" title="Procurar arquivos novos na pasta" aria-label="Procurar arquivos novos"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.5 4L20 15M20 20v-5h-5"/></svg></button>
@@ -117,7 +126,7 @@ dialog{border:1px solid var(--linha);border-radius:19px;background:var(--painel)
   <div class="larg filtros" id="filtros"></div>
 </header>
 <main class="larg" id="corpo"></main>
-<div id="regua" aria-hidden="true" hidden></div><div id="balao" hidden></div><div id="dica" hidden></div><div id="aviso" role="status" hidden></div>
+<div id="regua" aria-hidden="true" hidden></div><div id="balao" hidden></div><div id="dica" hidden></div><div id="acao" role="toolbar" aria-label="Itens escolhidos" hidden></div><div id="aviso" role="status" hidden></div>
 <dialog id="jan"></dialog>
 <script>
 (function(){
@@ -136,6 +145,7 @@ const I={
  alea:'<path d="M3 7h3c5 0 7 10 12 10h3M3 17h3c1.6 0 2.8-1 3.9-2.4M13.5 9.4C14.7 8 16 7 18 7h3M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/>',
  foto:'<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4 3 2 4-4 4.5 4"/>',pasta:'<path d="M3.5 7a2 2 0 0 1 2-2H10l2 2.5h6.5a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/>',
  olho:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.7"/>',fechado:'<path d="M4 4l16 16M9.5 5.9A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a15 15 0 0 1-3 3.7M6 7.5C3.7 9.2 2.5 12 2.5 12S6 18.5 12 18.5c1.5 0 2.8-.4 4-1"/>',
+ certo:'<path d="m6 12.5 4 4 8-9"/>',info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.1"/>',lixo:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',mover:'<path d="M3.5 7a2 2 0 0 1 2-2H10l2 2.5h6.5a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2ZM9 13.2h6M12.8 11l2.2 2.2-2.2 2.2"/>',novap:'<path d="M3.5 7a2 2 0 0 1 2-2H10l2 2.5h6.5a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2ZM12 10.8v5M9.5 13.3h5"/>',
  baixa:'<path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/>',lapis:'<path d="M4 20h4L19 9l-4-4L4 16Z"/>',fila:'<path d="M4 6h16M4 12h10M4 18h10M18 13v6M15 16h6"/>',volta:'<path d="m14 6-6 6 6 6"/>',vai:'<path d="m10 6 6 6-6 6"/>',doc:'<path d="M6 3.5h8l4.5 4.5v12.5H6ZM14 3.5V8h4.5"/>',cadeado:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',disco:'<path d="M7 3.5h7l4 4v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2ZM9 4v4M12 4v4"/>'};
 const ic=n=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+I[n]+'</svg>';
 
@@ -143,13 +153,15 @@ const ic=n=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+I[n]+'</svg>';
 const CH='gerenciador-v1';let G={fav:{},nomes:{},fora:[],aba:'galeria',tam:1};
 try{G=Object.assign(G,JSON.parse(localStorage.getItem(CH)||'{}'))}catch(e){}
 const guarda=()=>localStorage.setItem(CH,JSON.stringify(G));
-let itens=[],mapa=new Map(),esc_=[],vezes=new Map(),som={id:null,tocando:false},pronto=false,erroEscutas=false;
-const V={sub:'linha',tipo:'tudo',album:null,mus:'todas',ord:G.ord||'nova',pasta:'',artista:null,per:'ano',ref:new Date(),doc:'todos',dord:'data'};
+let itens=[],mapa=new Map(),esc_=[],vezes=new Map(),som={id:null,tocando:false},pronto=false,erroEscutas=false,pastas=[];
+const M=!!(C&&C.mexer),cam=i=>i.p?i.p+'/'+i.n:i.n,porCam=c=>itens.find(i=>cam(i)===c),pai=c=>c.slice(0,Math.max(0,c.lastIndexOf('/'))),nomeDe=c=>c.slice(c.lastIndexOf('/')+1);
+let S=null; // caminhos escolhidos, ou null fora do modo de escolher
+const V={sub:'linha',tipo:'tudo',album:null,mus:'todas',ord:G.ord||'nova',pasta:'',artista:null,per:'ano',ref:new Date(),doc:'todos',dord:'data',dir:'',lixo:null,aord:'nome'};
 const tit=i=>G.nomes[i.id]?.t||i.ti||i.n,art=i=>G.nomes[i.id]?.a??i.a??'';
 const ult=p=>p?p.split('/').pop():'Raiz do cartão';
 // pastas de efeitos sonoros (Edição, Efeitos, SFX…): ficam à parte e não entram em artistas, contagens nem retrospectiva
 const EF=/^(edicao|efeitos?( sonoros)?|sfx|sons)$/,efeito=i=>!!i&&i.tp==='audio'&&i.p.split('/').some(x=>EF.test(sem(x)));
-let tAviso;function aviso(t){const a=$('#aviso');a.textContent=t;a.hidden=false;clearTimeout(tAviso);tAviso=setTimeout(()=>a.hidden=true,3500)}
+let tAviso;function aviso(t,b){const a=$('#aviso');a.textContent=t;if(b){const x=no('<button>'+b[0]+'</button>');x.onclick=()=>{a.hidden=true;b[1]()};a.append(x)}a.hidden=false;clearTimeout(tAviso);tAviso=setTimeout(()=>a.hidden=true,b?9000:3500)}
 const pedir=p=>{p&&p.catch(e=>aviso(e.message==='sem-permissao'?'Esta página ainda não pode ver os arquivos.':e.message))};
 
 // ---------- miniaturas: só o que está na tela, as últimas pedidas primeiro ----------
@@ -180,7 +192,8 @@ const TAMS=[[92,5],[135,3],[200,2]]; // largura da miniatura e colunas mínimas
 let visiveis=[];
 function midias(){const q=sem($('#q').value.trim());return itens.filter(i=>(i.tp==='foto'||i.tp==='video')&&(V.tipo==='tudo'||V.tipo===i.tp||(V.tipo==='fav'&&G.fav[i.id]))&&(V.album!==null?i.p===V.album:!G.fora.includes(i.p)||V.tipo==='fav'||q)&&(!q||sem(i.n+' '+i.p+' '+dataLonga(i)).includes(q)))}
 const dataLonga=i=>{const d=new Date(i.d);return d.getDate()+' de '+MES[d.getMonth()]+' de '+d.getFullYear()};
-const quadro=(i)=>'<button class="mini" data-id="'+i.id+'" aria-label="'+(i.tp==='video'?'Vídeo':'Foto')+', '+esc(dataLonga(i))+'"><span class="sem" hidden>'+ic('foto')+esc(i.n)+'</span>'+(i.tp==='video'?'<span class="sel">'+ic('toca')+'</span>':'')+(G.fav[i.id]?'<span class="co">'+ic('coracao')+'</span>':'')+'</button>';
+const marcado=c=>S&&S.has(c)?' esc':'',marca_='<span class="marca">'+ic('certo')+'</span>';
+const quadro=(i)=>'<button class="mini'+marcado(cam(i))+'" data-c="'+esc(cam(i))+'" data-id="'+i.id+'" aria-label="'+(i.tp==='video'?'Vídeo':'Foto')+', '+esc(dataLonga(i))+'"><span class="sem" hidden>'+ic('foto')+esc(i.n)+'</span>'+(i.tp==='video'?'<span class="sel">'+ic('toca')+'</span>':'')+(G.fav[i.id]?'<span class="co">'+ic('coracao')+'</span>':'')+marca_+'</button>';
 function grade(){visiveis=midias();if(!visiveis.length)return null;
  const w=corpo.clientWidth-parseFloat(getComputedStyle(corpo).paddingLeft)*2-(V.album===null&&larg>760?26:0),[px,mi]=TAMS[G.tam],n=Math.max(mi,Math.round(w/px)),gap=larg<=760?3:4,h=(w-gap*(n-1))/n+gap,linhas=[];
  let k=null,cab=null;visiveis.forEach((i,x)=>{const d=new Date(i.d),m=d.getFullYear()*12+d.getMonth();if(m!==k){k=m;cab={tipo:'mes',h:54,m,n:0};linhas.push(cab)}const u=linhas[linhas.length-1];if(u.tipo==='mes'||u.a.length===n)linhas.push({tipo:'fotos',h,m,a:[x]});else u.a.push(x);cab.n++});
@@ -195,7 +208,7 @@ function albuns(){const q=sem($('#q').value.trim()),m=new Map();for(const i of i
  for(const a of l){const fora=G.fora.includes(a.p),c=no('<div class="alb'+(fora?' fora':'')+'"><button><div class="mini"><span class="sem" hidden>'+ic('pasta')+'</span></div></button><div class="pe"><div><b title="'+esc(a.p)+'">'+esc(ult(a.p))+'</b><small>'+(a.n-a.v?pl(a.n-a.v,'foto','fotos'):'')+(a.v&&a.n-a.v?' · ':'')+(a.v?pl(a.v,'vídeo','vídeos'):'')+'</small></div><button class="ic" aria-pressed="'+fora+'" title="'+(fora?'Mostrar na linha do tempo':'Tirar da linha do tempo')+'" aria-label="'+(fora?'Mostrar':'Tirar')+' '+esc(ult(a.p))+(fora?' na':' da')+' linha do tempo">'+ic(fora?'fechado':'olho')+'</button></div></div>');
   c.firstElementChild.onclick=()=>{V.album=a.p;desenha()};$('.ic',c).onclick=()=>{G.fora=fora?G.fora.filter(x=>x!==a.p):[...G.fora,a.p];guarda();aviso(fora?'A pasta voltou para a linha do tempo.':'A pasta saiu da linha do tempo. Os arquivos continuam no lugar.');desenha(true)};
   e.append(c);requestAnimationFrame(()=>mini($('.mini',c),a.c.id))}return e}
-const ver=(l,k)=>pedir(C.ver(l.map(i=>i.id),k,l.filter(i=>G.fav[i.id]).map(i=>i.id)));
+const ver=(l,k)=>pedir(C.ver(l.map(i=>i.id),k,l.filter(i=>G.fav[i.id]).map(i=>i.id),M));
 
 // régua dos anos
 const regua=$('#regua'),balao=$('#balao');let arr=false;
@@ -219,7 +232,7 @@ function listaMus(){tocaveis=musicas();if(!tocaveis.length)return null;const f=d
  f.append(no('<div class="resumo"><div class="cab"><p>'+(V.mus==='efeitos'?pl(tocaveis.length,'áudio','áudios'):pl(tocaveis.length,'música','músicas'))+' · '+horas(s)+'</p>'+(V.mus==='mais'?'':sel('ord',ORD,'Ordem das músicas'))+'</div><button class="bt p" data-ac="tudo">'+ic('toca')+'Tocar</button><button class="bt" data-ac="alea">'+ic('alea')+'Aleatório</button></div>'));
  const linhas=[];let mes=null,cab;const porMes=V.mus!=='mais'&&(V.ord==='nova'||V.ord==='antiga');
  tocaveis.forEach((i,k)=>{if(porMes){const d=new Date(i.d),m=d.getFullYear()*12+d.getMonth();if(m!==mes){mes=m;linhas.push(cab={h:54,m,n:0})}cab.n++}linhas.push({h:60,i,k})});
- f.append(virtual(linhas,l=>{const{i,k}=l;if(!i)return no('<div class="mes"><h2>'+Mai(MES[l.m%12])+' de '+Math.floor(l.m/12)+'</h2><span>'+(V.mus==='efeitos'?pl(l.n,'áudio','áudios'):pl(l.n,'música','músicas'))+'</span></div>');const v=vezes.get(i.id)||0,e=no('<div class="mus'+(som.id===i.id?' on':'')+(som.tocando?' tocando':'')+'" data-m="'+i.id+'">'+(V.mus==='mais'?'<span class="n num">'+(k+1)+'</span>':'')+'<button class="toca" data-k="'+k+'">'+capa()+'<span class="tx"><b>'+esc(tit(i))+'</b><small>'+esc(art(i)||'Artista não informado')+(larg<=760&&v?' · '+pl(v,'vez','vezes'):'')+'</small></span></button><span class="vz num">'+(v?pl(v,'vez','vezes'):'')+'</span><span class="du num">'+(i.dur?rel(i.dur):'')+'</span><button class="ic fav" data-fav="'+i.id+'" aria-pressed="'+!!G.fav[i.id]+'" aria-label="Favorita">'+ic('coracao')+'</button><button class="ic" data-mais="'+i.id+'" aria-label="Mais opções">'+ic('mais')+'</button></div>');mini($('.capa',e),i.id);return e}));return f}
+ f.append(virtual(linhas,l=>{const{i,k}=l;if(!i)return no('<div class="mes"><h2>'+Mai(MES[l.m%12])+' de '+Math.floor(l.m/12)+'</h2><span>'+(V.mus==='efeitos'?pl(l.n,'áudio','áudios'):pl(l.n,'música','músicas'))+'</span></div>');const v=vezes.get(i.id)||0,e=no('<div class="mus'+marcado(cam(i))+(som.id===i.id?' on':'')+(som.tocando?' tocando':'')+'" data-c="'+esc(cam(i))+'" data-m="'+i.id+'">'+marca_+(V.mus==='mais'?'<span class="n num">'+(k+1)+'</span>':'')+'<button class="toca" data-k="'+k+'">'+capa()+'<span class="tx"><b>'+esc(tit(i))+'</b><small>'+esc(art(i)||'Artista não informado')+(larg<=760&&v?' · '+pl(v,'vez','vezes'):'')+'</small></span></button><span class="vz num">'+(v?pl(v,'vez','vezes'):'')+'</span><span class="du num">'+(i.dur?rel(i.dur):'')+'</span><button class="ic fav" data-fav="'+i.id+'" aria-pressed="'+!!G.fav[i.id]+'" aria-label="Favorita">'+ic('coracao')+'</button><button class="ic" data-mais="'+i.id+'" aria-label="Mais opções">'+ic('mais')+'</button></div>');mini($('.capa',e),i.id);return e}));return f}
 function artistas(){const q=sem($('#q').value.trim()),m=new Map();for(const i of itens)if(i.tp==='audio'&&!efeito(i)&&art(i)&&(!V.pasta||i.p===V.pasta)){const k=sem(art(i)),a=m.get(k)??{k,n:art(i),q:0,v:0,c:i};a.q++;a.v+=vezes.get(i.id)||0;if(!a.c.capa&&i.capa)a.c=i;m.set(k,a)}
  const l=[...m.values()].filter(a=>!q||a.k.includes(q)).sort((a,b)=>b.v-a.v||b.q-a.q||a.n.localeCompare(b.n));if(!l.length)return null;const e=no('<div class="arts"></div>'),ob=new IntersectionObserver(x=>x.forEach(y=>{if(y.isIntersecting){ob.unobserve(y.target);mini($('.capa',y.target),y.target.dataset.c)}}),{rootMargin:'300px'});
  for(const a of l){const b=no('<button data-c="'+a.c.id+'"><span class="capa">'+ic('nota')+'</span><b>'+esc(a.n)+'</b><small>'+pl(a.q,'música','músicas')+'</small></button>');b.onclick=()=>{V.artista=a.k;V.nomeArt=a.n;V.mus='todas';$('#q').value='';desenha()};e.append(b);ob.observe(b)}return e}
@@ -250,7 +263,71 @@ const dtipo=i=>{const e=ext(i);return e==='pdf'?'pdf':['apk','apks','xapk'].incl
 let docs=[];
 function documentos(){const q=sem($('#q').value.trim());docs=itens.filter(i=>i.tp==='doc'&&(V.doc==='todos'||dtipo(i)===V.doc)&&(!q||sem(i.n+' '+i.p).includes(q))).sort(V.dord==='nome'?(a,b)=>a.n.localeCompare(b.n,'pt-BR',{numeric:true}):V.dord==='tam'?(a,b)=>b.t-a.t:(a,b)=>b.d-a.d);if(!docs.length)return null;
  const f=document.createElement('div');f.append(no('<div class="resumo"><p>'+pl(docs.length,'documento','documentos')+' · '+tam(docs.reduce((a,i)=>a+i.t,0))+'</p></div>'));
- f.append(virtual(docs.map((i,k)=>({h:66,i,k})),({i,k})=>no('<div class="doc"><button class="toca" data-d="'+k+'"><span class="tipo '+dtipo(i)+'">'+esc((ext(i)||'?').slice(0,4).toUpperCase())+'</span><span class="tx"><b>'+esc(i.n)+'</b><small>'+tam(i.t)+(i.p?' · '+esc(i.p):'')+'</small></span></button><span class="qd">'+new Date(i.d).toLocaleDateString('pt-BR')+'</span><button class="ic" data-baixa="'+i.id+'" aria-label="Baixar '+esc(i.n)+'" title="Baixar">'+ic('baixa')+'</button></div>')));return f}
+ f.append(virtual(docs.map((i,k)=>({h:66,i,k})),({i,k})=>no('<div class="doc'+marcado(cam(i))+'" data-c="'+esc(cam(i))+'">'+marca_+'<button class="toca" data-d="'+k+'"><span class="tipo '+dtipo(i)+'">'+esc((ext(i)||'?').slice(0,4).toUpperCase())+'</span><span class="tx"><b>'+esc(i.n)+'</b><small>'+tam(i.t)+(i.p?' · '+esc(i.p):'')+'</small></span></button><span class="qd">'+new Date(i.d).toLocaleDateString('pt-BR')+'</span><button class="ic" data-baixa="'+i.id+'" aria-label="Baixar '+esc(i.n)+'" title="Baixar">'+ic('baixa')+'</button>'+(M?'<button class="ic" data-arq="'+esc(cam(i))+'" aria-label="Mais opções de '+esc(i.n)+'">'+ic('mais')+'</button>':'')+'</div>')));return f}
+
+// ---------- arquivos: a pasta como ela é ----------
+const col=new Intl.Collator('pt-BR',{numeric:true,sensitivity:'base'});
+function icone(i){return i.tp==='doc'?'<span class="tipo '+dtipo(i)+'">'+esc((ext(i)||'?').slice(0,4).toUpperCase())+'</span>':'<span class="capa">'+ic(i.tp==='audio'?'nota':'foto')+'</span>'}
+let abertos=[];
+function arquivos(){const q=sem($('#q').value.trim()),d=V.dir,f=document.createElement('div');
+ const ps=pastas.filter(p=>q?(!d||p.startsWith(d+'/'))&&sem(nomeDe(p)).includes(q):pai(p)===d).sort((a,b)=>col.compare(nomeDe(a),nomeDe(b)));
+ abertos=itens.filter(i=>q?(!d||i.p===d||i.p.startsWith(d+'/'))&&sem(i.n).includes(q):i.p===d).sort(V.aord==='tam'?(a,b)=>b.t-a.t:V.aord==='data'?(a,b)=>b.d-a.d:(a,b)=>col.compare(a.n,b.n));
+ const soma=new Map();for(const i of itens)for(let p=i.p;p;p=pai(p)){const x=soma.get(p)??[0,0];x[0]++;x[1]+=i.t;soma.set(p,x)}
+ const partes=d?d.split('/'):[];f.append(no('<nav class="mig" aria-label="Onde você está"><button data-dir=""'+(d?'':' aria-current="page"')+'>cartão sd</button>'+partes.map((x,k)=>ic('vai')+'<button data-dir="'+esc(partes.slice(0,k+1).join('/'))+'"'+(k===partes.length-1?' aria-current="page"':'')+'>'+esc(x)+'</button>').join('')+'</nav>'));
+ f.append(no('<div class="resumo arq" style="padding-top:4px"><p>'+[ps.length?pl(ps.length,'pasta','pastas'):'',abertos.length?pl(abertos.length,'arquivo','arquivos')+' · '+tam(abertos.reduce((a,i)=>a+i.t,0)):''].filter(Boolean).join(' · ')+'</p>'+(M?'<button class="bt" data-nova>'+ic('novap')+'Nova pasta</button><button class="bt" data-lixo>'+ic('lixo')+'Lixeira</button>':'')+'</div>'));
+ if(!ps.length&&!abertos.length){f.append(vazio('pasta',q?'Nada encontrado':'Esta pasta está vazia',q?'Tente outro nome.':'Mova arquivos para cá ou volte para a pasta anterior.'));return f}
+ f.append(virtual([...ps.map(p=>({h:62,p})),...abertos.map((i,k)=>({h:62,i,k}))],({p,i,k})=>{const c=p??cam(i),x=p&&(soma.get(p)??[0,0]);
+  const e=no('<div class="doc'+marcado(c)+'" style="height:62px" data-c="'+esc(c)+'">'+marca_+'<button class="toca" '+(p?'data-dir="'+esc(p)+'"':'data-a="'+k+'"')+'>'+(p?'<span class="tipo pasta">'+ic('pasta')+'</span>':icone(i))+'<span class="tx"><b>'+esc(p?nomeDe(p):i.n)+'</b><small>'+(p?(x[0]?pl(x[0],'arquivo','arquivos')+' · '+tam(x[1]):'Vazia'):tam(i.t))+(q&&pai(c)?' · '+esc(pai(c)):'')+'</small></span></button><span class="qd">'+(i?new Date(i.d).toLocaleDateString('pt-BR'):'')+'</span>'+(M?'<button class="ic" data-arq="'+esc(c)+'" aria-label="Mais opções de '+esc(nomeDe(c))+'">'+ic('mais')+'</button>':'')+'</div>');
+  if(i&&i.tp!=='doc')mini($('.capa',e),i.id);return e}));return f}
+function abreArq(k){const i=abertos[k];if(i.tp==='audio'){const l=abertos.filter(x=>x.tp==='audio');if(som.id===i.id)pedir(C.alternar());else pedir(C.tocar(l.map(faixa),l.indexOf(i)))}else{const l=abertos.filter(x=>x.tp!=='audio');ver(l,l.indexOf(i))}}
+function lixeira(){const f=document.createElement('div'),l=V.lixo;f.append(no('<div class="trilha"><button class="ic" data-sailixo aria-label="Voltar aos arquivos">'+ic('volta')+'</button><h2>Lixeira</h2></div>'));
+ if(!l.length){f.append(vazio('lixo','A lixeira está vazia','O que você excluir fica aqui por 30 dias antes de sair de vez.'));return f}
+ f.append(no('<div class="resumo"><p>'+pl(l.length,'item','itens')+' · '+tam(l.reduce((a,x)=>a+x.t,0))+'. Cada um sai de vez 30 dias depois de excluído.</p><button class="bt perigo" data-esvazia="">Esvaziar</button></div>'));
+ f.append(virtual(l.map(x=>({h:66,x})),({x})=>{const dias=Math.max(0,Math.ceil(30-(Date.now()-x.quando)/864e5));return no('<div class="doc"><span class="tipo'+(x.pasta?' pasta':'')+'">'+ic(x.pasta?'pasta':'doc')+'</span><span class="tx"><b>'+esc(nomeDe(x.p))+'</b><small>'+(x.pasta?pl(x.n,'arquivo','arquivos')+' · ':'')+tam(x.t)+' · sai em '+pl(dias,'dia','dias')+(pai(x.p)?' · de '+esc(pai(x.p)):'')+'</small></span><button class="bt" data-restaura="'+esc(x.k)+'">Restaurar</button><button class="ic perigo" data-esvazia="'+esc(x.k)+'" aria-label="Apagar de vez" title="Apagar de vez">'+ic('lixo')+'</button></div>')}));return f}
+
+// ---------- mudar arquivos ----------
+async function mexe(p){const r=await C.mexer(p);if(!r||r.cancelado)return null;
+ if(r.ids)for(const[a,b]of Object.entries(r.ids)){if(G.fav[a]){delete G.fav[a];G.fav[b]=1}if(G.nomes[a]){G.nomes[b]=G.nomes[a];delete G.nomes[a]}if(URLS.has(a)){URLS.set(b,URLS.get(a));URLS.delete(a)}}
+ if(r.caminhos){const t=x=>{for(const[a,b]of Object.entries(r.caminhos)){if(x===a)return b;if(x.startsWith(a+'/'))return b+x.slice(a.length)}return x};G.fora=G.fora.map(t);V.dir=t(V.dir);if(V.album!==null)V.album=t(V.album);if(V.pasta)V.pasta=t(V.pasta)}
+ if(r.ids||r.caminhos)guarda();return r}
+async function depois(){escolher(false);await carrega();if(V.dir&&!pastas.includes(V.dir)){V.dir='';desenha()}}
+const sobra=r=>r.erros?.length?' '+pl(r.erros.length,'não deu','não deram')+': '+r.erros[0]:'';
+const tentar=async f=>{try{await f()}catch(e){aviso(e.message)}};
+function exclui(l){return tentar(async()=>{const r=await mexe({acao:'exclui',itens:l});if(!r)return;await depois();aviso((r.feitos===1?'Foi para a lixeira.':pl(r.feitos,'item foi','itens foram')+' para a lixeira.')+sobra(r),['Desfazer',()=>restaura(r.ks)])})}
+function restaura(ks){return tentar(async()=>{const r=await mexe({acao:'restaura',ks});if(!r)return;if(V.lixo)V.lixo=(await mexe({acao:'lixeira'})).itens;await depois();aviso('Voltou para o lugar.'+sobra(r))})}
+function abreLixo(){return tentar(async()=>{V.lixo=(await mexe({acao:'lixeira'})).itens;desenha()})}
+function esvazia(k){return tentar(async()=>{const r=await mexe({acao:'esvazia',ks:k?[k]:V.lixo.map(x=>x.k)});if(!r)return;V.lixo=(await mexe({acao:'lixeira'})).itens;desenha(true);aviso('Apagado de vez deste aparelho.')})}
+function pergunta(t,rot,v,b,faz){jan.innerHTML='<h2>'+esc(t)+'</h2><form><label>'+rot+'<input name="n" maxlength="180" required autocomplete="off"></label><p class="erro" role="alert" hidden></p><div class="acoes"><button type="button" class="bt" data-x>Cancelar</button><button class="bt p">'+b+'</button></div></form>';
+ const f=$('form',jan),e=$('.erro',f);f.n.value=v;$('[data-x]',f).onclick=()=>jan.close();f.onsubmit=async x=>{x.preventDefault();const bt=$('.p',f);bt.disabled=true;e.hidden=true;try{await faz(f.n.value)}catch(y){e.textContent=y.message;e.hidden=false}bt.disabled=false};
+ if(!jan.open)jan.showModal();f.n.focus();const j=v.lastIndexOf('.');f.n.setSelectionRange(0,j>0?j:v.length)}
+function renomeia(c){const i=porCam(c),n=nomeDe(c),j=i?n.lastIndexOf('.'):-1,x=j>0?n.slice(j):'';pergunta(i?'Renomear arquivo':'Renomear pasta','Nome'+(x?' (o final '+esc(x)+' continua igual)':''),x?n.slice(0,j):n,'Renomear',async v=>{const r=await mexe({acao:'renomeia',p:c,nome:v.trim()+x});jan.close();if(r){await depois();aviso('Nome trocado.')}})}
+function novaPasta(em,volta){pergunta('Nova pasta','Nome da pasta','','Criar',async v=>{const r=await mexe({acao:'cria',em,nome:v});if(!r){jan.close();return}pastas.push(r.p);if(volta)volta(r.p);else{jan.close();await depois();aviso('Pasta criada.')}})}
+function move(l,em){let d=em??pai(l[0]);const proib=p=>l.some(x=>p===x||p.startsWith(x+'/')),pinta_=()=>{const ps=pastas.filter(p=>pai(p)===d&&!proib(p)).sort(col.compare),aqui=l.every(x=>pai(x)===d);
+  jan.innerHTML='<h2>Mover '+(l.length===1?'“'+esc(nomeDe(l[0]))+'”':pl(l.length,'item','itens'))+'</h2><nav class="mig" style="padding:0 0 8px"><button data-v="">cartão sd</button>'+(d?d.split('/').map((x,k,a)=>ic('vai')+'<button data-v="'+esc(a.slice(0,k+1).join('/'))+'">'+esc(x)+'</button>').join(''):'')+'</nav><div class="escolhe">'+(ps.map(p=>'<button data-v="'+esc(p)+'">'+ic('pasta')+esc(nomeDe(p))+'</button>').join('')||'<p>Nenhuma pasta aqui dentro.</p>')+'</div><div class="acoes"><button class="bt" data-n style="margin-right:auto">'+ic('novap')+'Nova pasta</button><button class="bt" data-x>Cancelar</button><button class="bt p" data-ok'+(aqui?' disabled style="opacity:.45"':'')+'>Mover para cá</button></div>';
+  jan.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{d=b.dataset.v;pinta_()});$('[data-x]',jan).onclick=()=>jan.close();$('[data-n]',jan).onclick=()=>novaPasta(d,p=>{d=p;pinta_()});
+  $('[data-ok]',jan).onclick=()=>{jan.close();tentar(async()=>{const r=await mexe({acao:'move',itens:l,para:d});if(!r)return;await depois();aviso((r.feitos===1?'Movido':pl(r.feitos,'item movido','itens movidos'))+' para '+(d?nomeDe(d):'cartão sd')+'.'+sobra(r))})};if(!jan.open)jan.showModal()};pinta_()}
+const TIPO={foto:'Foto',video:'Vídeo',audio:'Áudio',doc:'Documento'};
+function propriedades(c){return tentar(async()=>{const r=await mexe({acao:'propriedades',p:c}),i=porCam(c),l=[['Tipo',r.pasta?'Pasta':(TIPO[i?.tp]||'Arquivo')+(c.includes('.')?' ('+nomeDe(c).split('.').pop().toUpperCase()+')':'')],['Onde está','cartão sd'+(pai(c)?'/'+pai(c):'')],['Tamanho',tam(r.t)+' ('+num(r.t)+' bytes)']];
+ if(r.pasta)l.push(['Dentro',pl(r.n,'arquivo','arquivos')+(r.pastas?' em '+pl(r.pastas,'subpasta','subpastas'):'')]);
+ l.push(['Modificado',new Date(r.mt).toLocaleString('pt-BR',{dateStyle:'long',timeStyle:'short'})]);if(i&&Math.abs(i.d-r.mt)>864e5)l.push([i.tp==='foto'||i.tp==='video'?'Data da '+(i.tp==='foto'?'foto':'gravação'):'Data',new Date(i.d).toLocaleString('pt-BR',{dateStyle:'long',timeStyle:'short'})]);
+ if(i?.dur)l.push(['Duração',rel(i.dur)]);if(i?.tp==='audio'){if(art(i))l.push(['Artista',art(i)]);l.push(['Ouvida',pl(vezes.get(i.id)||0,'vez','vezes')])}
+ jan.innerHTML='<h2>'+esc(nomeDe(c))+'</h2><dl class="prop">'+l.map(([a,b])=>'<dt>'+a+'</dt><dd>'+esc(b)+'</dd>').join('')+'</dl><div class="acoes"><button class="bt p" data-x>Fechar</button></div>';$('[data-x]',jan).onclick=()=>jan.close();if(!jan.open)jan.showModal();
+ if(i&&(i.tp==='foto'||i.tp==='video')){const m=await C.medidas(i.id).catch(()=>null),dl=$('.prop',jan);if(m&&dl&&$('h2',jan).textContent===nomeDe(c))dl.append(...['<dt>Dimensões</dt>','<dd>'+num(m[0])+' × '+num(m[1])+' pixels</dd>'].map(no))}})}
+const ACOES=c=>'<button data-o="prop">'+ic('info')+'Propriedades</button><button data-o="ren">'+ic('lapis')+'Renomear '+(porCam(c)?'arquivo':'pasta')+'</button><button data-o="mov">'+ic('mover')+'Mover para…</button><button data-o="exc" class="perigo">'+ic('lixo')+'Excluir</button>';
+function acaoDe(o,c){if(o==='prop')propriedades(c);else if(o==='ren')renomeia(c);else if(o==='mov')move([c]);else if(o==='exc'){jan.close();exclui([c])}else return false;return true}
+function menuArq(c){const i=porCam(c);if(i?.tp==='audio'){opcoes(i);return}jan.innerHTML='<h2>'+esc(nomeDe(c))+'</h2><div class="menu">'+(i?'<button data-o="baixa">'+ic('baixa')+'Baixar</button>':'')+ACOES(c)+'</div>';$('.menu',jan).onclick=e=>{const o=e.target.closest('button')?.dataset.o;if(!o||acaoDe(o,c))return;jan.close();if(o==='baixa')pedir(C.baixar(i.id))};jan.showModal()}
+// escolher vários
+function escolher(liga,c){S=liga?new Set(c?[c]:[]):null;document.body.classList.toggle('sel',!!S);document.querySelectorAll('[data-c].esc').forEach(e=>{if(!S||!S.has(e.dataset.c))e.classList.remove('esc')});if(c)document.querySelectorAll('[data-c]').forEach(e=>{if(e.dataset.c===c)e.classList.add('esc')});barraSel()}
+function barraSel(){const a=$('#acao'),n=S?S.size:0;a.hidden=!S;$('[data-escolher]')?.setAttribute('aria-pressed',!!S);if(!S)return;const l=[...S],mus=l.length&&l.every(c=>porCam(c)?.tp==='audio');
+ a.innerHTML='<b>'+(n?pl(n,'escolhido','escolhidos'):'Toque nos itens')+'</b>'+(mus?'<button class="bt" data-z="seg">'+ic('fila')+'A seguir</button>':'')+(n&&M?'<button class="bt" data-z="mov">'+ic('mover')+'Mover</button><button class="bt perigo" data-z="exc">'+ic('lixo')+'Excluir</button>':'')+'<button class="bt" data-z="fim">Cancelar</button>'}
+$('#acao').onclick=e=>{const z=e.target.closest('button')?.dataset.z,l=S?[...S]:[];if(!z)return;if(z==='fim')escolher(false);if(z==='mov')move(l,G.aba==='arquivos'?V.dir:undefined);if(z==='exc')exclui(l);if(z==='seg'){seguir(l.map(porCam));escolher(false)}};
+function seguir(l){pedir(C.seguir(l.length===1?faixa(l[0]):l.map(faixa)).then(n=>aviso(n===0?'Tocando agora.':typeof n!=='number'?'Vai tocar em seguida.':n===1?(l.length>1?pl(l.length,'música toca','músicas tocam')+' a seguir.':'Toca a seguir.'):'Na fila: toca depois de mais '+pl(n-1,'música','músicas')+'.')))}
+// segurar o dedo (ou o botão direito) num item começa a escolha
+let seg=null,segurou=false;const soltaSeg=()=>{clearTimeout(seg);seg=null};
+corpo.addEventListener('pointerdown',e=>{segurou=false;const c=e.target.closest('[data-c]')?.dataset.c;if(c===undefined||S||e.button!==0||e.target.closest('.ic'))return;const x=e.clientX,y=e.clientY;soltaSeg();seg=setTimeout(()=>{seg=null;segurou=true;escolher(true,c);navigator.vibrate?.(15)},480);corpo.onpointermove=m=>{if(Math.hypot(m.clientX-x,m.clientY-y)>9)soltaSeg()}});
+for(const t of['pointerup','pointercancel','pointerleave'])corpo.addEventListener(t,soltaSeg);addEventListener('scroll',soltaSeg,{passive:true});
+corpo.addEventListener('contextmenu',e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(c===undefined)return;e.preventDefault();if(M&&!S&&!segurou&&e.pointerType!=='touch'){soltaSeg();menuArq(c)}});
+corpo.addEventListener('click',e=>{const el=e.target.closest('[data-c]');if(segurou){segurou=false;e.stopImmediatePropagation();e.preventDefault();return}if(!S||!el)return;e.stopImmediatePropagation();e.preventDefault();const c=el.dataset.c;S.has(c)?S.delete(c):S.add(c);el.classList.toggle('esc',S.has(c));barraSel()},true);
 
 // ---------- montagem ----------
 function vazio(i,t,d,b){const e=no('<div class="vazio">'+ic(i)+'<h2>'+t+'</h2><p>'+d+'</p></div>');if(b){const x=no('<button class="bt p">'+b[0]+'</button>');x.onclick=b[1];e.append(x)}return e}
@@ -260,10 +337,12 @@ function barra(){const c=f=>itens.reduce((n,i)=>n+(f(i)?1:0),0);let h='';
  if(G.aba==='galeria'){h=ch('sub','linha','Linha do tempo')+ch('sub','albuns','Pastas');if(V.sub==='linha'||V.album!==null)h+='<span style="width:8px;flex:none"></span>'+ch('tipo','tudo','Tudo')+ch('tipo','foto','Fotos')+ch('tipo','video','Vídeos')+ch('tipo','fav','Favoritos')+'<span class="esp"></span><button class="ch" data-z="-1" aria-label="Miniaturas menores"'+(G.tam===0?' disabled':'')+'>−</button><button class="ch" data-z="1" aria-label="Miniaturas maiores"'+(G.tam===2?' disabled':'')+'>+</button>'}
  if(G.aba==='musicas'){const p=[...new Set(itens.filter(i=>i.tp==='audio'&&!efeito(i)).map(i=>i.p))].sort(),ef=[...new Set(itens.filter(efeito).map(i=>i.p))];h=ch('mus','todas','Músicas')+(ef.length?ch('mus','efeitos',ef.length===1?esc(ult(ef[0])):'Efeitos sonoros'):'')+ch('mus','artistas','Artistas')+ch('mus','mais','Mais ouvidas')+ch('mus','fav','Favoritas')+ch('mus','retro','Retrospectiva')+'<span class="esp"></span>';if(V.mus!=='retro'&&V.mus!=='efeitos'&&p.length>1)h+=sel('pasta',[['','Todas as pastas'],...p.map(x=>[x,ult(x)])],'Pasta');}
  if(G.aba==='documentos'){h=ch('doc','todos','Todos',c(i=>i.tp==='doc'));for(const t in DT){const n=c(i=>i.tp==='doc'&&dtipo(i)===t);if(n)h+=ch('doc',t,DT[t],n)}h+='<span class="esp"></span>'+sel('dord',[['data','Mais recentes'],['nome','Por nome'],['tam','Maiores']],'Ordem')}
- const x=filtros.scrollLeft;filtros.innerHTML=h;filtros.hidden=!pronto||!itens.length;filtros.scrollLeft=x;
- document.querySelectorAll('[data-aba]').forEach(b=>b.setAttribute('aria-selected',b.dataset.aba===G.aba));$('#q').placeholder={galeria:'Buscar por nome, pasta ou mês',musicas:'Buscar música ou artista',documentos:'Buscar documento'}[G.aba];$('#limpa').hidden=!$('#q').value;medeTopo()}
+ if(G.aba==='arquivos'&&!V.lixo)h='<span class="esp"></span>'+sel('aord',[['nome','Por nome'],['data','Mais recentes'],['tam','Maiores']],'Ordem');
+ if((G.aba!=='musicas'||!['retro','artistas'].includes(V.mus))&&!(G.aba==='galeria'&&V.sub==='albuns'&&V.album===null)&&!V.lixo)h+='<button class="ch" data-escolher aria-pressed="'+!!S+'">Escolher</button>';
+ const x=filtros.scrollLeft;filtros.innerHTML=h;filtros.hidden=!pronto||!itens.length&&G.aba!=='arquivos';filtros.scrollLeft=x;
+ document.querySelectorAll('[data-aba]').forEach(b=>b.setAttribute('aria-selected',b.dataset.aba===G.aba));$('#q').placeholder={galeria:'Buscar por nome, pasta ou mês',musicas:'Buscar música ou artista',documentos:'Buscar documento',arquivos:'Buscar arquivo ou pasta'}[G.aba];$('#limpa').hidden=!$('#q').value;medeTopo()}
 function desenha(fica){if(!pronto)return;const y=scrollY;L=null;fila.length=0;barra();corpo.textContent='';const q=$('#q').value.trim();let e=null;
- if(!itens.length)e=vazio('pasta','A pasta está vazia','Coloque fotos, vídeos, músicas e documentos na pasta <b>cartão sd</b>, dentro da pasta do ORBE. Pode organizar em subpastas: elas viram álbuns aqui.',['Procurar de novo',()=>carrega()]);
+ if(!itens.length&&G.aba!=='arquivos')e=vazio('pasta','A pasta está vazia','Coloque fotos, vídeos, músicas e documentos na pasta <b>cartão sd</b>, dentro da pasta do ORBE. Pode organizar em subpastas: elas viram álbuns aqui.',['Procurar de novo',()=>carrega()]);
  else if(G.aba==='galeria'){
   if(V.album!==null){const t=no('<div class="trilha"><button class="ic" aria-label="Voltar às pastas">'+ic('volta')+'</button><h2>'+esc(ult(V.album))+'</h2></div>');t.firstElementChild.onclick=()=>{V.album=null;V.sub='albuns';desenha()};corpo.append(t);e=grade()}
   else if(V.sub==='albuns')e=albuns();else{if(V.tipo==='tudo'&&!q){const m=neste();if(m)corpo.append(m)}e=grade()}
@@ -272,12 +351,13 @@ function desenha(fica){if(!pronto)return;const y=scrollY;L=null;fila.length=0;ba
   if(V.artista!==null&&(V.mus==='todas')){const t=no('<div class="trilha"><button class="ic" aria-label="Voltar aos artistas">'+ic('volta')+'</button><h2>'+esc(V.nomeArt)+'</h2></div>');t.firstElementChild.onclick=()=>{V.artista=null;V.mus='artistas';desenha()};corpo.append(t)}
   e=V.mus==='retro'?retro():V.mus==='artistas'?artistas():listaMus();
   e??=q?vazio('nota','Nada encontrado','Tente outro nome.'):V.mus==='fav'?vazio('coracao','Nenhuma favorita ainda','Toque no coração ao lado de uma música.'):V.mus==='mais'?vazio('nota','Ainda sem contagem','As músicas que você ouvir aqui aparecem em ordem.'):vazio('nota','Nenhuma música aqui','Coloque arquivos MP3 na pasta para ouvir por aqui.')}
+ else if(G.aba==='arquivos')e=V.lixo?lixeira():arquivos();
  else e=documentos()??vazio('doc',q?'Nada encontrado':'Nenhum documento aqui',q?'Tente outro nome.':'PDFs, aplicativos e outros arquivos da pasta aparecem aqui.');
  corpo.append(e);montaRegua();scrollTo(0,fica?y:0);pinta()}
 async function carrega(){const b=$('#atualiza');if(!C){corpo.append(vazio('cadeado','Abra pelo ORBE','Esta página mostra os arquivos da pasta do cartão, e só funciona dentro do ORBE.'));$('#topo').hidden=true;return}
  b.classList.add('gira');b.disabled=true;if(!pronto){corpo.textContent='';corpo.append(vazio('pasta','Lendo a pasta…','Na primeira vez leva um pouco mais, para reconhecer datas e músicas.'))}
  try{const r=await C.lista();if(!r.configurado){pronto=false;filtros.hidden=true;corpo.textContent='';corpo.append(vazio('disco','A pasta não está neste endereço','Os arquivos do cartão ficam só nos seus aparelhos. Abra o ORBE instalado no computador ou no celular e confira se a pasta <b>cartão sd</b> está no lugar.',['Tentar de novo',carrega]));return}
-  itens=r.itens.sort((a,b)=>b.d-a.d);mapa=new Map(itens.map(i=>[i.id,i]));
+  itens=r.itens.sort((a,b)=>b.d-a.d);mapa=new Map(itens.map(i=>[i.id,i]));pastas=r.pastas??[...new Set(itens.flatMap(i=>{const l=[];for(let p=i.p;p;p=pai(p))l.push(p);return l}))];
   try{esc_=await C.escutas();erroEscutas=false}catch(e){erroEscutas=true}
   som=await C.estado().catch(()=>som);junta(som.escuta);conta();const era=pronto;pronto=true;desenha(era);setTimeout(aquece,4000)}
  catch(e){if(pronto){aviso(e.message);return}corpo.textContent='';corpo.append(e.message==='sem-permissao'?vazio('cadeado','Falta permitir','Esta página precisa da sua permissão para mostrar os arquivos do cartão.',['Permitir',carrega]):vazio('disco','Não deu para abrir a pasta',esc(e.message),['Tentar de novo',carrega]))}
@@ -285,11 +365,12 @@ async function carrega(){const b=$('#atualiza');if(!C){corpo.append(vazio('cadea
 function junta(e){if(!e)return;const k=esc_.findIndex(x=>x[0]===e[0]&&x[1]===e[1]);if(k<0)esc_.push(e);else if(e[2]>esc_[k][2])esc_[k]=e}
 
 // ---------- ações ----------
-document.querySelectorAll('[data-aba]').forEach(b=>b.onclick=()=>{G.aba=b.dataset.aba;guarda();$('#q').value='';V.album=V.artista=null;desenha()});
+document.querySelectorAll('[data-aba]').forEach(b=>b.onclick=()=>{G.aba=b.dataset.aba;guarda();$('#q').value='';V.album=V.artista=V.lixo=null;V.dir='';escolher(false);desenha()});
 let tq;$('#q').oninput=()=>{clearTimeout(tq);$('#limpa').hidden=!$('#q').value;tq=setTimeout(()=>desenha(),160)};$('#limpa').onclick=()=>{$('#q').value='';desenha();$('#q').focus()};$('#atualiza').onclick=()=>carrega();
-filtros.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.z){G.tam=Math.min(2,Math.max(0,G.tam+ +b.dataset.z));guarda();desenha();return}V[b.dataset.g]=b.dataset.v;if(b.dataset.g==='sub')V.album=null;if(b.dataset.g==='mus')V.artista=null;desenha()};
+filtros.onclick=e=>{const b=e.target.closest('button');if(!b)return;if('escolher'in b.dataset){escolher(!S);return}if(S)escolher(false);if(b.dataset.z){G.tam=Math.min(2,Math.max(0,G.tam+ +b.dataset.z));guarda();desenha();return}V[b.dataset.g]=b.dataset.v;if(b.dataset.g==='sub')V.album=null;if(b.dataset.g==='mus')V.artista=null;desenha()};
 filtros.onchange=corpo.onchange=e=>{const k=e.target.dataset.s;if(!k)return;V[k]=e.target.value;if(k==='ord'){G.ord=V.ord;guarda()}desenha()};
 corpo.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.dir!==undefined){V.dir=d.dir;$('#q').value='';desenha();return}if(d.a!==undefined){abreArq(+d.a);return}if(d.arq!==undefined){menuArq(d.arq);return}if('nova'in d){novaPasta(V.dir);return}if('lixo'in d){abreLixo();return}if('sailixo'in d){V.lixo=null;desenha();return}if(d.restaura){restaura([d.restaura]);return}if(d.esvazia!==undefined){esvazia(d.esvazia);return}
  if(d.id){ver(visiveis,visiveis.findIndex(i=>i.id===d.id));return}
  if(d.k!==undefined){const i=tocaveis[+d.k];if(som.id===i.id)pedir(C.alternar());else pedir(C.tocar(tocaveis.map(faixa),+d.k));return}
  if(d.ac)pedir(C.tocar(tocaveis.map(faixa),d.ac==='alea'?-1:0,d.ac==='alea'));
@@ -299,12 +380,13 @@ corpo.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.data
  if(d.per){V.per=d.per;V.ref=new Date();desenha()}if(d.anda){const r=V.ref;V.ref=V.per==='mes'?new Date(r.getFullYear(),r.getMonth()+ +d.anda,1):new Date(r.getFullYear()+ +d.anda,0,1);desenha()}};
 function favorita(id,s){if(s)G.fav[id]=1;else delete G.fav[id];guarda()}
 const jan=$('#jan');jan.onclick=e=>{if(e.target===jan)jan.close()};
-function opcoes(i){jan.innerHTML='<h2>'+esc(tit(i))+'</h2><div class="menu"><button data-o="seguir">'+ic('fila')+'Tocar em seguida</button>'+(art(i)?'<button data-o="art">'+ic('nota')+'Ver tudo de '+esc(art(i))+'</button>':'')+'<button data-o="nome">'+ic('lapis')+'Corrigir nome e artista</button><button data-o="baixa">'+ic('baixa')+'Baixar</button></div>';
- $('.menu',jan).onclick=e=>{const o=e.target.closest('button')?.dataset.o;if(!o)return;if(o==='nome'){corrige(i);return}jan.close();if(o==='seguir'){pedir(C.seguir(faixa(i)));aviso('Vai tocar em seguida.')}if(o==='baixa')pedir(C.baixar(i.id));if(o==='art'){V.artista=sem(art(i));V.nomeArt=art(i);V.mus='todas';$('#q').value='';desenha()}};jan.showModal()}
+function opcoes(i){jan.innerHTML='<h2>'+esc(tit(i))+'</h2><div class="menu"><button data-o="seguir">'+ic('fila')+'Tocar a seguir</button>'+(art(i)?'<button data-o="art">'+ic('nota')+'Ver tudo de '+esc(art(i))+'</button>':'')+'<button data-o="nome">'+ic('lapis')+'Corrigir música e artista</button><button data-o="baixa">'+ic('baixa')+'Baixar</button>'+(M?'<hr>'+ACOES(cam(i)):'')+'</div>';
+ $('.menu',jan).onclick=e=>{const o=e.target.closest('button')?.dataset.o;if(!o||acaoDe(o,cam(i)))return;if(o==='nome'){corrige(i);return}jan.close();if(o==='seguir')seguir([i]);if(o==='baixa')pedir(C.baixar(i.id));if(o==='art'){V.artista=sem(art(i));V.nomeArt=art(i);V.mus='todas';$('#q').value='';desenha()}};jan.showModal()}
 function corrige(i){jan.innerHTML='<h2>Corrigir nome e artista</h2><form method="dialog"><label>Música<input name="t" maxlength="200" required></label><label>Artista<input name="a" maxlength="200"></label><div class="acoes">'+(G.nomes[i.id]?'<button type="button" class="bt" data-volta>Usar o original</button>':'')+'<button type="button" class="bt" data-x>Cancelar</button><button class="bt p">Salvar</button></div></form>';
  const f=$('form',jan);f.t.value=tit(i);f.a.value=art(i);f.t.focus();f.t.select();$('[data-x]',f).onclick=()=>jan.close();const v=$('[data-volta]',f);if(v)v.onclick=()=>{delete G.nomes[i.id];guarda();jan.close();desenha(true)};
  f.onsubmit=()=>{const t=f.t.value.trim();if(t){G.nomes[i.id]={t,a:f.a.value.trim()};guarda();desenha(true)}}}
 addEventListener('orbe:tocador',e=>{const a=som;som=e.detail;junta(som.escuta);conta();document.querySelectorAll('.mus').forEach(m=>{m.classList.toggle('on',m.dataset.m===som.id);m.classList.toggle('tocando',som.tocando)});if(a.id!==som.id&&G.aba==='musicas'&&V.mus==='retro')desenha(true)});
+addEventListener('orbe:arquivo',e=>{const i=mapa.get(e.detail.id);if(i)e.detail.acao==='exclui'?exclui([cam(i)]):menuArq(cam(i))});
 addEventListener('orbe:favorito',e=>{favorita(e.detail.id,e.detail.sim);const m=document.querySelector('.mini[data-id="'+e.detail.id+'"]');if(m){$('.co',m)?.remove();if(e.detail.sim)m.append(no('<span class="co">'+ic('coracao')+'</span>'))}});
 const dica=$('#dica'),mostra=e=>{const b=e.target.closest?.('[data-dica]');dica.hidden=!b;if(b){const r=b.getBoundingClientRect();dica.textContent=b.dataset.dica;dica.style.left=Math.min(innerWidth-70,Math.max(70,r.left+r.width/2))+'px';dica.style.top=Math.max(40,r.top-4)+'px'}};
 corpo.addEventListener('pointerover',mostra);corpo.addEventListener('focusin',mostra);corpo.addEventListener('pointerleave',()=>dica.hidden=true);

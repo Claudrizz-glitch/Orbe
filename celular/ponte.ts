@@ -8,6 +8,8 @@ export interface Ponte {
   le(caminho: string): Promise<Uint8Array | null>;
   copia(de: string, para: string): Promise<void>;
   apaga(caminho: string): Promise<void>;
+  /** A pasta "cartão sd": ver Disco em sincronia/pasta.mjs. */
+  disco(pedido: Record<string, unknown>): Promise<unknown>;
   /** Página em branco de um ORBE novo (pasta modelos/). */
   modelo(nome: string): Promise<Uint8Array>;
 }

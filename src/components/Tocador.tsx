@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { alternar, alternarAleatorio, alternarRepetir, anterior, capaHref, definirVolume, enviarEscutas, fechar, irPara, proxima, pularPara, useTocador, type EstadoTocador } from '@/lib/client/tocador';
+import { alternar, alternarAleatorio, alternarRepetir, anterior, capaHref, definirVolume, enviarEscutas, fechar, irPara, proxima, pularPara, tirarDaFila, useTocador, type EstadoTocador } from '@/lib/client/tocador';
 import { IconAleatorio, IconAnterior, IconChevron, IconClose, IconLista, IconNota, IconPausa, IconProxima, IconRepetir, IconTocar, IconVolume } from './ui/Icons';
 
 const relogio = (s: number) => { const t = Math.max(0, Math.floor(s || 0)), h = Math.floor(t / 3600); return `${h ? `${h}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}` : Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
@@ -48,10 +48,13 @@ function Fila({ e }: { e: EstadoTocador }) {
   return (
     <ol className="toc__fila">
       {l.map((f, i) => (
-        <li key={`${f.id}-${ini + i}`}>
+        <li key={`${f.id}-${ini + i}`} className={f.seg ? 'is-seg' : ''}>
+          {f.seg && !l[i - 1]?.seg && <h3>A seguir</h3>}
+          {!f.seg && l[i - 1]?.seg && <h3>Depois, da lista</h3>}
           <button className={ini + i === e.pos ? 'is-atual' : ''} onClick={() => pularPara(ini + i)}>
             <Capa id={f.id} className="toc__capa--p" /><span className="toc__nome"><b>{f.ti}</b><small>{f.a}</small></span><small>{f.dur ? relogio(f.dur) : ''}</small>
           </button>
+          {ini + i > e.pos && <button className="icon-btn toc__tira" onClick={() => tirarDaFila(ini + i)} aria-label={`Tirar ${f.ti} da fila`} title="Tirar da fila"><IconClose size={15} /></button>}
         </li>
       ))}
       {ini + l.length < e.fila.length && <li className="toc__mais">e mais {e.fila.length - ini - l.length}</li>}
