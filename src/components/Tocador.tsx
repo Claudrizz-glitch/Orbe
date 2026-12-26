@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { alternar, alternarAleatorio, alternarRepetir, anterior, capaHref, definirVolume, enviarEscutas, fechar, irPara, proxima, pularPara, tirarDaFila, useTocador, type EstadoTocador } from '@/lib/client/tocador';
+import { artistasDe } from '@/lib/cartao';
+import { pedirArtista } from '@/lib/client/cartao';
+import { alternar, alternarAleatorio, alternarRepetir, anterior, capaHref, definirVolume, enviarEscutas, fechar, irPara, nomesArtistas, proxima, pularPara, tirarDaFila, useTocador, type EstadoTocador } from '@/lib/client/tocador';
 import { IconAleatorio, IconAnterior, IconChevron, IconClose, IconLista, IconNota, IconPausa, IconProxima, IconRepetir, IconTocar, IconVolume } from './ui/Icons';
 
 const relogio = (s: number) => { const t = Math.max(0, Math.floor(s || 0)), h = Math.floor(t / 3600); return `${h ? `${h}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}` : Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
@@ -52,7 +54,7 @@ function Fila({ e }: { e: EstadoTocador }) {
           {f.seg && !l[i - 1]?.seg && <h3>A seguir</h3>}
           {!f.seg && l[i - 1]?.seg && <h3>Depois, da lista</h3>}
           <button className={ini + i === e.pos ? 'is-atual' : ''} onClick={() => pularPara(ini + i)}>
-            <Capa id={f.id} className="toc__capa--p" /><span className="toc__nome"><b>{f.ti}</b><small>{f.a}</small></span><small>{f.dur ? relogio(f.dur) : ''}</small>
+            <Capa id={f.id} className="toc__capa--p" /><span className="toc__nome"><b>{f.ti}</b><small>{nomesArtistas(f.a)}</small></span><small>{f.dur ? relogio(f.dur) : ''}</small>
           </button>
           {ini + i > e.pos && <button className="icon-btn toc__tira" onClick={() => tirarDaFila(ini + i)} aria-label={`Tirar ${f.ti} da fila`} title="Tirar da fila"><IconClose size={15} /></button>}
         </li>
@@ -63,7 +65,7 @@ function Fila({ e }: { e: EstadoTocador }) {
 }
 
 /** Barra de música no rodapé e, ao tocar nela, a tela cheia com a capa e a fila. */
-export function Tocador() {
+export function Tocador({ onAbrirCanal }: { onAbrirCanal: (id: string) => void }) {
   const e = useTocador();
   const [aberto, setAberto] = useState(false);
   const botao = useRef<HTMLButtonElement>(null);
@@ -80,7 +82,7 @@ export function Tocador() {
     <section className="toc" aria-label="Tocador de música">
       <button ref={botao} className="toc__faixa" onClick={() => setAberto(true)} title="Abrir o tocador">
         <Capa key={f.id} id={f.id} className="" />
-        <span className="toc__nome"><b>{f.ti}</b><small>{e.erro ?? (f.a || 'Artista não informado')}</small></span>
+        <span className="toc__nome"><b>{f.ti}</b><small>{e.erro ?? (nomesArtistas(f.a) || 'Artista não informado')}</small></span>
       </button>
       <div className="toc__meio"><Controles e={e} /><Barra key={f.id} e={e} /></div>
       <div className="toc__fim">
@@ -95,7 +97,7 @@ export function Tocador() {
           <div className="tocg__corpo">
             <div className="tocg__agora">
               <Capa key={f.id} id={f.id} className="toc__capa--g" />
-              <h2>{f.ti}</h2><p>{e.erro ?? (f.a || 'Artista não informado')}</p>
+              <h2>{f.ti}</h2><p>{e.erro ?? (f.a ? artistasDe(f.a).map((a, i) => <Fragment key={a}>{i > 0 && ', '}{f.canal ? <button className="tocg__art" onClick={() => { setAberto(false); onAbrirCanal(f.canal!); pedirArtista(f.canal!, a); }} title={`Ver tudo de ${a}`}>{a}</button> : a}</Fragment>) : 'Artista não informado')}</p>
               <Barra key={`g${f.id}`} e={e} /><Controles e={e} grande />
             </div>
             <Fila e={e} />

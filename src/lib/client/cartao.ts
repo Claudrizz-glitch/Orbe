@@ -1,6 +1,6 @@
 'use client';
 
-import type { Escuta, ItemCartao } from '../cartao';
+import { artistasDe, type Escuta, type Ficha, type ItemCartao } from '../cartao';
 import { api } from './api';
 import { arquivosMudaram, aSeguir, alternar, escutaAtual, estadoTocador, ouvirTocador, tocar, type Faixa } from './tocador';
 
@@ -12,7 +12,8 @@ let canais = new Set<string>();
 let carregado: Promise<Resposta> | null = null;
 function carregar(denovo = false): Promise<Resposta> {
   if (denovo || !carregado) {
-    const p = (carregado = api<Resposta>('/api/cartao').then((r) => {
+    const p = (carregado = Promise.all([api<Resposta>('/api/cartao'), api<{ fichas: Record<string, Ficha> }>('/api/cartao/fichas').catch(() => ({ fichas: {} as Record<string, Ficha> }))]).then(([r, { fichas }]) => {
+      for (const i of r.itens) { const f = i.tp === 'audio' && Object.hasOwn(fichas, i.id) ? fichas[i.id] : null; if (f) { i.ti = f.t; i.a = f.a; i.g = f.g; } }
       itens = new Map(r.itens.map((i) => [i.id, i])); canais = new Set(r.canais);
       return r;
     }));
@@ -59,9 +60,9 @@ function quadro(id: string): Promise<Blob | null> {
   });
 }
 
-const faixas = (l: unknown): Faixa[] => (Array.isArray(l) ? l : []).slice(0, 5000).flatMap((x: Partial<Faixa>) => {
+const faixas = (l: unknown, canal: string): Faixa[] => (Array.isArray(l) ? l : []).slice(0, 5000).flatMap((x: Partial<Faixa>) => {
   const i = itens.get(String(x?.id));
-  return i?.tp === 'audio' ? [{ id: i.id, ti: String(x.ti || i.ti || i.n).slice(0, 300), a: String(x.a ?? i.a ?? '').slice(0, 300), dur: i.dur ?? 0 }] : [];
+  return i?.tp === 'audio' ? [{ id: i.id, ti: String(x.ti || i.ti || i.n).slice(0, 300), a: artistasDe(String(x.a ?? i.a ?? '').slice(0, 300)).join('; '), dur: i.dur ?? 0, canal }] : [];
 });
 
 export interface PedidoVisor { itens: ItemCartao[]; inicio: number; fav: Set<string>; mexe?: boolean }
@@ -130,13 +131,20 @@ export async function pedidoCartao(acao: string, a: Record<string, unknown>, ctx
       return true;
     }
     case 'baixar': baixar(id); return true;
-    case 'tocar': tocar(faixas(a.faixas), Number(a.inicio ?? 0), typeof a.aleatorio === 'boolean' ? a.aleatorio : undefined); return true;
-    case 'seguir': return aSeguir(faixas(Array.isArray(a.faixa) ? a.faixa : [a.faixa]));
+    case 'tocar': tocar(faixas(a.faixas, ctx.canal), Number(a.inicio ?? 0), typeof a.aleatorio === 'boolean' ? a.aleatorio : undefined); return true;
+    case 'seguir': return aSeguir(faixas(Array.isArray(a.faixa) ? a.faixa : [a.faixa], ctx.canal));
     case 'alternar': alternar(); return true;
+    case 'artista': { const n = pedido?.canal === ctx.canal ? pedido.nome : null; if (n) pedido = null; return n; }
     case 'estado': return resumoTocador();
     default: throw new Error('Pedido desconhecido.');
   }
 }
+// No tocador, a pessoa tocou no nome de um artista: a página de onde a música veio mostra tudo dele.
+// O pedido fica guardado até a página buscar, porque ela pode ainda estar abrindo.
+let pedido: { canal: string; nome: string } | null = null;
+const esperam = new Set<() => void>();
+export function pedirArtista(canal: string, nome: string) { pedido = { canal, nome }; esperam.forEach((f) => f()); }
+export const ouvirArtista = (f: () => void) => { esperam.add(f); return () => { esperam.delete(f); }; };
 export const podeVerCartao = (canal: string) => canais.has(canal);
 
 export function baixar(id: string) {

@@ -31,6 +31,7 @@
 .tocg__corpo { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; padding: 10px 5vw 30px; }
 .tocg__agora { align-self: center; justify-self: center; width: min(100%, 440px); display: grid; justify-items: center; text-align: center; }
 .tocg__agora h2 { margin: 24px 0 4px; font-size: 1.35rem; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; } .tocg__agora p { margin: 0 0 18px; color: var(--text-soft); }
+.tocg__art { padding: 4px 2px; color: inherit; font: inherit; border-radius: 6px; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; } .tocg__art:hover, .tocg__art:focus-visible { color: var(--text); text-decoration-color: currentColor; }
 .tocg__agora .toc__barra { width: 100%; }
 .toc__fila { list-style: none; margin: 0; padding: 0 4px; overflow-y: auto; }
 .toc__fila li { display: flex; align-items: center; flex-wrap: wrap; } .toc__fila h3 { flex-basis: 100%; margin: 12px 10px 4px; font-size: .78rem; font-weight: 600; color: var(--text-soft); }

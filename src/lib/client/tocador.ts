@@ -1,15 +1,16 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import type { Escuta } from '../cartao';
+import { artistasDe, type Escuta } from '../cartao';
 
 /**
  * Tocador de música do ORBE. Um áudio só, fora das páginas: continua tocando ao trocar de canal.
  * Conta o tempo realmente ouvido (avançar a música não conta) e grava em /api/cartao/escutas;
  * sem conexão, as escutas ficam no aparelho e sobem depois.
  */
-/** seg: a pessoa pediu para tocar a seguir (vem antes do resto da lista, na ordem dos pedidos). */
-export interface Faixa { id: string; ti: string; a: string; dur: number; seg?: boolean }
+/** seg: a pessoa pediu para tocar a seguir (vem antes do resto da lista, na ordem dos pedidos). a: artistas separados por "; ". canal: a página de onde veio. */
+export interface Faixa { id: string; ti: string; a: string; dur: number; seg?: boolean; canal?: string }
+export const nomesArtistas = (a: string) => artistasDe(a).join(', ');
 export type Repetir = 'nao' | 'todas' | 'uma';
 export interface EstadoTocador {
   fila: Faixa[]; pos: number; tocando: boolean; tempo: number; dur: number;
@@ -124,7 +125,7 @@ function tocarPos(pos: number) {
   a.src = `/api/cartao/arquivo/${f.id}`;
   mudar({ pos, tempo: 0, dur: f.dur, erro: null, tocando: true });
   if ('mediaSession' in navigator && 'MediaMetadata' in window) {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: f.ti, artist: f.a, artwork: [{ src: capaHref(f.id), sizes: '360x360', type: 'image/webp' }] });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: f.ti, artist: nomesArtistas(f.a), artwork: [{ src: capaHref(f.id), sizes: '360x360', type: 'image/webp' }] });
   }
   a.play().catch((e: Error) => { if (e.name === 'NotAllowedError') mudar({ tocando: false }); });
 }

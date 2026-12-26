@@ -17,7 +17,7 @@ import { FileViewer, viewKind } from './FileViewer';
 import type { Attachment } from '@/lib/types';
 import { SANDBOX, fileHref } from './FileViewer';
 import { estaOffline, notarResposta } from '@/lib/client/offline';
-import { ouvirResumo, pedidoCartao, podeVerCartao, type PedidoVisor } from '@/lib/client/cartao';
+import { ouvirArtista, ouvirResumo, pedidoCartao, podeVerCartao, type PedidoVisor } from '@/lib/client/cartao';
 import { VisorCartao } from './VisorCartao';
 import { MARCA, atualizarCopiaPagina, jsonSeguro } from '@/lib/client/copiaPagina';
 
@@ -282,7 +282,8 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
     };
     window.addEventListener('message', onMsg);
     const semTocador = ouvirResumo((r) => { if (podeVerCartao(channel.id)) avisarPagina('tocador', r); });
-    return () => { semFila(); semTocador(); document.removeEventListener('pointerdown', reabrirAgora); window.removeEventListener('message', onMsg); if (timer) { clearTimeout(timer); flush(); } };
+    const semArtista = ouvirArtista(() => { if (podeVerCartao(channel.id)) avisarPagina('artista', null); });
+    return () => { semFila(); semTocador(); semArtista(); document.removeEventListener('pointerdown', reabrirAgora); window.removeEventListener('message', onMsg); if (timer) { clearTimeout(timer); flush(); } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [channel.id]);
 

@@ -1,4 +1,4 @@
-import { alternar, alternarAleatorio, alternarRepetir, anterior, estadoTocador, fechar, irPara, ouvirTocador, proxima } from '../src/lib/client/tocador';
+import { alternar, alternarAleatorio, alternarRepetir, anterior, estadoTocador, fechar, irPara, nomesArtistas, ouvirTocador, proxima } from '../src/lib/client/tocador';
 
 /**
  * O WebView do Android não mostra a música na notificação nem na tela bloqueada. Aqui o tocador conta ao aplicativo o que está tocando
@@ -12,7 +12,7 @@ export function ligaMusica() {
     do {
       pendente = false;
       const e = estadoTocador(), f = e.fila[e.pos];
-      const corpo = f ? { id: f.id, ti: f.ti, a: f.a, dur: e.dur || f.dur, tempo: e.tempo, tocando: e.tocando, aleatorio: e.aleatorio, repetir: e.repetir } : {};
+      const corpo = f ? { id: f.id, ti: f.ti, a: nomesArtistas(f.a), dur: e.dur || f.dur, tempo: e.tempo, tocando: e.tocando, aleatorio: e.aleatorio, repetir: e.repetir } : {};
       await fetch('/api/celular/tocador', { method: 'POST', body: JSON.stringify(corpo) }).catch(() => {});
     } while (pendente);
     mandando = false;

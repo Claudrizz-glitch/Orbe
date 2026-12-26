@@ -83,7 +83,7 @@ export function MainPanel(p: Props) {
           )}
         </div>
       )}
-      <Tocador />
+      <Tocador onAbrirCanal={p.onOpenChannel} />
     </main>
   );
 }
