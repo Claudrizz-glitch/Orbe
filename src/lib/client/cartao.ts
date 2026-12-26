@@ -111,13 +111,15 @@ export async function salvarEdicao(i: ItemCartao, b: Blob, ext: string, modo: Mo
   if (b.size > 47 << 20) throw new Error('O arquivo ficou grande demais para salvar.');
   const de = crypto.randomUUID(), e = await fetch(`/api/cartao/entrada/${de}`, { method: 'PUT', body: await b.arrayBuffer(), credentials: 'same-origin' });
   if (!e.ok) throw new Error((await e.json().catch(() => null))?.error ?? 'Não consegui salvar.');
-  const r = await api<{ id: string }>('/api/cartao/mexer', { method: 'POST', body: { acao: 'salva', p: i.p ? `${i.p}/${i.n}` : i.n, de, ext, modo, ...(i.tp === 'foto' ? { mt: i.d } : {}) } });
-  semMini.delete(r.id); await carregar(true);
-  const n = itens.get(r.id); if (!n) throw new Error('O arquivo foi salvo, mas não apareceu na lista. Atualize o Gerenciador.');
+  const r = await api<{ p: string; id: string; t: number }>('/api/cartao/mexer', { method: 'POST', body: { acao: 'salva', p: i.p ? `${i.p}/${i.n}` : i.n, de, ext, modo, ...(i.tp === 'foto' ? { mt: i.d } : {}) } });
+  // Reler a pasta inteira demora no celular: o arquivo novo já entra na lista, e a releitura vem depois
+  const n: ItemCartao = { ...i, id: r.id, n: r.p.slice(r.p.lastIndexOf('/') + 1), t: r.t, ...(i.tp === 'foto' ? {} : { d: Date.now() }) };
+  semMini.delete(r.id); itens.set(r.id, n); carregado = null;
   return n;
 }
 /** Envia arquivos para outros programas. No Windows, quando a janela de compartilhar não serve, o arquivo fica copiado para colar. */
 export async function compartilhar(ids: string[]): Promise<'aberto' | 'copiado' | 'cancelado'> {
+  if (!ids.some((x) => itens.has(x))) await carregar(); // do tocador, o Gerenciador pode nem ter sido aberto
   const l = ids.map((x) => itens.get(x)).filter((x) => !!x);
   if (!l.length) throw new Error('O arquivo não está mais na pasta.');
   if (aparelho() === 'celular') {

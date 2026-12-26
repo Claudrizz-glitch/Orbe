@@ -143,7 +143,7 @@ export function VisorCartao({ pedido, onClose, onMexer }: { pedido: PedidoVisor;
         <nav className="vis__acoes" aria-label="Ações do arquivo">
         <button className="icon-btn" onClick={envia} aria-label="Compartilhar" title="Compartilhar"><IconCompartilhar size={18} /><small>Enviar</small></button>
         {pedido.mexe && editavel(i) && <button className="icon-btn" onClick={() => { setFicha(false); setEditando(true); }} aria-label="Editar" title="Editar"><IconEdit size={18} /><small>Editar</small></button>}
-        <button className="icon-btn" onClick={() => setFicha(!ficha)} aria-pressed={ficha} aria-label="Propriedades" title="Propriedades"><IconInfo size={18} /><small>Detalhes</small></button>
+        <button className="icon-btn" onClick={() => setFicha(!ficha)} aria-expanded={ficha} aria-label="Propriedades" title="Propriedades"><IconInfo size={18} /><small>Detalhes</small></button>
         {onde === 'windows' ? <button className="icon-btn" onClick={() => void noWindows('mostrar', [i.id]).catch((e: Error) => toast.error(e.message))} aria-label="Mostrar na pasta" title="Mostrar na pasta do Windows"><IconFolder size={18} /></button>
           : onde === 'web' && <button className="icon-btn" onClick={() => baixar(i.id)} aria-label="Baixar" title="Baixar"><IconDownload size={18} /><small>Baixar</small></button>}
         {pedido.mexe && <button className="icon-btn" onClick={() => onMexer('exclui', i.id)} aria-label="Excluir" title="Excluir"><IconTrash size={18} /><small>Excluir</small></button>}

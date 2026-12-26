@@ -3,9 +3,10 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { artistasDe } from '@/lib/cartao';
-import { pedirArtista } from '@/lib/client/cartao';
+import { COPIADO, compartilhar, pedirArtista } from '@/lib/client/cartao';
 import { alternar, alternarAleatorio, alternarRepetir, anterior, capaHref, definirVolume, enviarEscutas, fechar, irPara, nomesArtistas, proxima, pularPara, tirarDaFila, useTocador, type EstadoTocador } from '@/lib/client/tocador';
-import { IconAleatorio, IconAnterior, IconChevron, IconClose, IconLista, IconNota, IconPausa, IconProxima, IconRepetir, IconTocar, IconVolume } from './ui/Icons';
+import { useToast } from './ui/Toasts';
+import { IconAleatorio, IconAnterior, IconChevron, IconClose, IconCompartilhar, IconLista, IconNota, IconPausa, IconProxima, IconRepetir, IconTocar, IconVolume } from './ui/Icons';
 
 const relogio = (s: number) => { const t = Math.max(0, Math.floor(s || 0)), h = Math.floor(t / 3600); return `${h ? `${h}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}` : Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 
@@ -66,7 +67,7 @@ function Fila({ e }: { e: EstadoTocador }) {
 
 /** Barra de música no rodapé e, ao tocar nela, a tela cheia com a capa e a fila. */
 export function Tocador({ onAbrirCanal }: { onAbrirCanal: (id: string) => void }) {
-  const e = useTocador();
+  const e = useTocador(), toast = useToast();
   const [aberto, setAberto] = useState(false);
   const botao = useRef<HTMLButtonElement>(null);
   const f = e.fila[e.pos];
@@ -93,7 +94,8 @@ export function Tocador({ onAbrirCanal }: { onAbrirCanal: (id: string) => void }
       {aberto && createPortal(
         <div className="tocg" role="dialog" aria-modal="true" aria-label="Tocando agora">
           <div className="tocg__fundo" style={{ backgroundImage: `url(${capaHref(f.id)})` }} />
-          <header><button className="icon-btn" autoFocus onClick={() => setAberto(false)} aria-label="Recolher"><IconChevron size={22} /></button><span>Tocando agora</span><small>{e.pos + 1} de {e.fila.length}</small></header>
+          <header><button className="icon-btn" autoFocus onClick={() => setAberto(false)} aria-label="Recolher"><IconChevron size={22} /></button><span>Tocando agora</span><small>{e.pos + 1} de {e.fila.length}</small>
+            <button className="icon-btn" onClick={() => void compartilhar([f.id]).then((r) => { if (r === 'copiado') toast.success(COPIADO); }).catch((x: Error) => toast.error(x.message))} aria-label="Compartilhar esta música" title="Compartilhar"><IconCompartilhar size={20} /></button></header>
           <div className="tocg__corpo">
             <div className="tocg__agora">
               <Capa key={f.id} id={f.id} className="toc__capa--g" />
