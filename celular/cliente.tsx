@@ -22,5 +22,6 @@ async function abre() {
   return false;
 };
 ligaRede();
-ligaDownloads();
-abre().catch((e: Error) => { const d = document.getElementById('orbe')!; d.textContent = `Não foi possível abrir o ORBE deste celular. ${e.message}`; d.style.padding = '30px'; });
+// No computador o navegador já sabe baixar
+if ((window as unknown as { __orbe?: string }).__orbe === 'celular') ligaDownloads();
+abre().catch((e: Error) => { const d = document.getElementById('orbe')!; d.textContent = `Não foi possível abrir o ORBE deste aparelho. ${e.message}`; d.style.padding = '30px'; });

@@ -138,7 +138,7 @@ export function PageView({ channel, onChannelUpdated, onConvertToChat, onOpenDra
         if (pend) setSaveState('offline');
         setDoc(prepararOutras(pronto.html));
       })
-      .catch((e) => { if (vivo) setDocErr((e as Error).message === 'erro' ? 'Não foi possível abrir a página.' : '__rede' in window ? 'O ORBE deste celular não respondeu.' : 'Sem conexão, e esta página ainda não foi aberta neste aparelho.'); });
+      .catch((e) => { if (vivo) setDocErr((e as Error).message === 'erro' ? 'Não foi possível abrir a página.' : '__orbe' in window ? 'O ORBE deste aparelho não respondeu.' : 'Sem conexão, e esta página ainda não foi aberta neste aparelho.'); });
     return () => { vivo = false; };
   }, [src, frameKey]);
   const [showFiles, setShowFiles] = useState(false);

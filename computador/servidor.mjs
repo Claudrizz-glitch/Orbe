@@ -1,0 +1,144 @@
+// O ORBE para Windows: roda de dentro da pasta ORBE, sem instalar nada, sem internet e sem outro servidor.
+//   <pasta ORBE>/programa/servidor.mjs   dados em ../dados, miniaturas em ../miniaturas, arquivos pessoais em ../backup-pessoal
+// Só este computador alcança (127.0.0.1), e só pelo endereço do próprio ORBE.
+import { createServer } from 'node:http'; import { createRequire } from 'node:module'; import { DatabaseSync } from 'node:sqlite';
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'; import * as fs from 'node:fs'; import path from 'node:path';
+import { Readable } from 'node:stream'; import { pipeline } from 'node:stream/promises';
+import { ORBE, FICHA, leFicha } from './abre.mjs';
+
+const aqui = import.meta.dirname, WEB = path.join(aqui, 'web'), dados = path.join(ORBE, 'dados'), arquivos = path.join(dados, 'arquivos'), pessoal = path.join(ORBE, 'backup-pessoal'), minis = path.join(ORBE, 'miniaturas');
+/** O que falhou e quando. Só caminhos, nunca conteúdo. */
+function anota(t) {
+  const f = path.join(ORBE, 'registro.txt'), d = new Date(), z = (n) => String(n).padStart(2, '0');
+  try { if (fs.existsSync(f) && fs.statSync(f).size > 2e5) fs.renameSync(f, path.join(ORBE, 'registro-antigo.txt')); fs.appendFileSync(f, `${z(d.getDate())}/${z(d.getMonth() + 1)} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())} computador: ${String(t).replace(/[\r\n]+/g, ' ').slice(0, 600)}\r\n`); } catch { /* pasta fora */ }
+}
+process.on('uncaughtException', (e) => { anota(e.stack ?? e); console.error(e); process.exit(1); });
+process.on('unhandledRejection', (e) => { anota(e?.stack ?? e); });
+
+// Na dúvida, para: nunca começa um ORBE vazio ao lado de dados que já existem
+const banco = path.join(dados, 'orbe.db');
+if (!fs.existsSync(banco) && fs.existsSync(arquivos) && fs.readdirSync(arquivos).length) throw new Error('A pasta ORBE tem arquivos, mas falta o banco (dados/orbe.db). Nada foi alterado.');
+for (const d of [arquivos, pessoal, minis]) fs.mkdirSync(d, { recursive: true });
+process.env.ORBE_CARTAO = pessoal; process.env.ORBE_MINIATURAS = minis; process.env.NODE_ENV = 'production'; delete process.env.VERCEL;
+
+// ---------- banco e arquivos ----------
+const db = new DatabaseSync(banco);
+// Um programa por vez neste banco; cada gravação só termina quando está mesmo no disco (a pasta pode estar num pendrive)
+db.exec('pragma busy_timeout=3000; pragma locking_mode=exclusive; pragma journal_mode=truncate; pragma synchronous=full; pragma foreign_keys=on; begin exclusive; commit');
+const prontas = new Map();
+function prepara(s) {
+  let q = prontas.get(s); if (q) return q;
+  q = db.prepare(s); q.setReturnArrays(true); if (prontas.size > 300) prontas.clear(); prontas.set(s, q); return q;
+}
+const arquivo = (c) => { if (typeof c !== 'string' || !/^[A-Za-z0-9._\-/ ]+$/.test(c) || c.includes('..') || c.startsWith('/')) throw new Error('Caminho inválido.'); return path.join(arquivos, c); };
+function escreve(f, b, modo) { const h = fs.openSync(f, modo); try { fs.writeFileSync(h, b); fs.fsyncSync(h); } finally { fs.closeSync(h); } }
+const ponte = {
+  /** Tudo ou nada. */
+  async sql(passos) {
+    db.exec('begin immediate');
+    try { const r = passos.map(({ s, p = [] }) => { const q = prepara(s); if (/^select/i.test(s)) return q.all(...p); q.run(...p); return []; }); db.exec('commit'); return r; }
+    catch (e) { if (db.isTransaction) db.exec('rollback'); throw e; }
+  },
+  async grava(c, b, mais) {
+    const f = arquivo(c); fs.mkdirSync(path.dirname(f), { recursive: true });
+    if (mais) escreve(f, b, 'a'); else { escreve(f + '.parcial', b, 'w'); fs.renameSync(f + '.parcial', f); }
+  },
+  le: (c) => fs.promises.readFile(arquivo(c)).catch((e) => { if (e.code === 'ENOENT') return null; throw e; }),
+  async copia(a, b) { await ponte.grava(b, fs.readFileSync(arquivo(a)), false); },
+  async apaga(c) { fs.rmSync(arquivo(c), { force: true }); },
+  async disco() { throw new Error('No computador a pasta é lida direto.'); },
+  async modelo(n) { if (!/^[a-z]+\.html$/.test(n)) throw new Error('modelo'); return fs.promises.readFile(path.join(WEB, 'modelos', n)); },
+};
+const motor = createRequire(import.meta.url)('./motor.cjs'); motor.ligaPonte(ponte); await motor.prepara();
+
+// Uma pasta copiada é outro aparelho: ganha identidade própria, senão os dois se apresentariam como o mesmo na sincronização.
+// "Casa" = número de série do disco + caminho nele. Um pendrive que só mudou de computador (ou de letra) continua sendo o mesmo aparelho.
+{
+  const casa = JSON.stringify({ v: `${BigInt.asUintN(32, fs.statSync(ORBE, { bigint: true }).dev).toString(16)}:${path.relative(path.parse(ORBE).root, ORBE).replaceAll('\\', '/').toLowerCase()}` });
+  const [[tem], [id]] = await ponte.sql([{ s: "select value from settings where key = 'sincronia.casa'" }, { s: "select value from settings where key = 'sincronia.id'" }]);
+  if (tem?.[0] !== casa) {
+    const ja = new Date().toISOString(), poe = 'insert into settings (key, value, updated_at) values (?, ?, ?) on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at';
+    await ponte.sql([{ s: "delete from settings where key like 'sincronia.com.%'" }, { s: poe, p: ['sincronia.id', JSON.stringify({ id: randomUUID() }), ja] }, { s: poe, p: ['sincronia.casa', casa, ja] }]);
+    if (id) anota('esta pasta é uma cópia: passou a ser um aparelho novo na sincronização');
+  }
+}
+
+// ---------- respostas ----------
+const SEGURO = { 'x-frame-options': 'SAMEORIGIN', 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=()' };
+const erro = (r, s, t) => { const b = Buffer.from(JSON.stringify({ error: t })); r.writeHead(s, { ...SEGURO, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': b.length }).end(b); };
+const TIPO = { js: 'text/javascript', css: 'text/css', html: 'text/html', svg: 'image/svg+xml', woff2: 'font/woff2', woff: 'font/woff' };
+function doApp(q, r, n, mais = {}) {
+  const f = path.join(WEB, n); let b; try { b = fs.readFileSync(f); } catch { return erro(r, 404, 'Não encontrado.'); }
+  const e = n.split('.').pop();
+  r.writeHead(200, { ...SEGURO, 'content-type': `${TIPO[e] ?? 'application/octet-stream'}${/js|css|html|svg/.test(e) ? '; charset=utf-8' : ''}`, 'cache-control': n.startsWith('fontes/') ? 'private, max-age=31536000, immutable' : 'no-cache', 'Content-Length': b.length, ...mais }).end(q.method === 'HEAD' ? undefined : b);
+}
+/** Anexos e páginas saem direto do disco, inteiros ou em partes. */
+async function doDisco(q, r, f, cab) {
+  const st = await fs.promises.stat(f).catch(() => null); if (!st?.isFile()) return erro(r, 404, 'O arquivo não está na pasta do ORBE.');
+  let de = 0, ate = st.size - 1, s = 200; const m = /^bytes=(\d*)-(\d*)$/.exec(q.headers.range ?? '');
+  cab['accept-ranges'] = 'bytes';
+  if (m && (m[1] || m[2])) {
+    if (m[1]) { de = +m[1]; if (m[2]) ate = Math.min(ate, +m[2]); } else de = Math.max(0, st.size - +m[2]);
+    if (de > ate) return void r.writeHead(416, { ...SEGURO, 'Content-Range': `bytes */${st.size}` }).end();
+    s = 206; cab['content-range'] = `bytes ${de}-${ate}/${st.size}`;
+  }
+  cab['content-length'] = String(Math.max(0, ate - de + 1)); r.writeHead(s, { ...SEGURO, ...cab });
+  if (q.method === 'HEAD' || !st.size) return void r.end();
+  await pipeline(fs.createReadStream(f, { start: de, end: ate, highWaterMark: 1 << 18 }), r);
+}
+const LIMITE = 48 << 20;
+async function corpo(q) { const p = []; let n = 0; for await (const x of q) { n += x.length; if (n > LIMITE) throw Object.assign(new Error('grande'), { grande: true }); p.push(x); } return Buffer.concat(p); }
+const igual = (a, b) => { const x = Buffer.from(String(a ?? '')), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
+
+// ---------- pedidos ----------
+const antes = leFicha(), chave = antes?.chave ?? randomBytes(32).toString('hex'), sincronia = randomBytes(32).toString('hex'), SINC = '/api/celular/sincronia/';
+let porta, endereco, COOKIE;
+async function pedido(q, r) {
+  if (q.headers.host !== `127.0.0.1:${porta}` || !q.url.startsWith('/')) return erro(r, 403, 'Recusado.');
+  const u = new URL(q.url, endereco), c = u.pathname, le = q.method === 'GET' || q.method === 'HEAD';
+  if (c === '/__orbe') { // o atalho conversa por aqui
+    if (!igual(q.headers['x-orbe'], sincronia)) return erro(r, 403, 'Recusado.');
+    r.writeHead(200, { 'Cache-Control': 'no-store' }).end('orbe'); if (q.method === 'POST') fecha(); return;
+  }
+  if (le && (c === '/' || c === '/login')) return doApp(q, r, 'index.html', { 'cache-control': 'no-store', 'Set-Cookie': `${COOKIE}=${chave}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000` });
+  if (le && /^\/(orbe\.js|orbe\.css|icon\.svg|fontes\/[\w.-]+)$/.test(c)) return doApp(q, r, c.slice(1));
+  if (!c.startsWith('/api/')) return erro(r, 404, 'Não encontrado.');
+  const sinc = c.startsWith(SINC), meu = (q.headers.cookie ?? '').split(';').map((x) => x.trim()).find((x) => x.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1);
+  if (sinc ? !igual(q.headers['x-sincronia'], sincronia) : !igual(meu, chave)) return erro(r, 401, 'Abra pelo atalho do ORBE.');
+  if (!sinc && !le && q.headers.origin !== endereco) return erro(r, 403, 'Recusado.');
+  if (Number(q.headers['content-length'] ?? 0) > LIMITE) return erro(r, 413, 'Grande demais.');
+  const b = await corpo(q);
+  if (c === '/api/celular/registro') { if (q.method === 'POST' && b.length <= 2000) anota('tela: ' + b); return void r.writeHead(200, { 'Content-Type': 'application/json' }).end('{}'); }
+  if (c === '/api/auth/logout') return void r.writeHead(200, { 'Content-Type': 'application/json' }).end('{}');
+  if (c === SINC + 'arquivo') {
+    const n = u.searchParams.get('c'), f = arquivo(n); if (le) return doDisco(q, r, f, { 'content-type': 'application/octet-stream' });
+    const de = Number(u.searchParams.get('de')); if (de > 0 && (fs.statSync(f, { throwIfNoEntry: false })?.size ?? 0) !== de) return erro(r, 400, 'Parte fora de ordem.');
+    await ponte.grava(n, b, de > 0); return void r.writeHead(200).end('{}');
+  }
+  if (c === SINC + 'fim') return void r.writeHead(200).end('{}');
+  const h = Object.fromEntries(Object.entries(q.headers).filter(([k, v]) => k !== 'cookie' && typeof v === 'string'));
+  const x = await motor.atende(q.method === 'HEAD' ? 'GET' : q.method, endereco + q.url, h, b), cab = Object.fromEntries(x.headers), direto = cab['x-orbe-arquivo'];
+  delete cab['x-orbe-arquivo'];
+  if (direto) return doDisco(q, r, arquivo(decodeURIComponent(direto)), cab);
+  if (x.status >= 500) anota(`${q.method} ${c}: ${x.status}`);
+  r.writeHead(x.status, { ...SEGURO, ...cab });
+  if (!x.body || q.method === 'HEAD') { await x.body?.cancel(); return void r.end(); }
+  await pipeline(Readable.fromWeb(x.body), r);
+}
+const servidor = createServer((q, r) => { pedido(q, r).catch((e) => {
+  if (e.code === 'ERR_STREAM_PREMATURE_CLOSE' || e.code === 'ECONNRESET' || r.destroyed) return; // a tela desistiu do pedido
+  anota(`${q.method} ${q.url.split('?')[0]}: ${e.message}`); if (r.headersSent) r.destroy(); else erro(r, e.grande ? 413 : 500, e.grande ? 'Grande demais.' : 'Erro interno no ORBE.');
+}); });
+function fecha() {
+  servidor.close(); setTimeout(() => servidor.closeAllConnections(), 1500).unref();
+  setTimeout(() => { try { db.close(); } catch { /* já fechado */ } const f = leFicha(); if (f?.pid === process.pid) fs.writeFileSync(FICHA, JSON.stringify({ chave, porta })); process.exit(0); }, 1700);
+}
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, fecha);
+
+// A mesma pasta procura sempre a mesma porta: o que o navegador lembra (tema, última página) continua valendo
+const tenta = (n) => new Promise((ok) => { const ruim = () => ok(false); servidor.once('error', ruim); servidor.listen(n, '127.0.0.1', () => { servidor.off('error', ruim); ok(true); }); });
+for (const n of [Number(process.env.ORBE_PORTA) || 0, antes?.porta ?? 0, ...Array.from({ length: 20 }, (_, i) => 47901 + i * 100)].filter(Boolean)) if (await tenta(n)) { porta = n; break; }
+if (!porta) throw new Error('Nenhuma porta livre para o ORBE neste computador.');
+endereco = `http://127.0.0.1:${porta}`; COOKIE = 'orbe_' + porta;
+fs.writeFileSync(FICHA, JSON.stringify({ chave, porta, sincronia, pid: process.pid, pasta: ORBE }), { mode: 0o600 });
+console.log('ORBE em', endereco);

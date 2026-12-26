@@ -18,7 +18,7 @@ import { discoPasta } from '../../../sincronia/disco.mjs';
  */
 const naVercel = !!process.env.VERCEL;
 const RAIZ = path.resolve(/*turbopackIgnore: true*/ process.env.ORBE_CARTAO?.trim() || path.join(/*turbopackIgnore: true*/ process.cwd(), 'backup-pessoal'));
-const CACHE = path.join(/*turbopackIgnore: true*/ process.cwd(), process.env.ORBE_LOCAL_DIR || 'orbe-data', 'cache', 'cartao');
+const CACHE = process.env.ORBE_MINIATURAS?.trim() || path.join(/*turbopackIgnore: true*/ process.cwd(), process.env.ORBE_LOCAL_DIR || 'orbe-data', 'cache', 'cartao');
 const MINI = 360;
 
 const TIPOS: Record<string, [TipoCartao, string]> = {
@@ -48,10 +48,12 @@ function dataDoNome(n: string): number | null {
   const e = /(?<!\d)(1[2-9]\d{11})(?!\d)/.exec(n);
   return e && +e[1] < Date.now() + 2 * 864e5 ? +e[1] : null;
 }
+/** O leitor de imagens não abre caminhos longos do Windows (260 letras): nesses casos recebe o conteúdo. */
+const paraSharp = async (abs: string) => (abs.length < 240 ? abs : fs.readFile(abs));
 async function dataExif(abs: string): Promise<number | null> {
   try {
     const { default: sharp } = await import('sharp');
-    const x = (await sharp(abs, { failOn: 'none' }).metadata()).exif?.toString('latin1');
+    const x = (await sharp(await paraSharp(abs), { failOn: 'none' }).metadata()).exif?.toString('latin1');
     const m = x && /((?:19|20)\d\d):([01]\d):([0-3]\d) ([0-2]\d):([0-5]\d):([0-5]\d)/.exec(x);
     return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime() : null;
   } catch { return null; }
@@ -176,7 +178,7 @@ export async function mini(id: string): Promise<Buffer | null> {
   if (i.tp === 'video' || i.tp === 'doc') return null;
   if (!fazendo.has(id)) fazendo.set(id, comVaga(async () => {
     try {
-      const origem = i.tp === 'audio' ? await capaDoAudio(i.abs, i.t) : i.abs;
+      const origem = i.tp === 'audio' ? await capaDoAudio(i.abs, i.t) : await paraSharp(i.abs);
       if (!origem) return null;
       const b = await reduz(origem);
       await guardaMini(i, b);

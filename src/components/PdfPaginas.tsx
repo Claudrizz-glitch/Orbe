@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 /** No aplicativo do celular a tela não abre PDF: o Android desenha as páginas e elas aparecem aqui, sem internet. */
-export const pdfDoAparelho = () => typeof window !== 'undefined' && '__rede' in window;
+export const pdfDoAparelho = () => typeof window !== 'undefined' && (window as unknown as { __orbe?: string }).__orbe === 'celular';
 
 export function PdfPaginas({ src, nome }: { src: string; nome: string }) {
   const [paginas, setPaginas] = useState<number[] | null>(null);
