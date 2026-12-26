@@ -109,5 +109,8 @@ public class Principal extends Activity {
     w.setBackgroundColor(Color.rgb(16, 15, 24)); return w;
   }
 
-  @Override public void onBackPressed() { if (orbe != null && orbe.canGoBack()) orbe.goBack(); else super.onBackPressed(); }
+  @Override public void onBackPressed() { if (orbe == null) { super.onBackPressed(); return; }
+    if (orbe.canGoBack()) { orbe.goBack(); return; }
+    orbe.evaluateJavascript("!!(window.__voltar && window.__voltar())", v -> { if (!"true".equals(v)) moveTaskToBack(true); });
+  }
 }

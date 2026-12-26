@@ -29,7 +29,7 @@ final class Servidor {
 
   static final class Pedido { int n, vez; boolean aceito; String m, u; Map<String, String> h; byte[] corpo; final CompletableFuture<Resp> r = new CompletableFuture<>(); }
 
-  final Context ctx; final Banco banco; final Cartao cartao; final String chave; private final File registro; private final String chaveSincronia; volatile Principal tela; volatile long ultimaSincronia;
+  final Context ctx; final Banco banco; final Cartao cartao; final String chave; private final Pdf pdf = new Pdf(); private final File registro; private final String chaveSincronia; volatile Principal tela; volatile long ultimaSincronia;
   private volatile String chaveMotor = ""; private volatile String falha; private volatile boolean pronto; private volatile long religado;
   private final ScheduledExecutorService relogio = Executors.newSingleThreadScheduledExecutor();
   private final LinkedBlockingDeque<Pedido> fila = new LinkedBlockingDeque<>(); private final Map<Integer, Pedido> abertos = new ConcurrentHashMap<>();
@@ -110,6 +110,13 @@ final class Servidor {
     if (c.equals("/api/cartao") || c.startsWith("/api/cartao/mini/") || c.startsWith("/api/cartao/arquivo/")) {
       String o = h.get("origin"); if (!m.equals("GET") && !ENDERECO.equals(o)) return Resp.erro(403, "Recusado.");
       return cartao.responde(m, c, h);
+    }
+    if (c.equals("/api/celular/pdf") && m.equals("GET")) {
+      Uri x = Uri.parse(u); String de = String.valueOf(x.getQueryParameter("u")); File f = null;
+      if (de.startsWith("/api/cartao/arquivo/")) { Cartao.Item i = cartao.itens.get(de.substring(20)); if (i != null) f = i.f; }
+      else if (de.startsWith("/api/files/")) f = banco.arquivo(Uri.decode(de.substring(11)));
+      if (f == null || !f.isFile()) return Resp.erro(404, "Arquivo não encontrado.");
+      String p = x.getQueryParameter("p"); return p == null ? pdf.info(f) : pdf.pagina(f, Integer.parseInt(p), Integer.parseInt(String.valueOf(x.getQueryParameter("w"))));
     }
     if (c.startsWith(SINCRONIA)) return sincronia(m, u, c.substring(SINCRONIA.length()), h, b);
     if (c.equals("/api/celular/registro")) { if (!m.equals("POST") || !ENDERECO.equals(h.get("origin")) || b.length > 2000) return Resp.erro(403, "Recusado."); anota("tela: " + new String(b, StandardCharsets.UTF_8)); return Resp.json("{}"); }

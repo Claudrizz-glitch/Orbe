@@ -1,5 +1,6 @@
 'use client';
 
+import { PdfPaginas, pdfDoAparelho } from './PdfPaginas';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ItemCartao } from '@/lib/cartao';
@@ -50,6 +51,7 @@ function Conteudo({ i }: { i: ItemCartao }) {
   if (i.tp === 'foto') return <Foto i={i} />;
   if (i.tp === 'video') return <video className="vis__video" src={arquivoHref(i.id)} controls autoPlay playsInline onPlay={() => alternar(false)} />;
   if (e === 'pdf') {
+    if (pdfDoAparelho()) return <PdfPaginas src={arquivoHref(i.id)} nome={i.n} />;
     // O Chrome do celular não mostra PDF dentro de outra página
     if (window.matchMedia('(pointer: coarse)').matches) return (
       <div className="empty vis__sem"><h3>{i.n}</h3><a className="btn btn--primary" href={arquivoHref(i.id)} target="_blank" rel="noreferrer"><IconExternal size={15} /> Abrir o PDF</a></div>

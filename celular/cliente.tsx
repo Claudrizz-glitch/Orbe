@@ -15,6 +15,12 @@ async function abre() {
     <ToastProvider><ConfirmProvider><ContextMenuProvider><OrbeApp initial={inicial} /></ContextMenuProvider></ConfirmProvider></ToastProvider>,
   );
 }
+/** Botão "voltar" do celular: fecha o que estiver por cima da página. Devolve se havia algo para fechar. */
+(window as unknown as { __voltar: () => boolean }).__voltar = () => {
+  if (document.querySelector('.fv, .lb, .overlay, .ctx-backdrop, .tocg')) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return true; }
+  if (document.querySelector('.app.drawer-open')) { document.querySelector<HTMLElement>('.drawer-scrim')?.click(); return true; }
+  return false;
+};
 ligaRede();
 ligaDownloads();
 abre().catch((e: Error) => { const d = document.getElementById('orbe')!; d.textContent = `Não foi possível abrir o ORBE deste celular. ${e.message}`; d.style.padding = '30px'; });

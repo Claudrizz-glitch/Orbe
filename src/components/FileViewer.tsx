@@ -1,5 +1,6 @@
 'use client';
 
+import { PdfPaginas, pdfDoAparelho } from './PdfPaginas';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Attachment } from '@/lib/types';
@@ -85,7 +86,8 @@ export function FileViewer({ attachment: a, onClose, onMakePage }: Props) {
             : text === null ? <span className="spinner" />
               : <iframe className="fv__frame fv__frame--page" srcDoc={text} sandbox={SANDBOX} title={a.file_name} />
         )}
-        {kind === 'pdf' && <iframe className="fv__frame" src={url} title={a.file_name} />}
+        {kind === 'pdf' && pdfDoAparelho() && <PdfPaginas src={url} nome={a.file_name} />}
+        {kind === 'pdf' && !pdfDoAparelho() && <iframe className="fv__frame" src={url} title={a.file_name} />}
         {kind === 'image' && <img className="fv__img" src={url} alt={a.file_name} />}
         {kind === 'video' && <video className="fv__img" src={url} controls autoPlay />}
         {kind === 'audio' && <audio src={url} controls autoPlay />}
