@@ -1,10 +1,10 @@
-// Quando um celular com ORBE é ligado no cabo, deixa os dois iguais, sozinho e nos dois sentidos. Enquanto o cabo está ligado, cada mudança vai em segundos.
+// Quando um celular com ORBE é ligado no cabo (ou um disco com a pasta ORBE, ver pastas.mjs), deixa os dois iguais, sozinho e nos dois sentidos. Enquanto o cabo está ligado, cada mudança vai em segundos.
 // Roda dentro da pasta ORBE, aberto pelo servidor.mjs. Primeiro os dados (canais, mensagens, páginas, anexos), depois a pasta "backup-pessoal":
 //   o que foi feito no Gerenciador é repetido no outro lado; arquivo novo é copiado; o que sumiu por fora do ORBE nunca é apagado no outro.
 // O que os dois aparelhos sabem um do outro fica em ORBE/sincronia/<este>_<outro>/. Pastas em que troca de nome feita por fora também é seguida: ORBE/sincronia/pastas.json.
 import { varre, planeja } from '../sincronia/nucleo.mjs'; import { ladoCelular } from '../sincronia/lados.mjs'; import { sincronizaDados } from '../sincronia/juntar.mjs';
 import { ligaCabo, PACOTE } from '../sincronia/cabo.mjs'; import { sincronizaPasta } from '../sincronia/pasta.mjs'; import { discoPasta, discoCelular } from '../sincronia/disco.mjs';
-import { spawnSync } from 'node:child_process'; import * as fs from 'node:fs'; import path from 'node:path'; import { ORBE } from './abre.mjs';
+import { spawnSync } from 'node:child_process'; import * as fs from 'node:fs'; import path from 'node:path'; import { ORBE } from './abre.mjs'; import { vigiaPastas } from './pastas.mjs';
 
 process.on('disconnect', () => process.exit(0)); // o ORBE fechou
 const ADB = path.join(import.meta.dirname, 'adb/adb.exe'), RN = path.join(ORBE, 'backup-pessoal'), GUARDA = path.join(ORBE, 'sincronia'), MEU = `http://127.0.0.1:${process.env.ORBE_AQUI}`, CHAVE = process.env.ORBE_CHAVE;
@@ -110,11 +110,12 @@ async function arquivos(quieto) {
 const DIARIO = '.orbe/diario.jsonl';
 /** O que muda quando alguém usa o ORBE: [dados, arquivos] */
 const olha = async () => [`${(await (await fetch(MEU + '/__orbe', { headers: { 'x-orbe': CHAVE } })).json()).marca}|${roda(`stat -c '%Y %s' ${q(path.posix.dirname(RC) + '/dados/orbe.db')}`).trim()}`, `${fs.statSync(path.join(RN, DIARIO), { throwIfNoEntry: false })?.size ?? 0}|${roda(`stat -c %s ${q(`${RC}/${DIARIO}`)} 2>/dev/null || echo 0`).trim()}`];
-if (!fs.existsSync(ADB)) process.exit(0);
+const TEM_CABO = fs.existsSync(ADB), pastas = vigiaPastas({ ORBE, pede, diz, leJ, poeJ, marca: async () => (await (await fetch(MEU + '/__orbe', { headers: { 'x-orbe': CHAVE } })).json()).marca });
 diz('esperando um aparelho com ORBE');
-let ligado = false, visto = null, antes = null, varrido = 0;
+let ligado = false, visto = null, antes = null, varrido = 0, procurado = 0;
 for (;;) {
-  const s = /^(\S+)\s+device$/m.exec(adb('devices').split('\n').slice(1).join('\n').replaceAll('\r', ''))?.[1] ?? '';
+  if (Date.now() - procurado > 5000) { await pastas().catch((e) => diz('discos: ' + e.message)); procurado = Date.now(); }
+  const s = TEM_CABO && /^(\S+)\s+device$/m.exec(adb('devices').split('\n').slice(1).join('\n').replaceAll('\r', ''))?.[1] || '';
   if (!s || s !== serie) { if (ligado) diz('desconectado'); ligado = false; if (!s) aviso = ''; serie = s; par = null; }
   if (s) try {
     if (!ligado) {

@@ -1,6 +1,7 @@
 // Os atalhos "Abrir ORBE" e "Fechar ORBE".  node abre.mjs abre|fecha|liga|vigia     liga: sem abrir o navegador     vigia: fica rodando e religa o ORBE se ele cair (para iniciar com o Windows)
 import { spawn } from 'node:child_process'; import { createHash } from 'node:crypto'; import * as fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
-export const ORBE = path.dirname(import.meta.dirname);
+/** ORBE_VISITA: outra pasta ORBE, aberta por este programa só durante uma sincronização (pastas.mjs). */
+export const ORBE = process.env.ORBE_VISITA ? path.resolve(process.env.ORBE_VISITA) : path.dirname(import.meta.dirname);
 /** Onde este computador anota a porta e a chave desta pasta. Fica fora da pasta: não viaja numa cópia. */
 const guarda = path.join(os.homedir(), '.orbe'); fs.mkdirSync(guarda, { recursive: true });
 export const FICHA = path.join(guarda, createHash('sha256').update(ORBE.toLowerCase()).digest('hex').slice(0, 16) + '.json');

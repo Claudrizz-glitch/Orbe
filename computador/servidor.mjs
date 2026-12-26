@@ -7,7 +7,7 @@ import { Readable } from 'node:stream'; import { pipeline } from 'node:stream/pr
 import { spawn, spawnSync } from 'node:child_process'; import { gzipSync } from 'node:zlib';
 import { ORBE, FICHA, leFicha, casa as qualCasa } from './abre.mjs';
 
-const aqui = import.meta.dirname, WEB = path.join(aqui, 'web'), dados = path.join(ORBE, 'dados'), arquivos = path.join(dados, 'arquivos'), pessoal = path.join(ORBE, 'backup-pessoal'), minis = path.join(ORBE, 'miniaturas'), COPIAS = path.join(ORBE, 'copias');
+const VISITA = !!process.env.ORBE_VISITA, aqui = import.meta.dirname, WEB = path.join(aqui, 'web'), dados = path.join(ORBE, 'dados'), arquivos = path.join(dados, 'arquivos'), pessoal = path.join(ORBE, 'backup-pessoal'), minis = path.join(ORBE, 'miniaturas'), COPIAS = path.join(ORBE, 'copias');
 /** O que falhou e quando. Só caminhos, nunca conteúdo. */
 function anota(t) {
   const f = path.join(ORBE, 'registro.txt'), d = new Date(), z = (n) => String(n).padStart(2, '0');
@@ -62,6 +62,8 @@ const motor = createRequire(import.meta.url)('./motor.cjs'); motor.ligaPonte(pon
     await ponte.sql([{ s: "delete from settings where key like 'sincronia.com.%'" }, { s: poe, p: ['sincronia.id', JSON.stringify({ id: randomUUID() }), ja] }, { s: poe, p: ['sincronia.casa', casa, ja] }]);
     if (id) anota('esta pasta é uma cópia: passou a ser um aparelho novo na sincronização');
   }
+  // Toda cópia leva esta chave: é por ela que dois ORBEs sabem que são da mesma pessoa. Nunca sai na sincronização.
+  await ponte.sql([{ s: "insert into settings (key, value, updated_at) values ('sincronia.familia', ?, ?) on conflict (key) do nothing", p: [JSON.stringify({ chave: randomBytes(32).toString('hex') }), new Date().toISOString()] }]);
 }
 
 // ---------- respostas ----------
@@ -92,7 +94,7 @@ async function corpo(q) { const p = []; let n = 0; for await (const x of q) { n 
 const igual = (a, b) => { const x = Buffer.from(String(a ?? '')), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 
 // ---------- pedidos ----------
-const antes = leFicha(), chave = antes?.chave ?? randomBytes(32).toString('hex'), sincronia = randomBytes(32).toString('hex'), SINC = '/api/celular/sincronia/';
+const antes = VISITA ? null : leFicha(), chave = antes?.chave ?? randomBytes(32).toString('hex'), sincronia = randomBytes(32).toString('hex'), SINC = '/api/celular/sincronia/';
 let porta, COOKIE, conexao, fechando = false;
 async function pedido(q, r) {
   if (![`127.0.0.1:${porta}`, `localhost:${porta}`].includes(q.headers.host) || !q.url.startsWith('/')) return erro(r, 403, 'Recusado.');
@@ -136,7 +138,7 @@ function fecha() {
   if (fechando) return; fechando = true;
   servidor.close(); setTimeout(() => servidor.closeAllConnections(), 1500).unref();
   setTimeout(() => {
-    conexao?.kill(); const adb = path.join(aqui, 'adb/adb.exe'); if (fs.existsSync(adb)) spawnSync(adb, ['kill-server'], { windowsHide: true, timeout: 5000 }); // senão a pasta fica presa
+    conexao?.kill(); if (VISITA) { try { db.close(); } catch { /* já fechado */ } process.exit(0); } const adb = path.join(aqui, 'adb/adb.exe'); if (fs.existsSync(adb)) spawnSync(adb, ['kill-server'], { windowsHide: true, timeout: 5000 }); // senão a pasta fica presa
     try { db.close(); } catch { /* já fechado */ } const f = leFicha(); if (f?.pid === process.pid) fs.writeFileSync(FICHA, JSON.stringify({ chave, porta })); process.exit(0);
   }, 1700);
 }
@@ -144,15 +146,17 @@ for (const s of ['SIGINT', 'SIGTERM']) process.on(s, fecha);
 
 // A mesma pasta procura sempre a mesma porta: o que o navegador lembra (tema, última página) continua valendo
 const tenta = (n) => new Promise((ok) => { const ruim = () => ok(false); servidor.once('error', ruim); servidor.listen(n, '127.0.0.1', () => { servidor.off('error', ruim); ok(true); }); });
-for (const n of [Number(process.env.ORBE_PORTA) || 0, antes?.porta ?? 0, ...Array.from({ length: 20 }, (_, i) => 47901 + i * 100)].filter(Boolean)) if (await tenta(n)) { porta = n; break; }
+if (VISITA) { if (await tenta(0)) porta = servidor.address().port; }
+else for (const n of [Number(process.env.ORBE_PORTA) || 0, antes?.porta ?? 0, ...Array.from({ length: 20 }, (_, i) => 47901 + i * 100)].filter(Boolean)) if (await tenta(n)) { porta = n; break; }
 if (!porta) throw new Error('Nenhuma porta livre para o ORBE neste computador.');
 COOKIE = 'orbe_' + porta;
-fs.writeFileSync(FICHA, JSON.stringify({ chave, porta, sincronia, pid: process.pid, pasta: ORBE }), { mode: 0o600 });
+if (VISITA) { process.on('disconnect', fecha); process.send({ porta, sincronia }); }
+else fs.writeFileSync(FICHA, JSON.stringify({ chave, porta, sincronia, pid: process.pid, pasta: ORBE }), { mode: 0o600 });
 console.log('ORBE na porta', porta);
 
 // ---------- cabo e cópia do dia ----------
 (function liga() {
-  if (fechando) return; const f = fs.openSync(FICHA.replace(/json$/, 'sincronia.txt'), 'w');
+  if (fechando || VISITA) return; const f = fs.openSync(FICHA.replace(/json$/, 'sincronia.txt'), 'w');
   conexao = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(aqui, 'conexao.mjs')], { cwd: aqui, windowsHide: true, stdio: ['ignore', f, f, 'ipc'], env: { ...process.env, ORBE_AQUI: String(porta), ORBE_CHAVE: sincronia } }); fs.closeSync(f);
   conexao.on('exit', (c) => { if (c && !fechando) { anota('a sincronia parou (' + c + '): religando'); setTimeout(liga, 15000).unref(); } });
 })();
@@ -169,4 +173,4 @@ function copiaDoDia() {
     const ap = path.join(COPIAS, 'apagados'); if (fs.existsSync(ap)) for (const n of fs.readdirSync(ap)) if (/^\d{4}-\d\d-\d\d$/.test(n) && velho(n)) fs.rmSync(path.join(ap, n), { recursive: true, force: true });
   } catch (e) { anota('cópia do dia: ' + e.message); }
 }
-setTimeout(copiaDoDia, 60e3).unref(); setInterval(copiaDoDia, 36e5).unref();
+if (!VISITA) setTimeout(copiaDoDia, 60e3).unref(), setInterval(copiaDoDia, 36e5).unref();

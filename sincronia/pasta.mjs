@@ -154,7 +154,7 @@ export async function mexe(d, b) {
 async function pendentes(d, ultimo) {
   const l = ((await d.le(DIARIO)) ?? '').split('\n').flatMap((s) => { try { return s ? [JSON.parse(s)] : []; } catch { return []; } }); // linha cortada por falta de energia: ignora
   const i = ultimo ? l.findIndex((x) => x.id === ultimo) : -1;
-  return { novas: l.slice(i + 1), ultimo: l.at(-1)?.id ?? ultimo ?? null };
+  return { novas: l.slice(i + 1), todas: new Set(l.map((x) => x.id)), ultimo: l.at(-1)?.id ?? ultimo ?? null };
 }
 /** Repete em "d" o que foi feito no outro. O que não bate (mudou aqui também) fica como está e volta no aviso. */
 async function repete(d, l) {
@@ -193,6 +193,10 @@ async function repete(d, l) {
 /** marca: { a, b } = até onde o diário de cada lado já foi repetido no outro. */
 export async function sincronizaPasta(A, B, marca = {}) {
   const pa = await pendentes(A, marca.a), pb = await pendentes(B, marca.b);
+  // O que o outro já tem no diário já aconteceu lá (é cópia desta pasta, ou veio por um terceiro aparelho)
+  pa.novas = pa.novas.filter((x) => !pb.todas.has(x.id)); pb.novas = pb.novas.filter((x) => !pa.todas.has(x.id));
   const emB = await repete(B, pa.novas), emA = await repete(A, pb.novas);
+  // Cada um passa a contar também o que recebeu: assim a mudança segue adiante para um terceiro aparelho
+  for (const [d, l] of [[B, pa.novas], [A, pb.novas]]) if (l.length) await d.acrescenta(DIARIO, l.map((x) => JSON.stringify(x) + '\n').join(''));
   return { marca: { a: pa.ultimo, b: pb.ultimo }, feitosA: emA.feitos, feitosB: emB.feitos, avisos: [...emA.avisos, ...emB.avisos], livres: [...emA.livres, ...emB.livres] };
 }
