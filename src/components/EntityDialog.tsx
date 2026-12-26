@@ -27,7 +27,7 @@ interface Props {
   onClose: () => void;
 }
 
-const placeholders = { space: 'Ex.: Escrita', category: 'Ex.: Ruptura', channel: 'Ex.: personagens' };
+const placeholders = { space: 'Ex.: Escrita', category: 'Ex.: Projetos', channel: 'Ex.: personagens' };
 
 export function EntityDialog({ title, submitLabel, kind, initial, categories, parentOptions, onSubmit, onClose }: Props) {
   const [v, setV] = useState<EntityValues>({

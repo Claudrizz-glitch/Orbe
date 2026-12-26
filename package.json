@@ -5,6 +5,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "orbe": "node monta.mjs",
     "typecheck": "tsc --noEmit",
     "hash-password": "node scripts/hash-password.mjs",
     "test:sync": "node --test sincronia/nucleo.test.mjs sincronia/dados.test.mjs sincronia/pasta.test.mjs",
@@ -31,6 +32,6 @@
   },
   "private": true,
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   }
 }

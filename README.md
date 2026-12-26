@@ -1,9 +1,30 @@
 # ORBE
 
-Plataforma pessoal de organização, escrita e conhecimento — espaços, categorias e canais, com acesso por senha única. Roda no seu computador, com os dados guardados nele.
+Plataforma pessoal de organização, escrita e conhecimento, com espaços, categorias, canais e páginas, e um gerenciador para fotos, vídeos, músicas e documentos.
+Tudo mora numa pasta só, no seu computador, no celular ou num pendrive. Sem servidor, sem conta, sem internet.
 
-**Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Postgres (ou arquivos em disco).
-Dependências de runtime: `next`, `react`, `react-dom`, `postgres`, `server-only` (e `@supabase/supabase-js`, opcional/legado).
+## Baixar e usar (Windows)
+
+1. Instale o [Node 24](https://nodejs.org) ou mais novo. Só é preciso para montar.
+2. Baixe este repositório (**Code → Download ZIP**) e extraia.
+3. Abra `Montar ORBE.cmd`. Ele baixa as bibliotecas e cria a pasta `ORBE`, vazia.
+4. Leve a pasta `ORBE` para onde quiser e abra `Abrir ORBE.cmd`. O resto do download pode ser apagado.
+
+Pelo terminal: `npm ci` e `npm run orbe` (ou `npm run orbe -- C:/outra/pasta`). Repetir o comando numa pasta que já existe troca só o programa: os dados não são tocados.
+
+```
+ORBE/
+  Abrir ORBE.cmd    Fechar ORBE.cmd    LEIA-ME.txt
+  programa/         o ORBE, com o Node junto
+  dados/            o que você escreve, as páginas e os anexos
+  backup-pessoal/   fotos, vídeos, músicas e documentos
+  copias/           uma cópia dos dados por dia, guardada por 30 dias
+```
+
+- **Outro computador:** feche o ORBE e copie a pasta inteira.
+- **Pendrive ou HD:** com uma cópia em `X:\ORBE`, na raiz do disco, os dois ficam iguais sempre que ele é ligado.
+- **Android:** o aplicativo guarda tudo numa pasta `ORBE` igual, no cartão. Veja [celular/README.md](celular/README.md).
+- **Sincronizar pelo cabo:** monte com `ORBE_ADB` apontando para o `platform-tools` do Android. Detalhes em [computador/README.md](computador/README.md).
 
 ## O que vem na primeira abertura
 
@@ -23,10 +44,14 @@ Os modelos ficam em `modelos/`; o que você escreve fica no seu banco, nunca nes
 
 ### A pasta `backup-pessoal`
 
-O Gerenciador mostra os arquivos da pasta `backup-pessoal`, criada vazia dentro da pasta do ORBE (fica fora do git). Coloque ali fotos, vídeos, músicas e documentos; as subpastas viram álbuns.
-Para usar outra pasta, defina `ORBE_CARTAO` no `.env.local`. O ORBE só lê essa pasta: não grava, move nem apaga nada nela. Miniaturas ficam em `orbe-data/cache`.
-Outra página só vê esses arquivos se você permitir. Em um ORBE hospedado na Vercel, a pasta não existe e a página avisa isso.
-Quem já usava o ORBE precisa rodar `npm run db:setup` uma vez, para criar a tabela das músicas ouvidas.
+O Gerenciador mostra os arquivos dessa pasta; as subpastas viram álbuns. Por ele dá para compartilhar, editar fotos e textos, ver propriedades, renomear, mover e excluir.
+Nada muda sem você mandar, e o que é excluído fica 30 dias na lixeira. Outra página só vê esses arquivos se você permitir.
+
+## Hospedar como site (opcional)
+
+O mesmo código também roda como site, com senha e Postgres. O restante deste arquivo é sobre esse modo; para a pasta única, nada disso é necessário.
+
+**Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Postgres (ou arquivos em disco).
 
 ## Arquitetura
 
@@ -95,7 +120,7 @@ Defina `ORBE_STORAGE` no `.env.local`. O modo local funciona com `npm run dev`; 
 | 5 | Exportação: seleção de mensagens (clique, Shift+clique, todas), canal, vários canais, categoria e espaço; HTML único (imagens embutidas) ou ZIP com anexos e caminhos relativos; tema claro/escuro automático, pronto para impressão | ✅ |
 | — | Abrir arquivos no ORBE (HTML isolado, PDF, texto, Markdown, mídia) e canais do tipo página HTML (enviar, editar código, criar a partir de anexo) | ✅ |
 | — | Espaço inicial “Organização pessoal” com páginas em branco | ✅ |
-| — | Sincronização entre computador, celular e pendrive, sem internet | em construção |
+| — | Sincronização entre computador, celular e pendrive, sem internet | ✅ |
 | 6 | Personalização visual (temas, cores, fontes, densidade) | — |
 | 7 | Busca, filtros, tags, backup e restauração | — |
 | 8 | PWA, tempo real, responsividade final, revisão de segurança | — |
