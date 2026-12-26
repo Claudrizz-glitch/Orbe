@@ -46,7 +46,7 @@ function novos(quieto, livres) {
   const antes = leJ(estado, null), conhecidos = new Map(Object.entries(antes ?? {}));
   if ((!celular.size || !note.size) && conhecidos.size) throw new Error('pasta vazia: não conta como exclusão');
   const so = (x, y) => [...x].filter(([k]) => !y.has(k)).map(([k, v]) => ({ k, ...v })), soNote = so(note, celular), soCel = so(celular, note), igual = [...note].filter(([k, v]) => celular.get(k)?.t === v.t).map(([k, v]) => [k, v.t]), outro = [...note].filter(([k, v]) => celular.has(k) && celular.get(k).t !== v.t);
-  let nc = 0, nn = 0; const novo = (l, aqui) => l.filter((x) => solto.has(x.k) || !conhecidos.has(x.k) && ![...conhecidos].some(([k, t]) => t === x.t && !aqui.has(k))); // mesmo tamanho de um que sumiu: é troca de nome, não arquivo novo
+  let nc = 0, nn = 0; const novo = (l, aqui) => l.filter((x) => solto.has(x.k) || conhecidos.has(x.k) && conhecidos.get(x.k) !== x.t || !conhecidos.has(x.k) && ![...conhecidos].some(([k, t]) => t === x.t && !aqui.has(k))); // mesmo tamanho de um que sumiu: é troca de nome, não arquivo novo
   if (antes) {
     const vaiCel = novo(soNote, note), vaiNote = novo(soCel, celular), livre = +roda('df -k . | tail -1', RC).trim().split(/\s+/)[3] * 1024; if (vaiCel.reduce((a, x) => a + x.t, 0) > livre - 5e8) throw new Error('não cabe no cartão do celular');
     const tenta = (x, f) => { try { f(); igual.push([x.k, x.t]); return 1; } catch (e) { if (e.fora) throw e; diz(`  não copiei ${x.n.slice(0, 80)}: ${e.message.slice(0, 120)}`); return 0; } };
@@ -54,7 +54,7 @@ function novos(quieto, livres) {
     for (const x of vaiNote) nn += tenta(x, () => { const p = path.resolve(RN, x.n), tmp = path.join(path.dirname(p), 'copiando.orbe-parcial'); if (!p.startsWith(RN + path.sep)) throw new Error('fora da pasta'); fs.mkdirSync(path.dirname(p), { recursive: true }); copia('pull', '-a', `${RC}/${x.n}`, tmp); if (fs.statSync(tmp).size !== x.t || fs.existsSync(p)) throw new Error('não chegou inteiro'); fs.renameSync(tmp, p); diz('novo no computador: ' + x.n); });
   }
   // O que sumiu de um lado continua anotado: aparece no aviso e não volta sozinho. O que já era diferente no primeiro encontro não é novidade.
-  const m = new Map(igual); if (!antes) for (const x of [...soNote, ...soCel]) m.set(x.k, x.t); for (const [k, t] of conhecidos) if (!m.has(k) && (note.has(k) || celular.has(k))) m.set(k, t); poeJ(estado, Object.fromEntries(m));
+  const m = new Map(igual); if (!antes) for (const x of [...soNote, ...soCel]) m.set(x.k, x.t); for (const [k, t] of conhecidos) if (!m.has(k) && !solto.has(k) && (note.has(k) || celular.has(k))) m.set(k, t); poeJ(estado, Object.fromEntries(m));
   if (!quieto || nc + nn) diz(`pasta backup-pessoal: ${igual.length} iguais, ${nc + nn} copiados, ${soNote.length - nc} só no computador, ${soCel.length - nn} só no celular, ${outro.length} com tamanho diferente`);
 }
 

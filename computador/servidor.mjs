@@ -20,7 +20,7 @@ process.on('unhandledRejection', (e) => { anota(e?.stack ?? e); });
 const banco = path.join(dados, 'orbe.db');
 if (!fs.existsSync(banco) && fs.existsSync(arquivos) && fs.readdirSync(arquivos).length) throw new Error('A pasta ORBE tem arquivos, mas falta o banco (dados/orbe.db). Nada foi alterado.');
 for (const d of [arquivos, pessoal, minis]) fs.mkdirSync(d, { recursive: true });
-process.env.ORBE_CARTAO = pessoal; process.env.ORBE_MINIATURAS = minis; process.env.NODE_ENV = 'production'; delete process.env.VERCEL;
+process.env.ORBE_CARTAO = pessoal; process.env.ORBE_MINIATURAS = minis; process.env.ORBE_MODELOS = path.join(WEB, 'modelos'); process.env.NODE_ENV = 'production'; delete process.env.VERCEL;
 
 // ---------- banco e arquivos ----------
 const db = new DatabaseSync(banco);

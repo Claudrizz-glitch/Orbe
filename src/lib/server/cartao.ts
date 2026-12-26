@@ -1,4 +1,5 @@
 import 'server-only';
+import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import * as fs from 'node:fs/promises';
@@ -111,13 +112,13 @@ async function varrer() {
 }
 const atualizar = () => (E.lendo ??= varrer().finally(() => { E.lendo = null; }));
 
-export async function listaCartao(): Promise<{ configurado: boolean; itens: ItemCartao[]; pastas?: string[] }> {
+export async function listaCartao(): Promise<{ configurado: boolean; itens: ItemCartao[]; pastas?: string[]; windows?: boolean }> {
   if (naVercel) return { configurado: false, itens: [] };
   // Pasta padrão: nasce vazia. Uma pasta escolhida que sumiu (cartão desconectado) não é recriada.
   if (!process.env.ORBE_CARTAO?.trim()) await fs.mkdir(RAIZ, { recursive: true });
   try { await atualizar(); } catch { return { configurado: false, itens: [] }; }
   const prontas = new Set((await fs.readdir(path.join(CACHE, 'mini'), { recursive: true }).catch(() => [] as string[])).map((x) => path.basename(x)));
-  return { configurado: true, pastas: E.pastas ?? [], itens: [...E.itens.values()].map((i) => {
+  return { configurado: true, windows: process.platform === 'win32', pastas: E.pastas ?? [], itens: [...E.itens.values()].map((i) => {
     const { abs: _a, mt: _m, ...x } = i;
     return (i.tp === 'foto' || i.tp === 'video') && !prontas.has(path.basename(arqMini(i))) ? { ...x, sm: 1 as const } : x;
   }) };
@@ -214,6 +215,41 @@ export function mexerCartao(pedido: Record<string, unknown>): Promise<Record<str
   }).catch((e) => { throw e instanceof ErroPasta ? new ApiError(400, e.message) : e; });
   vez = r.catch(() => {});
   return r;
+}
+
+/** Guarda um arquivo editado até "salva" pôr no lugar. O que ficou para trás sai depois de um dia. */
+export async function receberEntrada(id: string, b: Buffer) {
+  if (naVercel || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) throw new ApiError(404, 'Pedido inválido.');
+  if (!(await fs.stat(RAIZ).catch(() => null))?.isDirectory()) throw new ApiError(404, 'A pasta não está no lugar.');
+  const d = path.join(RAIZ, '.orbe', 'entrada');
+  await fs.mkdir(d, { recursive: true });
+  for (const n of await fs.readdir(d)) { const st = await fs.stat(path.join(d, n)).catch(() => null); if (st?.isFile() && Date.now() - st.mtimeMs > 864e5) await fs.rm(path.join(d, n), { force: true }); }
+  const h = await fs.open(path.join(d, id), 'wx');
+  try { await h.writeFile(b); await h.sync(); } finally { await h.close(); }
+}
+
+// ---------- o Windows deste computador ----------
+// Abrir é só para documentos e mídia: nada que o Windows executaria
+const ABRE = new Set([...Object.keys(TIPOS).filter((e) => e !== 'apk'), 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'rtf', 'epub', 'zip', 'rar', '7z', 'psd', 'svg', 'tif', 'tiff', 'wma', 'm4v']);
+export async function noWindows(acao: string, ids: unknown) {
+  if (naVercel || process.platform !== 'win32') throw new ApiError(404, 'Só no ORBE instalado no computador.');
+  if (!Array.isArray(ids) || !ids.length || ids.length > 500) throw new ApiError(400, 'Escolha até 500 arquivos.');
+  const abs: string[] = [];
+  for (const id of ids) abs.push((await item(String(id))).abs);
+  for (const a of abs) if (!(await fs.stat(a).catch(() => null))) throw new ApiError(404, 'O arquivo não está mais na pasta.');
+  if (acao === 'copiar') {
+    // Fica na área de transferência como arquivo: Ctrl+V cola em uma conversa, em um e-mail ou em outra pasta
+    const script = "$ErrorActionPreference='Stop';$l=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd()))|ConvertFrom-Json;Add-Type -AssemblyName System.Windows.Forms;$c=New-Object Collections.Specialized.StringCollection;foreach($x in $l){[void]$c.Add($x)};[Windows.Forms.Clipboard]::SetFileDropList($c)";
+    const ok = await new Promise<boolean>((r) => {
+      const p = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-STA', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true, stdio: ['pipe', 'ignore', 'ignore'], timeout: 20e3 });
+      p.once('error', () => r(false)); p.once('exit', (n) => r(n === 0)); p.stdin.on('error', () => {}); p.stdin.end(Buffer.from(JSON.stringify(abs)).toString('base64'));
+    });
+    if (!ok) throw new ApiError(500, 'O Windows não deixou copiar. Tente de novo.');
+  } else if (acao === 'mostrar' || acao === 'abrir') {
+    if (acao === 'abrir' && !ABRE.has(ext(abs[0]))) throw new ApiError(400, 'Este tipo de arquivo o ORBE não abre sozinho. Use “Mostrar na pasta”.');
+    // Um nome de arquivo do Windows nunca tem aspas
+    spawn('explorer.exe', [acao === 'mostrar' ? `/select,"${abs[0]}"` : `"${abs[0]}"`], { windowsVerbatimArguments: true, detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
+  } else throw new ApiError(400, 'Pedido desconhecido.');
 }
 
 export { canaisDoCartao, canaisQueMexem, permitirCanal } from './cartaoCanais';

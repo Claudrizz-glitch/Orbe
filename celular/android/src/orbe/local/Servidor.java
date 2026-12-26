@@ -27,7 +27,7 @@ final class Servidor {
   private static Servidor eu;
   static synchronized Servidor liga(Context c) throws Exception { if (eu == null) eu = new Servidor(c.getApplicationContext()); return eu; }
   static Principal tela() { Servidor s = eu; return s == null ? null : s.tela; }
-  static byte[] capa(String id) throws Exception { Servidor s = eu; if (s == null || !id.matches("[0-9a-f]{16}")) return null; Resp r = s.cartao.responde("GET", "/api/cartao/mini/" + id, new HashMap<>()); try (InputStream i = r.corpo) { return r.s == 200 ? Cartao.tudo(i) : null; } }
+  static byte[] capa(String id) throws Exception { Servidor s = eu; if (s == null || !id.matches("[0-9a-f]{16}")) return null; Resp r = s.cartao.responde("GET", "/api/cartao/mini/" + id, new HashMap<>(), new byte[0]); try (InputStream i = r.corpo) { return r.s == 200 ? Cartao.tudo(i) : null; } }
 
   static final class Pedido { int n, vez; boolean aceito; String m, u; Map<String, String> h; byte[] corpo; final CompletableFuture<Resp> r = new CompletableFuture<>(); }
 
@@ -109,9 +109,9 @@ final class Servidor {
     if (c.equals("/") || c.equals("/login")) return doApp("index.html");
     if (c.matches("/(orbe\\.js|orbe\\.css|icon\\.svg|fontes/[\\w.\\-]+)")) return doApp(c.substring(1));
     if (!c.startsWith("/api/")) return Resp.erro(404, "Não encontrado.");
-    if (c.equals("/api/cartao") || c.startsWith("/api/cartao/mini/") || c.startsWith("/api/cartao/arquivo/")) {
+    if (c.equals("/api/cartao") || c.startsWith("/api/cartao/mini/") || c.startsWith("/api/cartao/arquivo/") || c.startsWith("/api/cartao/entrada/")) {
       String o = h.get("origin"); if (!m.equals("GET") && !ENDERECO.equals(o)) return Resp.erro(403, "Recusado.");
-      return cartao.responde(m, c, h);
+      return cartao.responde(m, c, h, b);
     }
     if (c.equals("/api/celular/pdf") && m.equals("GET")) {
       Uri x = Uri.parse(u); String de = String.valueOf(x.getQueryParameter("u")); File f = null;
@@ -123,6 +123,11 @@ final class Servidor {
     if (c.startsWith(SINCRONIA)) return sincronia(m, u, c.substring(SINCRONIA.length()), h, b);
     if (c.equals("/api/celular/registro")) { if (!m.equals("POST") || !ENDERECO.equals(h.get("origin")) || b.length > 2000) return Resp.erro(403, "Recusado."); anota("tela: " + new String(b, StandardCharsets.UTF_8)); return Resp.json("{}"); }
     if (c.equals("/api/celular/tocador")) { if (!m.equals("POST") || !ENDERECO.equals(h.get("origin")) || b.length > 20000) return Resp.erro(403, "Recusado."); Musica.mostra(ctx, new JSONObject(new String(b, StandardCharsets.UTF_8))); return Resp.json("{}"); }
+    if (c.equals("/api/celular/compartilha")) {
+      if (!m.equals("POST") || !ENDERECO.equals(h.get("origin")) || b.length > 20000) return Resp.erro(403, "Recusado.");
+      JSONArray l = new JSONArray(new String(b, StandardCharsets.UTF_8)); List<Cartao.Item> v = new ArrayList<>(); for (int k = 0; k < l.length() && k < 100; k++) { Cartao.Item i = cartao.item(l.getString(k)); if (i != null && i.f.isFile()) v.add(i); }
+      Principal t = tela; if (v.isEmpty() || t == null) return Resp.erro(404, "O arquivo não está mais na pasta."); t.compartilha(v); return Resp.json("{}");
+    }
     if (c.equals("/api/celular/baixa")) return m.equals("POST") && ENDERECO.equals(h.get("origin")) ? recebeBaixa(Uri.parse(u), b) : Resp.erro(403, "Recusado.");
     return motor(m, u, h, b);
   }

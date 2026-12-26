@@ -5,7 +5,7 @@ const req = createRequire(import.meta.url), aqui = import.meta.dirname, raiz = p
 const wp = req('next/dist/compiled/webpack/bundle5')().webpack;
 
 const rotas = fs.readdirSync(path.join(raiz, 'src/app/api'), { recursive: true }).map((f) => f.replaceAll('\\', '/')).filter((f) => f.endsWith('route.ts'))
-  .filter((f) => !/^(auth|cartao\/(arquivo|mini)|cartao\/route)/.test(f)).sort(); // sem senha; o cartão é lido pelo aplicativo
+  .filter((f) => !/^(auth|cartao\/(arquivo|mini|entrada|local)|cartao\/route)/.test(f)).sort(); // sem senha; o cartão é lido pelo aplicativo
 fs.writeFileSync(path.join(aqui, 'rotas.gerado.ts'), `// Gerado por monta.mjs\n${rotas.map((f, i) => `import * as r${i} from '../src/app/api/${f.slice(0, -3)}';`).join('\n')}\nexport const ROTAS: [string, unknown][] = [\n${rotas.map((f, i) => `  ['/api/${f.replace(/\/route\.ts$/, '')}', r${i}],`).join('\n')}\n];\n`);
 
 const p = (x) => path.join(aqui, 'pecas', x), src = (x) => path.join(raiz, 'src', x);

@@ -7,7 +7,7 @@ export { canaisDoCartao, canaisQueMexem, permitirCanal } from '../../src/lib/ser
 const pede = <T>(f: string, a: Record<string, unknown>) => ponte().disco({ f, ...a }) as Promise<T>;
 const disco: Disco = {
   info: (ps) => pede('info', { ps }), lista: (p) => pede('lista', { p }), lote: (ops) => pede('lote', { ops }),
-  le: (p) => pede('le', { p }), acrescenta: (p, s) => pede('acrescenta', { p, s }), escreve: (p, s) => pede('escreve', { p, s }),
+  data: (p, mt) => pede('data', { p, mt }), le: (p) => pede('le', { p }), acrescenta: (p, s) => pede('acrescenta', { p, s }), escreve: (p, s) => pede('escreve', { p, s }),
 };
 let vez: Promise<unknown> = Promise.resolve();
 export function mexerCartao(pedido: Record<string, unknown>) {

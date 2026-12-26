@@ -4,17 +4,22 @@ import { artistasDe, type Escuta, type Ficha, type ItemCartao } from '../cartao'
 import { api } from './api';
 import { arquivosMudaram, aSeguir, alternar, escutaAtual, estadoTocador, ouvirTocador, tocar, type Faixa } from './tocador';
 
-export const arquivoHref = (id: string) => `/api/cartao/arquivo/${id}`;
-interface Resposta { configurado: boolean; itens: ItemCartao[]; pastas?: string[]; canais: string[] }
+/** Foto e texto levam o tamanho no endereço: depois de editados, o navegador não mostra a versão antiga. */
+export const arquivoHref = (id: string) => { const i = itens.get(id); return `/api/cartao/arquivo/${id}${i && (i.tp === 'foto' || (i.tp === 'doc' && !/\.pdf$/i.test(i.n))) ? `?v=${i.t}` : ''}`; };
+interface Resposta { configurado: boolean; windows?: boolean; itens: ItemCartao[]; pastas?: string[]; canais: string[] }
 
 let itens = new Map<string, ItemCartao>();
 let canais = new Set<string>();
 let carregado: Promise<Resposta> | null = null;
+let noPc = false;
+export type Aparelho = 'celular' | 'windows' | 'web';
+/** Onde os arquivos estão: neste celular, neste computador, ou longe (o navegador só baixa). */
+export const aparelho = (): Aparelho => ((window as unknown as { __orbe?: string }).__orbe === 'celular' ? 'celular' : noPc ? 'windows' : 'web');
 function carregar(denovo = false): Promise<Resposta> {
   if (denovo || !carregado) {
     const p = (carregado = Promise.all([api<Resposta>('/api/cartao'), api<{ fichas: Record<string, Ficha> }>('/api/cartao/fichas').catch(() => ({ fichas: {} as Record<string, Ficha> }))]).then(([r, { fichas }]) => {
       for (const i of r.itens) { const f = i.tp === 'audio' && Object.hasOwn(fichas, i.id) ? fichas[i.id] : null; if (f) { i.ti = f.t; i.a = f.a; i.g = f.g; } }
-      itens = new Map(r.itens.map((i) => [i.id, i])); canais = new Set(r.canais);
+      itens = new Map(r.itens.map((i) => [i.id, i])); canais = new Set(r.canais); noPc = r.windows === true;
       return r;
     }));
     p.catch(() => { if (carregado === p) carregado = null; });
@@ -28,7 +33,7 @@ const filasVideo: Promise<unknown>[] = [Promise.resolve(), Promise.resolve(), Pr
 let proxFila = 0;
 async function miniatura(id: string): Promise<Blob | null> {
   if (semMini.has(id)) return null;
-  const r = await fetch(`/api/cartao/mini/${id}`, { credentials: 'same-origin' });
+  const r = await fetch(`/api/cartao/mini/${id}?v=${itens.get(id)?.t ?? 0}`, { credentials: 'same-origin' });
   if (r.status === 200) return r.blob();
   if (r.status !== 204) throw new Error('Não foi possível abrir a miniatura.');
   let b: Blob | null = null;
@@ -65,7 +70,7 @@ const faixas = (l: unknown, canal: string): Faixa[] => (Array.isArray(l) ? l : [
   return i?.tp === 'audio' ? [{ id: i.id, ti: String(x.ti || i.ti || i.n).slice(0, 300), a: artistasDe(String(x.a ?? i.a ?? '').slice(0, 300)).join('; '), dur: i.dur ?? 0, canal }] : [];
 });
 
-export interface PedidoVisor { itens: ItemCartao[]; inicio: number; mexe?: boolean }
+export interface PedidoVisor { itens: ItemCartao[]; inicio: number; mexe?: boolean; editar?: boolean }
 interface Contexto { canal: string; permitir: () => Promise<boolean>; permitirMexer: () => Promise<boolean>; confirmar: (o: { titulo: string; texto: string; botao: string }) => Promise<boolean>; ver: (p: PedidoVisor) => void }
 
 // ---------- mudanças na pasta ----------
@@ -73,6 +78,7 @@ let mexem: Set<string> | null = null;
 const nArq = (n: number) => `${n.toLocaleString('pt-BR')} ${n === 1 ? 'arquivo' : 'arquivos'}`;
 async function mexer(p: Record<string, unknown>, ctx: Contexto): Promise<unknown> {
   const acao = String(p.acao);
+  if (acao === 'salva') throw new Error('Quem salva edições é o ORBE.');
   if (acao !== 'propriedades' && acao !== 'lixeira') {
     mexem ??= new Set((await api<{ mexem: string[] }>('/api/cartao/permitir')).mexem);
     if (!mexem.has(ctx.canal)) {
@@ -98,8 +104,40 @@ async function mexer(p: Record<string, unknown>, ctx: Contexto): Promise<unknown
   if (ids && Object.keys(ids).some((x) => itens.get(x)?.tp === 'audio')) await api('/api/cartao/escutas', { method: 'PATCH', body: { ids: Object.fromEntries(Object.entries(ids).filter(([x]) => itens.get(x)?.tp === 'audio')) } });
   return r;
 }
+// ---------- editar e compartilhar ----------
+export type ModoSalvar = 'copia' | 'substitui';
+/** Grava o arquivo editado: uma cópia ao lado, ou no lugar do original (que vai para a lixeira). A foto continua na data dela. */
+export async function salvarEdicao(i: ItemCartao, b: Blob, ext: string, modo: ModoSalvar): Promise<ItemCartao> {
+  if (b.size > 47 << 20) throw new Error('O arquivo ficou grande demais para salvar.');
+  const de = crypto.randomUUID(), e = await fetch(`/api/cartao/entrada/${de}`, { method: 'PUT', body: await b.arrayBuffer(), credentials: 'same-origin' });
+  if (!e.ok) throw new Error((await e.json().catch(() => null))?.error ?? 'Não consegui salvar.');
+  const r = await api<{ id: string }>('/api/cartao/mexer', { method: 'POST', body: { acao: 'salva', p: i.p ? `${i.p}/${i.n}` : i.n, de, ext, modo, ...(i.tp === 'foto' ? { mt: i.d } : {}) } });
+  semMini.delete(r.id); await carregar(true);
+  const n = itens.get(r.id); if (!n) throw new Error('O arquivo foi salvo, mas não apareceu na lista. Atualize o Gerenciador.');
+  return n;
+}
+/** Envia arquivos para outros programas. No Windows, quando a janela de compartilhar não serve, o arquivo fica copiado para colar. */
+export async function compartilhar(ids: string[]): Promise<'aberto' | 'copiado' | 'cancelado'> {
+  const l = ids.map((x) => itens.get(x)).filter((x) => !!x);
+  if (!l.length) throw new Error('O arquivo não está mais na pasta.');
+  if (aparelho() === 'celular') {
+    if (l.length > 100) throw new Error('Compartilhe até 100 arquivos por vez.');
+    await api('/api/celular/compartilha', { method: 'POST', body: l.map((i) => i.id) }); return 'aberto';
+  }
+  // O navegador aceita até 10 arquivos e 50 MB, e só alguns tipos
+  if (navigator.canShare && l.length <= 10 && l.reduce((s, i) => s + i.t, 0) < 50e6) try {
+    const files = await Promise.all(l.map(async (i) => { const r = await fetch(arquivoHref(i.id), { credentials: 'same-origin' }); if (!r.ok) throw new Error('fora'); const b = await r.blob(); return new File([b], i.n, { type: b.type.split(';')[0] }); }));
+    if (navigator.canShare({ files })) { await navigator.share({ files }); return 'aberto'; }
+  } catch (e) { if ((e as Error).name === 'AbortError') return 'cancelado'; }
+  if (aparelho() !== 'windows') throw new Error('Este navegador não compartilha este arquivo. Baixe e envie.');
+  await noWindows('copiar', l.map((i) => i.id)); return 'copiado';
+}
+export const COPIADO = 'Copiado. Agora é só colar (Ctrl+V) na conversa, no e-mail ou em uma pasta.';
+export const noWindows = (acao: 'copiar' | 'mostrar' | 'abrir', ids: string[]) => api('/api/cartao/local', { method: 'POST', body: { acao, ids } });
+export const propriedades = (i: ItemCartao) => api<{ mt: number }>('/api/cartao/mexer', { method: 'POST', body: { acao: 'propriedades', p: i.p ? `${i.p}/${i.n}` : i.n } });
+
 /** Largura e altura de uma foto ou vídeo, lidas pelo navegador. */
-function medidas(id: string): Promise<[number, number] | null> {
+export function medidas(id: string): Promise<[number, number] | null> {
   const i = itens.get(id);
   if (i?.tp !== 'foto' && i?.tp !== 'video') return Promise.resolve(null);
   return new Promise((ok) => {
@@ -120,17 +158,19 @@ export async function pedidoCartao(acao: string, a: Record<string, unknown>, ctx
   }
   const id = String(a.id ?? '');
   switch (acao) {
-    case 'lista': return { configurado: true, itens: r.itens, pastas: r.pastas };
+    case 'lista': return { configurado: true, itens: r.itens, pastas: r.pastas, aparelho: aparelho() };
     case 'mexer': return mexer((a.pedido ?? {}) as Record<string, unknown>, ctx);
     case 'medidas': return medidas(id);
     case 'mini': return miniatura(id);
     case 'escutas': return (await api<{ escutas: Escuta[] }>('/api/cartao/escutas')).escutas;
     case 'ver': {
       const pedidos = Array.isArray(a.ids) ? a.ids : [], ids = pedidos.filter((x) => itens.has(String(x)));
-      if (ids.length) ctx.ver({ itens: ids.map((x) => itens.get(String(x))!), inicio: Math.max(0, ids.indexOf(pedidos[Number(a.inicio) || 0])), mexe: a.mexe === true });
+      if (ids.length) ctx.ver({ itens: ids.map((x) => itens.get(String(x))!), inicio: Math.max(0, ids.indexOf(pedidos[Number(a.inicio) || 0])), mexe: a.mexe === true, editar: a.editar === true });
       return true;
     }
     case 'baixar': baixar(id); return true;
+    case 'compartilhar': return compartilhar((Array.isArray(a.ids) ? a.ids : []).map(String));
+    case 'windows': { const q = String(a.oque); if (q !== 'copiar' && q !== 'mostrar' && q !== 'abrir') throw new Error('Pedido desconhecido.'); await noWindows(q, (Array.isArray(a.ids) ? a.ids : []).map(String)); return true; }
     case 'tocar': tocar(faixas(a.faixas, ctx.canal), Number(a.inicio ?? 0), typeof a.aleatorio === 'boolean' ? a.aleatorio : undefined); return true;
     case 'seguir': return aSeguir(faixas(Array.isArray(a.faixa) ? a.faixa : [a.faixa], ctx.canal));
     case 'alternar': alternar(); return true;
@@ -151,7 +191,7 @@ export function baixar(id: string) {
   const i = itens.get(id);
   if (!i) return;
   const l = document.createElement('a');
-  l.href = `${arquivoHref(id)}?download=1`; l.download = i.n;
+  l.href = `/api/cartao/arquivo/${id}?download=1`; l.download = i.n;
   document.body.append(l); l.click(); l.remove();
 }
 

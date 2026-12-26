@@ -31,7 +31,7 @@ export async function primeiroUso(): Promise<boolean> {
   let espaco: string | null = null;
   const arquivos: string[] = [];
   try {
-    const paginas = await Promise.all(PAGINAS.map((p) => readFile(path.join(process.cwd(), 'modelos', p.arquivo))));
+    const paginas = await Promise.all(PAGINAS.map((p) => readFile(path.join(/*turbopackIgnore: true*/ process.env.ORBE_MODELOS || path.join(process.cwd(), 'modelos'), p.arquivo))));
     const [sp] = await s.insert<{ id: string }>('spaces', [{ name: 'Organização pessoal', position: 0 }], { cols: 'id' });
     espaco = sp.id;
     for (const [i, p] of PAGINAS.entries()) {

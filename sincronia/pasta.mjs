@@ -7,15 +7,16 @@
  * Disco (caminhos a partir da pasta, com "/"):
  *   info(ps)  → [{ pasta, t, mt } | null]       lista(p) → [{ p, pasta, t, mt }] tudo abaixo de p, inclusive o que começa com ponto
  *   lote(ops) → ['' | 'motivo'], em ordem       le(p) → texto | null       acrescenta(p, s)       escreve(p, s)
+ *   data(p, mt) → acerta a data do arquivo (só na própria pasta deste aparelho)
  *   ops: { o: 'cria', p } { o: 'move', de, para } (cria as pastas; recusa se já existir) { o: 'vazia', p } (tira só se vazia) { o: 'apaga', p } (só dentro de .lixeira)
  */
-export const DIARIO = '.orbe/diario.jsonl', LIXEIRA = '.lixeira', DIAS = 30;
+export const DIARIO = '.orbe/diario.jsonl', LIXEIRA = '.lixeira', ENTRADA = '.orbe/entrada', DIAS = 30;
 export class ErroPasta extends Error {}
 const DIA = 864e5, falha = (m) => { throw new ErroPasta(m); };
 export const chaveDe = (p) => p.normalize('NFC').toLowerCase();
 const nomeDe = (p) => p.slice(p.lastIndexOf('/') + 1), paiDe = (p) => p.slice(0, Math.max(0, p.lastIndexOf('/'))), une = (a, b) => (a ? `${a}/${b}` : b);
 const dentro = (p, pasta) => chaveDe(p).startsWith(chaveDe(pasta) + '/');
-const VELHO = /^[0-9a-z]{6,12}-[0-9a-f]{8}$/;
+const VELHO = /^[0-9a-z]{6,12}-[0-9a-f]{8}$/, partes = (n) => { const j = n.lastIndexOf('.'); return j > 0 ? [n.slice(0, j), n.slice(j)] : [n, '']; };
 
 /** Caminho que já existe na pasta. Nada fora dela, nem as áreas do ORBE. */
 export function caminho(p, raizVale = false) {
@@ -119,10 +120,30 @@ export async function mexe(d, b) {
       await venceLixeira(d).catch(() => {});
       return { feitos: feitos.length, ks: feitos.map((x) => x.k), erros };
     }
+    // Arquivo editado no ORBE. Já chegou inteiro em .orbe/entrada; aqui ele vira uma cópia ao lado ou toma o lugar do original, que vai para a lixeira
+    case 'salva': {
+      const p = caminho(b.p), [x] = await d.info([p]), de = `${ENTRADA}/${b.de}`, [ini, ext0] = partes(nomeDe(p)), ext = b.ext ? `.${b.ext}` : ext0;
+      if (!x || x.pasta) falha('O original não está mais na pasta.');
+      if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(b.de) || (ext && !/^\.[a-z0-9]{1,8}$/i.test(ext))) falha('Pedido inválido.');
+      const [e] = await d.info([de]); if (!e || e.pasta) falha('O arquivo editado não chegou. Tente de novo.');
+      if (Number(b.mt) > 0) await d.data(de, Number(b.mt)); // continua no lugar dele na linha do tempo
+      if (b.modo === 'substitui') {
+        if (ext.toLowerCase() !== ext0.toLowerCase()) falha('Este formato só pode ser salvo como cópia.');
+        const r = await mexe(d, { acao: 'exclui', itens: [p] }); if (!r.feitos) falha(r.erros[0] ?? 'Não consegui guardar o original.');
+        const [m] = await d.lote([{ o: 'move', de, para: p }]);
+        if (m) { await mexe(d, { acao: 'restaura', ks: r.ks }); falha(m); }
+        await anota(d, [{ acao: 'salva', p, t: e.t }]);
+        return { p, id: await idDe(p), t: e.t, ks: r.ks };
+      }
+      let base = ini.replace(/ \(editado( \d+)?\)$/, '') || ini; while (new TextEncoder().encode(base).length > 170) base = [...base].slice(0, -1).join('');
+      let para; for (let v = 1; ; v++) { para = une(paiDe(p), `${base.trimEnd()} (editado${v > 1 ? ' ' + v : ''})${ext}`); if (!(await d.info([para]))[0]) break; }
+      await um(d, { o: 'move', de, para }); await anota(d, [{ acao: 'salva', p: para, t: e.t }]);
+      return { p: para, id: await idDe(para), t: e.t };
+    }
     case 'restaura': {
       const l = (await lixeira(d)).filter((x) => (b.ks ?? []).includes(x.k)), feitos = [], erros = [];
       for (const x of l) {
-        let para = x.p; const n = nomeDe(para), j = x.pasta ? -1 : n.lastIndexOf('.'), [ini, ext] = j > 0 ? [n.slice(0, j), n.slice(j)] : [n, ''];
+        let para = x.p; const n = nomeDe(para), [ini, ext] = x.pasta ? [n, ''] : partes(n);
         for (let v = 1; (await d.info([para]))[0]; v++) para = une(paiDe(x.p), `${ini} (restaurado${v > 1 ? ' ' + v : ''})${ext}`);
         const [e] = await d.lote([{ o: 'move', de: `${LIXEIRA}/${x.k}/c/${n}`, para }]);
         if (e) { erros.push(`${n}: ${e}`); continue; }
@@ -178,6 +199,10 @@ async function repete(d, l) {
       }
       for (const f of dif) r.avisos.push(`${f[0]}: excluído no outro aparelho, mas mudou aqui; ficou`);
       if (x.pasta && (await d.info([x.p]))[0]) await d.lote([...(await d.lista(x.p)).filter((y) => y.pasta).map((y) => y.p).sort((a, b) => b.length - a.length), x.p].map((p) => ({ o: 'vazia', p })));
+    } else if (x.acao === 'salva') {
+      caminho(x.p); const [b] = await d.info([x.p]);
+      if (!b) r.livres.push(x.p); // o conteúdo novo vem como arquivo
+      else if (b.pasta || b.t !== x.t) r.avisos.push(`${x.p}: editado no outro aparelho, mas mudou aqui também; deixei como estava`);
     } else if (x.acao === 'restaura') {
       if (!VELHO.test(x.k)) throw new ErroPasta('Lixeira inválida.');
       caminho(x.para); const c = `${LIXEIRA}/${x.k}/c`, l2 = await arquivosDe(d, c);

@@ -57,3 +57,10 @@ export const IconRepetir = (p: P) => <Svg {...p}><path d="M4 12V9.5A2.5 2.5 0 0 
 export const IconVolume = (p: P) => <Svg {...p}><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4ZM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /></Svg>;
 export const IconLista = (p: P) => <Svg {...p}><path d="M4 6h16M4 12h16M4 18h10" /></Svg>;
 export const IconNota = (p: P) => <Svg {...p}><path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /></Svg>;
+export const IconCompartilhar = (p: P) => <Svg {...p}><circle cx="6" cy="12" r="2.6" /><circle cx="17.5" cy="5.5" r="2.6" /><circle cx="17.5" cy="18.5" r="2.6" /><path d="m8.3 10.7 6.9-3.9M8.3 13.3l6.9 3.9" /></Svg>;
+export const IconInfo = (p: P) => <Svg {...p}><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8v.1" /></Svg>;
+export const IconGirar = (p: P) => <Svg {...p}><path d="M4 12a8 8 0 1 1 2.6 5.9M4 20v-5h5" transform="matrix(-1 0 0 1 24 0)" /></Svg>;
+export const IconEspelhar = (p: P) => <Svg {...p}><path d="M12 3v18M9 7 3.5 17H9ZM15 7l5.5 10H15Z" /></Svg>;
+export const IconCortar = (p: P) => <Svg {...p}><path d="M7 3v14h14M3 7h14v14" /></Svg>;
+export const IconLuz = (p: P) => <Svg {...p}><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" /></Svg>;
+export const IconDesfazer = (p: P) => <Svg {...p}><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-4" /></Svg>;

@@ -56,14 +56,27 @@ final class Cartao {
     raiz = p.pessoal(); guarda = p.miniaturas; return true;
   }
 
-  Resp responde(String metodo, String c, Map<String, String> cab) throws Exception {
+  /** Um arquivo editado na tela espera aqui até "salva" (sincronia/pasta.mjs) pôr no lugar. O que ficou para trás sai depois de um dia. */
+  private Resp entrada(String id, byte[] b) throws Exception {
+    if (!id.matches("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")) return Resp.erro(400, "Pedido inválido.");
+    synchronized (trava) {
+      if (!acha()) return Resp.erro(404, "A pasta não está no cartão.");
+      File d = new File(raiz, ".orbe/entrada"), f = new File(d, id); d.mkdirs(); File[] fs = d.listFiles(); if (fs != null) for (File x : fs) if (x.isFile() && System.currentTimeMillis() - x.lastModified() > 86400000L) x.delete();
+      if (f.exists()) return Resp.erro(400, "Pedido inválido.");
+      try (FileOutputStream o = new FileOutputStream(f)) { o.write(b); o.getFD().sync(); }
+      return Resp.json("{\"ok\":true}");
+    }
+  }
+  /** Um arquivo pelo id; se acabou de nascer, lê a pasta de novo. */
+  Item item(String id) throws Exception { Item i = itens.get(id); if ((i == null || !i.f.exists()) && id.matches("[0-9a-f]{16}")) { lista(); i = itens.get(id); if (i == null) { varre(); i = itens.get(id); } } return i; }
+
+  Resp responde(String metodo, String c, Map<String, String> cab, byte[] corpo) throws Exception {
     if (c.equals("/api/cartao")) return lista();
+    if (c.startsWith("/api/cartao/entrada/")) return metodo.equals("PUT") ? entrada(c.substring(20), corpo) : Resp.erro(405, "Recusado.");
     Matcher m = Pattern.compile("/api/cartao/(mini|arquivo)/([0-9a-f]{16})").matcher(c);
     if (!m.matches()) return Resp.erro(404, "Arquivo não encontrado.");
     if (metodo.equals("PUT")) return Resp.json("{\"ok\":true}");
-    if (itens.isEmpty()) lista();
-    Item i = itens.get(m.group(2));
-    if (i != null && !i.f.exists()) { lista(); i = itens.get(m.group(2)); } // a pasta mudou de lugar
+    Item i = item(m.group(2));
     if (i == null) return Resp.erro(404, "Arquivo não encontrado.");
     return m.group(1).equals("mini") ? mini(i) : arquivo(i, cab);
   }
@@ -99,6 +112,7 @@ final class Cartao {
         case "info": { JSONArray l = x.getJSONArray("ps"), r = new JSONArray(); for (int i = 0; i < l.length(); i++) { JSONObject o = ficha(em(l.getString(i))); r.put(o == null ? JSONObject.NULL : o); } return r; }
         case "lista": { JSONArray r = new JSONArray(); desce(em(p), p, r); return r; }
         case "lote": { JSONArray l = x.getJSONArray("ops"), r = new JSONArray(); for (int i = 0; i < l.length(); i++) r.put(faz(l.getJSONObject(i))); return r; }
+        case "data": return em(p).setLastModified(x.getLong("mt"));
         case "le": { File f = em(p); return f.isFile() ? le(f) : JSONObject.NULL; }
         case "acrescenta": case "escreve": {
           File f = em(p); f.getParentFile().mkdirs(); try (FileOutputStream o = new FileOutputStream(f, x.getString("f").equals("acrescenta"))) { o.write(x.getString("s").getBytes(StandardCharsets.UTF_8)); o.getFD().sync(); } return true;

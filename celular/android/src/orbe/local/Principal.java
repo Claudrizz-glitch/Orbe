@@ -67,6 +67,16 @@ public class Principal extends Activity {
     startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(tipo == null || tipo.isEmpty() ? "application/octet-stream" : tipo).putExtra(Intent.EXTRA_TITLE, nome), SALVAR);
   }
 
+  /** A lista de apps do Android para enviar. Cada arquivo é emprestado só para leitura ao app escolhido (Abrir). */
+  void compartilha(java.util.List<Cartao.Item> l) {
+    java.util.ArrayList<Uri> u = new java.util.ArrayList<>(); String tipo = null;
+    for (Cartao.Item i : l) { u.add(Abrir.de(i.id)); String m = Cartao.mime(i.nome); tipo = tipo == null || tipo.equals(m) ? m : tipo.split("/")[0].equals(m.split("/")[0]) ? m.split("/")[0] + "/*" : "*/*"; }
+    Intent i = new Intent(u.size() == 1 ? Intent.ACTION_SEND : Intent.ACTION_SEND_MULTIPLE).setType(tipo).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    if (u.size() == 1) i.putExtra(Intent.EXTRA_STREAM, u.get(0)); else i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, u);
+    ClipData c = ClipData.newRawUri("", u.get(0)); for (int k = 1; k < u.size(); k++) c.addItem(new ClipData.Item(u.get(k))); i.setClipData(c);
+    runOnUiThread(() -> { if (isDestroyed()) return; try { startActivity(Intent.createChooser(i, null)); } catch (Exception e) { Toast.makeText(this, "Nenhum aplicativo deste celular recebe este arquivo.", Toast.LENGTH_LONG).show(); } });
+  }
+
   void salvaGerado(File f, String nome, String tipo) {
     runOnUiThread(() -> { if (isDestroyed()) return; gerado = f; baixar = null;
       startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(tipo == null || tipo.isEmpty() ? "application/octet-stream" : tipo).putExtra(Intent.EXTRA_TITLE, nome), SALVAR); });

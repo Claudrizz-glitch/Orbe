@@ -1,5 +1,5 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import * as fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { mexe, sincronizaPasta, idDe, venceLixeira, lixeira } from './pasta.mjs'; import { discoPasta } from './disco.mjs';
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { randomUUID } from 'node:crypto';
+import { mexe, sincronizaPasta, idDe, venceLixeira, lixeira } from './pasta.mjs'; import { discoPasta } from './disco.mjs'; import { novosArquivos } from '../computador/pastas.mjs';
 function par(arqs) {
   const l = ['a', 'b'].map((n) => { const r = fs.mkdtempSync(path.join(os.tmpdir(), `orbe-${n}-`)); for (const [p, c] of Object.entries(arqs)) { fs.mkdirSync(path.dirname(path.join(r, p)), { recursive: true }); fs.writeFileSync(path.join(r, p), c); } return r; });
   const ve = (r) => Object.fromEntries(fs.readdirSync(r, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => path.relative(r, path.join(d.parentPath, d.name)).replaceAll('\\', '/')).filter((p) => !p.startsWith('.')).sort().map((p) => [p, fs.readFileSync(path.join(r, p), 'utf8')]));
@@ -43,4 +43,26 @@ caso('lixeira vence em 30 dias, e não antes', async (p) => {
 caso('diário cortado ou com caminho de fora não estraga nada', async (p) => {
   await mexe(p.A, { acao: 'cria', nome: 'ok' }); fs.appendFileSync(path.join(p.raiz[0], '.orbe/diario.jsonl'), '{"id":"x","acao":"move","de":"solto.pdf","para":"../../fora.pdf"}\n{"id":"y","acao":"excl');
   const s = await p.sync(); assert.equal(s.avisos.length, 1); assert.equal(p.b()['solto.pdf'], 'pdf');
+});
+const chega = (p, i, texto) => { const id = randomUUID(), f = path.join(p.raiz[i], '.orbe/entrada', id); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, texto); return id; };
+const passa = async (p, antes, s) => (await novosArquivos({ raiz: p.raiz[0], nome: 'A' }, { raiz: p.raiz[1], nome: 'B' }, antes, s.livres, () => {})).visto;
+caso('editar: cópia ao lado ou no lugar do original, que vai para a lixeira; chega ao outro lado', async (p) => {
+  let v = await passa(p, null, await p.sync()); const mt = Date.UTC(2020, 1, 2);
+  const c = await mexe(p.A, { acao: 'salva', p: 'Fotos/x/1.jpg', de: chega(p, 0, 'cortada'), modo: 'copia', mt });
+  assert.equal(c.p, 'Fotos/x/1 (editado).jpg'); assert.equal(c.id, await idDe(c.p)); assert.equal(fs.statSync(path.join(p.raiz[0], c.p)).mtimeMs, mt);
+  assert.equal((await mexe(p.A, { acao: 'salva', p: 'Fotos/x/1.jpg', de: chega(p, 0, 'png'), modo: 'copia', ext: 'png' })).p, 'Fotos/x/1 (editado).png');
+  assert.equal((await mexe(p.A, { acao: 'salva', p: c.p, de: chega(p, 0, 'de novo'), modo: 'copia' })).p, 'Fotos/x/1 (editado 2).jpg');
+  // Duas trocas seguidas antes de sincronizar, uma delas com o mesmo tamanho do original
+  await mexe(p.A, { acao: 'salva', p: 'Fotos/x/2.jpg', de: chega(p, 0, 'FOTO2'), modo: 'substitui' }); await mexe(p.A, { acao: 'salva', p: 'Fotos/x/2.jpg', de: chega(p, 0, 'final'), modo: 'substitui' });
+  await mexe(p.B, { acao: 'salva', p: 'solto.pdf', de: chega(p, 1, 'do outro lado'), modo: 'substitui' });
+  let s = await p.sync(); assert.deepEqual(s.avisos, []); v = await passa(p, v, s);
+  assert.deepEqual(p.a(), p.b()); assert.equal(p.b()['Fotos/x/2.jpg'], 'final'); assert.equal(p.a()['solto.pdf'], 'do outro lado'); assert.equal(p.b()['Fotos/x/1.jpg'], 'foto1');
+  assert.equal((await lixeira(p.A)).length, 3); s = await p.sync(); assert.equal(s.livres.length + s.feitosA + s.feitosB, 0);
+  // Caiu depois do diário e antes da cópia: o conteúdo novo ainda chega
+  await mexe(p.A, { acao: 'salva', p: 'Fotos/x/2.jpg', de: chega(p, 0, 'depois da queda'), modo: 'substitui' }); await p.sync(); await passa(p, v, await p.sync()); assert.deepEqual(p.a(), p.b());
+});
+caso('editado nos dois lados: nenhum se perde', async (p) => {
+  for (const [i, d] of [[0, p.A], [1, p.B]]) await mexe(d, { acao: 'salva', p: 'solto.pdf', de: chega(p, i, 'versão ' + 'x'.repeat(i + 1)), modo: 'substitui' });
+  const s = await p.sync(); assert.equal(p.a()['solto.pdf'], 'versão x'); assert.equal(p.b()['solto.pdf'], 'versão xx'); assert.ok(s.avisos.length >= 2);
+  await assert.rejects(mexe(p.A, { acao: 'salva', p: 'solto.pdf', de: '../../x', modo: 'copia' })); await assert.rejects(mexe(p.A, { acao: 'salva', p: 'solto.pdf', de: chega(p, 0, 'x'), modo: 'substitui', ext: 'jpg' }), /cópia/);
 });

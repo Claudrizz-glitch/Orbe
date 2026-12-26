@@ -52,7 +52,7 @@ export async function novosArquivos(A, B, antes, livres, diz) {
   if ((!a.size || !b.size) && conhece.size) throw new Error('pasta vazia: não conta como exclusão');
   const so = (x, y) => [...x.values()].filter((f) => !y.has(f.k)), soA = so(a, b), soB = so(b, a), iguais = new Map([...a.values()].filter((f) => b.get(f.k)?.t === f.t).map((f) => [f.k, f.t]));
   // Mesmo tamanho de um que só existe do outro lado: é troca de nome feita por fora, não arquivo novo
-  const tam = (l) => new Set(l.map((f) => f.t)), novo = (l, outro) => l.filter((f) => solto.has(f.k) || !conhece.has(f.k) && !(f.t && outro.has(f.t)));
+  const tam = (l) => new Set(l.map((f) => f.t)), novo = (l, outro) => l.filter((f) => solto.has(f.k) || conhece.has(f.k) && conhece.get(f.k) !== f.t || !conhece.has(f.k) && !(f.t && outro.has(f.t)));
   for (const [de, para, l] of [[A, B, novo(soA, tam(soB))], [B, A, novo(soB, tam(soA))]]) {
     if (!l.length) continue; const s = fs.statfsSync(para.raiz), falta = l.reduce((n, f) => n + f.t, 0) - (s.bavail * s.bsize - SOBRA);
     if (falta > 0) { diz(`não cabe em ${para.nome}: faltam ${(falta / 1e9).toFixed(1)} GB para ${l.length} arquivos; não copiei nenhum`); r.avisos++; continue; }
@@ -63,7 +63,7 @@ export async function novosArquivos(A, B, antes, livres, diz) {
       if (fs.statSync(tmp).size !== f.t || fs.existsSync(destino)) throw new Error('não chegou inteiro'); fs.renameSync(tmp, destino); iguais.set(f.k, f.t); r.copiados++; if (l.length <= 20) diz(`novo em ${para.nome}: ${f.n}`);
     } catch (e) { for (const x of [A, B]) if (!fs.existsSync(x.raiz)) throw new Error('o disco foi retirado'); diz(`  não copiei ${f.n.slice(0, 80)}: ${e.message.slice(0, 120)}`); r.avisos++; }
   }
-  const visto = new Map(iguais); for (const [k, t] of conhece) if (!visto.has(k) && (a.has(k) || b.has(k))) visto.set(k, t);
+  const visto = new Map(iguais); for (const [k, t] of conhece) if (!visto.has(k) && !solto.has(k) && (a.has(k) || b.has(k))) visto.set(k, t);
   r.iguais = iguais.size; r.soA = soA.filter((f) => !iguais.has(f.k)).length; r.soB = soB.filter((f) => !iguais.has(f.k)).length; r.diferentes = [...a.values()].filter((f) => b.has(f.k) && b.get(f.k).t !== f.t).length;
   return { ...r, visto: Object.fromEntries(visto) };
 }

@@ -27,6 +27,7 @@ export function discoPasta(raiz) {
     async lote(ops) { const r = []; for (const x of ops) r.push(await faz(x).catch((e) => { if (OCUPADO[e.code]) return OCUPADO[e.code]; throw e; })); return r; },
     le: (p) => fs.readFile(abs(p), 'utf8').catch((e) => { if (e.code === 'ENOENT') return null; throw e; }),
     async acrescenta(p, s) { await fs.mkdir(path.dirname(abs(p)), { recursive: true }); await fs.appendFile(abs(p), s); },
+    data: (p, mt) => fs.utimes(abs(p), mt / 1000, mt / 1000),
     async escreve(p, s) { await fs.mkdir(path.dirname(abs(p)), { recursive: true }); await fs.writeFile(abs(p), s); },
   };
 }

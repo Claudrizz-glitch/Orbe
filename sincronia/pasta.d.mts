@@ -7,6 +7,7 @@ export interface Disco {
   le(p: string): Promise<string | null>;
   acrescenta(p: string, s: string): Promise<void>;
   escreve(p: string, s: string): Promise<void>;
+  data?(p: string, mt: number): Promise<void>;
 }
 export class ErroPasta extends Error {}
 export function mexe(d: Disco, pedido: Record<string, unknown>): Promise<Record<string, unknown>>;
