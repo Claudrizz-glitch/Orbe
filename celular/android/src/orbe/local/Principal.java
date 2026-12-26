@@ -100,7 +100,9 @@ public class Principal extends Activity {
   @Override protected void onPause() { super.onPause(); CookieManager.getInstance().flush(); }
   /** Chegou algo de outro aparelho: a tela relê, como faz ao voltar para ela. */
   void sincronizou(String aviso) { runOnUiThread(() -> { if (orbe == null || isDestroyed()) return; orbe.evaluateJavascript("document.dispatchEvent(new Event('visibilitychange'))", null); if (!aviso.isEmpty()) Toast.makeText(this, aviso, Toast.LENGTH_LONG).show(); }); }
-  @Override protected void onDestroy() { if (servidor != null && servidor.tela == this) servidor.tela = null; if (orbe != null) orbe.destroy(); if (motorLigado) Motor.solta(); super.onDestroy(); }
+  /** Botões da notificação, da tela bloqueada e do fone (celular/musica.ts). */
+  void toca(String o) { runOnUiThread(() -> { if (orbe != null && !isDestroyed()) orbe.evaluateJavascript("window.__toca && window.__toca(" + org.json.JSONObject.quote(o) + ")", null); }); }
+  @Override protected void onDestroy() { if (servidor != null && (servidor.tela == null || servidor.tela == this)) Musica.fecha(this); if (servidor != null && servidor.tela == this) servidor.tela = null; if (orbe != null) orbe.destroy(); if (motorLigado) Motor.solta(); super.onDestroy(); }
 
   WebView web() {
     WebView w = new WebView(this); WebSettings s = w.getSettings();

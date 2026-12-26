@@ -4,9 +4,10 @@
 import { createServer } from 'node:http'; import { createRequire } from 'node:module'; import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'; import * as fs from 'node:fs'; import path from 'node:path';
 import { Readable } from 'node:stream'; import { pipeline } from 'node:stream/promises';
-import { ORBE, FICHA, leFicha } from './abre.mjs';
+import { spawn, spawnSync } from 'node:child_process'; import { gzipSync } from 'node:zlib';
+import { ORBE, FICHA, leFicha, casa as qualCasa } from './abre.mjs';
 
-const aqui = import.meta.dirname, WEB = path.join(aqui, 'web'), dados = path.join(ORBE, 'dados'), arquivos = path.join(dados, 'arquivos'), pessoal = path.join(ORBE, 'backup-pessoal'), minis = path.join(ORBE, 'miniaturas');
+const aqui = import.meta.dirname, WEB = path.join(aqui, 'web'), dados = path.join(ORBE, 'dados'), arquivos = path.join(dados, 'arquivos'), pessoal = path.join(ORBE, 'backup-pessoal'), minis = path.join(ORBE, 'miniaturas'), COPIAS = path.join(ORBE, 'copias');
 /** O que falhou e quando. Só caminhos, nunca conteúdo. */
 function anota(t) {
   const f = path.join(ORBE, 'registro.txt'), d = new Date(), z = (n) => String(n).padStart(2, '0');
@@ -45,16 +46,16 @@ const ponte = {
   },
   le: (c) => fs.promises.readFile(arquivo(c)).catch((e) => { if (e.code === 'ENOENT') return null; throw e; }),
   async copia(a, b) { await ponte.grava(b, fs.readFileSync(arquivo(a)), false); },
-  async apaga(c) { fs.rmSync(arquivo(c), { force: true }); },
+  /** Nada some na hora: fica 30 dias em copias/apagados. */
+  async apaga(c) { const f = arquivo(c); if (!fs.existsSync(f)) return; const d = path.join(COPIAS, 'apagados', new Date().toLocaleDateString('sv-SE'), `${Date.now().toString(36)}-${c.replaceAll('/', '__').slice(-140)}`); fs.mkdirSync(path.dirname(d), { recursive: true }); fs.renameSync(f, d); },
   async disco() { throw new Error('No computador a pasta é lida direto.'); },
   async modelo(n) { if (!/^[a-z]+\.html$/.test(n)) throw new Error('modelo'); return fs.promises.readFile(path.join(WEB, 'modelos', n)); },
 };
 const motor = createRequire(import.meta.url)('./motor.cjs'); motor.ligaPonte(ponte); await motor.prepara();
 
 // Uma pasta copiada é outro aparelho: ganha identidade própria, senão os dois se apresentariam como o mesmo na sincronização.
-// "Casa" = número de série do disco + caminho nele. Um pendrive que só mudou de computador (ou de letra) continua sendo o mesmo aparelho.
 {
-  const casa = JSON.stringify({ v: `${BigInt.asUintN(32, fs.statSync(ORBE, { bigint: true }).dev).toString(16)}:${path.relative(path.parse(ORBE).root, ORBE).replaceAll('\\', '/').toLowerCase()}` });
+  const casa = JSON.stringify({ v: qualCasa() });
   const [[tem], [id]] = await ponte.sql([{ s: "select value from settings where key = 'sincronia.casa'" }, { s: "select value from settings where key = 'sincronia.id'" }]);
   if (tem?.[0] !== casa) {
     const ja = new Date().toISOString(), poe = 'insert into settings (key, value, updated_at) values (?, ?, ?) on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at';
@@ -92,15 +93,17 @@ const igual = (a, b) => { const x = Buffer.from(String(a ?? '')), y = Buffer.fro
 
 // ---------- pedidos ----------
 const antes = leFicha(), chave = antes?.chave ?? randomBytes(32).toString('hex'), sincronia = randomBytes(32).toString('hex'), SINC = '/api/celular/sincronia/';
-let porta, endereco, COOKIE;
+let porta, COOKIE, conexao, fechando = false;
 async function pedido(q, r) {
-  if (q.headers.host !== `127.0.0.1:${porta}` || !q.url.startsWith('/')) return erro(r, 403, 'Recusado.');
-  const u = new URL(q.url, endereco), c = u.pathname, le = q.method === 'GET' || q.method === 'HEAD';
+  if (![`127.0.0.1:${porta}`, `localhost:${porta}`].includes(q.headers.host) || !q.url.startsWith('/')) return erro(r, 403, 'Recusado.');
+  const endereco = 'http://' + q.headers.host, u = new URL(q.url, endereco), c = u.pathname, le = q.method === 'GET' || q.method === 'HEAD';
   if (c === '/__orbe') { // o atalho conversa por aqui
     if (!igual(q.headers['x-orbe'], sincronia)) return erro(r, 403, 'Recusado.');
-    r.writeHead(200, { 'Cache-Control': 'no-store' }).end('orbe'); if (q.method === 'POST') fecha(); return;
+    r.writeHead(200, { 'Cache-Control': 'no-store', 'Content-Type': 'application/json' }).end(JSON.stringify({ marca: `${process.pid}.${db.prepare('select total_changes() n').get().n}` })); if (q.method === 'POST') fecha(); return;
   }
   if (le && (c === '/' || c === '/login')) return doApp(q, r, 'index.html', { 'cache-control': 'no-store', 'Set-Cookie': `${COOKIE}=${chave}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000` });
+  // Neste endereço podia morar o ORBE antigo, que guardava uma cópia da tela no navegador: ela sai sozinha
+  if (le && c === '/sw.js') return void r.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' }).end("addEventListener('install',()=>skipWaiting());addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('orbe-'))await caches.delete(k);await registration.unregister();for(const c of await clients.matchAll({type:'window'}))c.navigate(c.url).catch(()=>{})})()))");
   if (le && /^\/(orbe\.js|orbe\.css|icon\.svg|fontes\/[\w.-]+)$/.test(c)) return doApp(q, r, c.slice(1));
   if (!c.startsWith('/api/')) return erro(r, 404, 'Não encontrado.');
   const sinc = c.startsWith(SINC), meu = (q.headers.cookie ?? '').split(';').map((x) => x.trim()).find((x) => x.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1);
@@ -130,8 +133,12 @@ const servidor = createServer((q, r) => { pedido(q, r).catch((e) => {
   anota(`${q.method} ${q.url.split('?')[0]}: ${e.message}`); if (r.headersSent) r.destroy(); else erro(r, e.grande ? 413 : 500, e.grande ? 'Grande demais.' : 'Erro interno no ORBE.');
 }); });
 function fecha() {
+  if (fechando) return; fechando = true;
   servidor.close(); setTimeout(() => servidor.closeAllConnections(), 1500).unref();
-  setTimeout(() => { try { db.close(); } catch { /* já fechado */ } const f = leFicha(); if (f?.pid === process.pid) fs.writeFileSync(FICHA, JSON.stringify({ chave, porta })); process.exit(0); }, 1700);
+  setTimeout(() => {
+    conexao?.kill(); const adb = path.join(aqui, 'adb/adb.exe'); if (fs.existsSync(adb)) spawnSync(adb, ['kill-server'], { windowsHide: true, timeout: 5000 }); // senão a pasta fica presa
+    try { db.close(); } catch { /* já fechado */ } const f = leFicha(); if (f?.pid === process.pid) fs.writeFileSync(FICHA, JSON.stringify({ chave, porta })); process.exit(0);
+  }, 1700);
 }
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, fecha);
 
@@ -139,6 +146,27 @@ for (const s of ['SIGINT', 'SIGTERM']) process.on(s, fecha);
 const tenta = (n) => new Promise((ok) => { const ruim = () => ok(false); servidor.once('error', ruim); servidor.listen(n, '127.0.0.1', () => { servidor.off('error', ruim); ok(true); }); });
 for (const n of [Number(process.env.ORBE_PORTA) || 0, antes?.porta ?? 0, ...Array.from({ length: 20 }, (_, i) => 47901 + i * 100)].filter(Boolean)) if (await tenta(n)) { porta = n; break; }
 if (!porta) throw new Error('Nenhuma porta livre para o ORBE neste computador.');
-endereco = `http://127.0.0.1:${porta}`; COOKIE = 'orbe_' + porta;
+COOKIE = 'orbe_' + porta;
 fs.writeFileSync(FICHA, JSON.stringify({ chave, porta, sincronia, pid: process.pid, pasta: ORBE }), { mode: 0o600 });
-console.log('ORBE em', endereco);
+console.log('ORBE na porta', porta);
+
+// ---------- cabo e cópia do dia ----------
+(function liga() {
+  if (fechando) return; const f = fs.openSync(FICHA.replace(/json$/, 'sincronia.txt'), 'w');
+  conexao = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(aqui, 'conexao.mjs')], { cwd: aqui, windowsHide: true, stdio: ['ignore', f, f, 'ipc'], env: { ...process.env, ORBE_AQUI: String(porta), ORBE_CHAVE: sincronia } }); fs.closeSync(f);
+  conexao.on('exit', (c) => { if (c && !fechando) { anota('a sincronia parou (' + c + '): religando'); setTimeout(liga, 15000).unref(); } });
+})();
+/** Uma cópia do banco por dia, conferida, em ORBE/copias. As feitas aqui ficam 30 dias; as outras não são tocadas. */
+function copiaDoDia() {
+  try {
+    const dia = new Date().toLocaleDateString('sv-SE'), final = path.join(COPIAS, `banco-${dia}.db.gz`), velho = (n) => Date.now() - Date.parse(n) > 31 * 864e5;
+    if (!fs.existsSync(final)) {
+      fs.mkdirSync(COPIAS, { recursive: true }); const tmp = path.join(COPIAS, 'copiando.db'); fs.rmSync(tmp, { force: true }); db.prepare('vacuum into ?').run(tmp);
+      const p = new DatabaseSync(tmp, { readOnly: true }), conta = (b) => b.prepare('select (select count(*) from messages) m, (select count(*) from channels) c, (select count(*) from page_history) h, (select count(*) from files) f').get(), ok = p.prepare('pragma integrity_check').get().integrity_check === 'ok' && JSON.stringify(conta(p)) === JSON.stringify(conta(db)); p.close();
+      if (!ok) throw new Error('a cópia não confere'); fs.writeFileSync(final + '.parcial', gzipSync(fs.readFileSync(tmp), { level: 4 })); fs.renameSync(final + '.parcial', final); fs.rmSync(tmp, { force: true });
+    }
+    for (const n of fs.readdirSync(COPIAS)) { const m = /^banco-(\d{4}-\d\d-\d\d)\.db\.gz$/.exec(n); if (m && velho(m[1])) fs.rmSync(path.join(COPIAS, n)); }
+    const ap = path.join(COPIAS, 'apagados'); if (fs.existsSync(ap)) for (const n of fs.readdirSync(ap)) if (/^\d{4}-\d\d-\d\d$/.test(n) && velho(n)) fs.rmSync(path.join(ap, n), { recursive: true, force: true });
+  } catch (e) { anota('cópia do dia: ' + e.message); }
+}
+setTimeout(copiaDoDia, 60e3).unref(); setInterval(copiaDoDia, 36e5).unref();

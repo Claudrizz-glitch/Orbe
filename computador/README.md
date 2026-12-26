@@ -9,11 +9,15 @@ ORBE/
   dados/            orbe.db (SQLite) e arquivos/
   backup-pessoal/   fotos, vídeos, músicas e documentos
   miniaturas/       o ORBE refaz se faltar
+  copias/           uma cópia do banco por dia (30 dias) e, em apagados/, o que saiu dos anexos
+  sincronia/        o que já foi combinado com cada aparelho, e conexoes.log
 ```
 
-Montar (depois de `npm run build`): `node celular/monta.mjs <web>` e `node computador/monta.mjs <web> <pasta ORBE>`. Os dados da pasta não são tocados.
+Montar (depois de `npm run build`): `node celular/monta.mjs <web>` e `node computador/monta.mjs <web> <pasta ORBE>`. Os dados da pasta não são tocados. Com `ORBE_ADB=<pasta do platform-tools>` (caminho C:/…), a pasta leva o adb e sincroniza pelo cabo.
 
 - **Outro computador:** feche o ORBE, copie a pasta inteira e abra `Abrir ORBE.cmd`. A cópia ganha identidade própria na sincronização; um pendrive que só mudou de computador continua o mesmo aparelho.
+- **Sincronizar:** `conexao.mjs` acompanha o servidor; ao ligar no cabo um celular com ORBE, combina dados, anexos e a `backup-pessoal`.
+- **Ligar com o Windows:** uma tarefa ao entrar, com `conhost.exe --headless <ORBE>\programa\node.exe <ORBE>\programa\abre.mjs vigia`; ele religa o ORBE se cair.
 - **Acesso:** só pelo próprio computador (127.0.0.1). Porta e chave ficam em `~/.orbe`, fora da pasta.
 - **Falhas:** `ORBE/registro.txt` (só caminhos, nunca conteúdo).
 - **Conferir:** `compara.mjs` compara dois ORBEs ligados; `prova-duas.mjs` sincroniza duas pastas de teste.

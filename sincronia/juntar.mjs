@@ -29,7 +29,7 @@ async function umaVez(A, B, { pasta, confirma, soMostra, diz }) {
   if (!base || !vale(ma) || !vale(mb)) { base = null; diz?.('primeiro encontro destes dois aparelhos: nada é excluído, os dois lados se somam'); }
 
   const la = { ...A, t: ea.t, files: ea.files }, lb = { ...B, t: eb.t, files: eb.files };
-  const j = await junta(base, la, lb, { confirma, desvio, agora: new Date() });
+  const j = await junta(base, la, lb, { confirma, desvio, agora: new Date() }); j.par = dir;
   if (soMostra) return j;
 
   // Lixeira: o que vai sair de um dos lados fica guardado aqui antes

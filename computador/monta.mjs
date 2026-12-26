@@ -24,7 +24,10 @@ await new Promise((ok, ruim) => wp({
   ],
 }, (e, s) => (e ? ruim(e) : s.hasErrors() ? ruim(new Error(s.toString({ all: false, errors: true }))) : ok())));
 
-for (const f of ['servidor.mjs', 'abre.mjs']) fs.copyFileSync(path.join(aqui, f), path.join(novo, f));
+for (const f of ['servidor.mjs', 'abre.mjs', 'conexao.mjs']) fs.writeFileSync(path.join(novo, f), fs.readFileSync(path.join(aqui, f), 'utf8').replaceAll("'../sincronia/", "'./sincronia/"));
+fs.cpSync(path.join(raiz, 'sincronia'), path.join(novo, 'sincronia'), { recursive: true, filter: (f) => !/\.(test\.mjs|ts)$/.test(f) });
+// O adb conversa com o celular no cabo. Pasta "platform-tools" do Android em ORBE_ADB; sem ela o ORBE funciona, só não sincroniza pelo cabo
+const adb = process.env.ORBE_ADB; if (adb) { fs.mkdirSync(path.join(novo, 'adb')); for (const f of ['adb.exe', 'AdbWinApi.dll', 'AdbWinUsbApi.dll', 'NOTICE.txt']) fs.copyFileSync(path.join(adb, f), path.join(novo, 'adb', f)); } else console.log('aviso: sem adb (ORBE_ADB)');
 fs.cpSync(web, path.join(novo, 'web'), { recursive: true, filter: (f) => !/[\\/]motor\.(js|html)$/.test(f) });
 const ind = path.join(novo, 'web/index.html'), h = fs.readFileSync(ind, 'utf8'), h2 = h.replace("window.__orbe='celular'", "window.__orbe='computador'").replace('window.__rede=()=>d.get.call(navigator)', ''); if (h === h2) throw new Error('index'); fs.writeFileSync(ind, h2);
 fs.copyFileSync(process.execPath, path.join(novo, 'node.exe'));

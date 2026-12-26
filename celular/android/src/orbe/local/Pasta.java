@@ -27,6 +27,9 @@ final class Pasta {
     return null;
   }
 
+  /** Número de série do cartão + caminho nele, como em computador/abre.mjs: uma cópia desta pasta em outro cartão é outro aparelho. */
+  String casa() { String n = raiz(app).getName().replace("-", "").toLowerCase(java.util.Locale.ROOT).replaceFirst("^0+(?=.)", ""); return n + ":orbe"; }
+
   /** Prepara para uso. Na dúvida, para: nunca começa um ORBE vazio ao lado de dados que já existem. */
   void prepara() throws IOException {
     if (!Environment.isExternalStorageManager()) throw new SemPermissao();

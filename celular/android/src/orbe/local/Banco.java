@@ -19,6 +19,19 @@ final class Banco {
     db.setForeignKeyConstraintsEnabled(true);
   }
 
+  /** Pasta copiada de outro aparelho: ganha identidade própria na sincronização. Quem ainda não tinha "casa" anotada só passa a ter. */
+  synchronized void identidade(String casa) {
+    String quer = "{\"v\":\"" + casa + "\"}", tem = null;
+    try (Cursor c = db.rawQuery("select 1 from sqlite_master where name = 'settings'", null)) { if (!c.moveToFirst()) return; }
+    try (Cursor c = db.rawQuery("select value from settings where key = 'sincronia.casa'", null)) { if (c.moveToFirst()) tem = c.getString(0); }
+    if (quer.equals(tem)) return;
+    String ja = java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS).toString(), poe = "insert or replace into settings (key, value, updated_at) values (?, ?, ?)"; db.beginTransaction();
+    try {
+      if (tem != null) { db.execSQL("delete from settings where key like 'sincronia.com.%'"); db.execSQL(poe, new Object[]{"sincronia.id", "{\"id\":\"" + java.util.UUID.randomUUID() + "\"}", ja}); }
+      db.execSQL(poe, new Object[]{"sincronia.casa", quer, ja}); db.setTransactionSuccessful();
+    } finally { db.endTransaction(); }
+  }
+
   /** Mesmo contrato de Ponte.sql: tudo ou nada. */
   synchronized String sql(JSONArray passos) throws JSONException {
     StringBuilder o = new StringBuilder("["); db.beginTransaction();

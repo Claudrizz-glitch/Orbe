@@ -26,6 +26,8 @@ final class Servidor {
  
   private static Servidor eu;
   static synchronized Servidor liga(Context c) throws Exception { if (eu == null) eu = new Servidor(c.getApplicationContext()); return eu; }
+  static Principal tela() { Servidor s = eu; return s == null ? null : s.tela; }
+  static byte[] capa(String id) throws Exception { Servidor s = eu; if (s == null || !id.matches("[0-9a-f]{16}")) return null; Resp r = s.cartao.responde("GET", "/api/cartao/mini/" + id, new HashMap<>()); try (InputStream i = r.corpo) { return r.s == 200 ? Cartao.tudo(i) : null; } }
 
   static final class Pedido { int n, vez; boolean aceito; String m, u; Map<String, String> h; byte[] corpo; final CompletableFuture<Resp> r = new CompletableFuture<>(); }
 
@@ -46,7 +48,7 @@ final class Servidor {
     chaveSincronia = sorteia(32); File k = new File(pasta.app, "sincronia.txt"); try (FileOutputStream o = new FileOutputStream(k)) { o.write(chaveSincronia.getBytes(StandardCharsets.UTF_8)); }
     ServerSocket a = abre(TELA), b;
     try { b = abre(MOTOR); } catch (IOException e) { a.close(); throw e; }
-    try { banco = new Banco(pasta.dados); } catch (Exception e) { a.close(); b.close(); throw e; }
+    try { banco = new Banco(pasta.dados); banco.identidade(pasta.casa()); } catch (Exception e) { a.close(); b.close(); throw e; }
     cartao = Abrir.cartao = new Cartao(c, this);
     escuta(a, false); escuta(b, true);
     gente.execute(() -> pasta.completa(c));
@@ -120,6 +122,7 @@ final class Servidor {
     }
     if (c.startsWith(SINCRONIA)) return sincronia(m, u, c.substring(SINCRONIA.length()), h, b);
     if (c.equals("/api/celular/registro")) { if (!m.equals("POST") || !ENDERECO.equals(h.get("origin")) || b.length > 2000) return Resp.erro(403, "Recusado."); anota("tela: " + new String(b, StandardCharsets.UTF_8)); return Resp.json("{}"); }
+    if (c.equals("/api/celular/tocador")) { if (!m.equals("POST") || !ENDERECO.equals(h.get("origin")) || b.length > 20000) return Resp.erro(403, "Recusado."); Musica.mostra(ctx, new JSONObject(new String(b, StandardCharsets.UTF_8))); return Resp.json("{}"); }
     if (c.equals("/api/celular/baixa")) return m.equals("POST") && ENDERECO.equals(h.get("origin")) ? recebeBaixa(Uri.parse(u), b) : Resp.erro(403, "Recusado.");
     return motor(m, u, h, b);
   }

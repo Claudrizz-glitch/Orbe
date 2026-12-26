@@ -38,11 +38,13 @@
 .toc__fila button:hover { background: rgba(255, 255, 255, .06); } .toc__fila .is-atual { background: rgba(169, 156, 255, .16); } .toc__fila .is-atual b { color: var(--accent-strong); }
 .toc__fila button > small, .toc__mais { color: var(--text-soft); font-size: .76rem; } .toc__mais { padding: 12px; }
 @media (max-width: 860px) {
-  .toc { position: relative; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)) 10px; }
-  .toc__vol, .toc__listab, .toc__meio .toc__extra, .toc__meio .toc__ant, .toc__meio .toc__barra span { display: none; }
-  .toc__meio .toc__barra { position: absolute; top: -8px; left: 0; right: 0; }
-  .toc__meio .toc__barra input::-webkit-slider-thumb { opacity: 0; } .toc__meio .toc__barra input::-webkit-slider-runnable-track { border-radius: 0; height: 3px; }
-  .toc__play { width: 42px; height: 42px; } .toc .icon-btn { min-width: 42px; min-height: 42px; }
+  /* No celular, tudo o que há no computador: faixa e fila em cima, tempo, e os cinco controles embaixo */
+  .toc { grid-template: "faixa fim" auto "meio meio" auto / minmax(0, 1fr) auto; gap: 4px; padding: 8px 10px calc(6px + env(safe-area-inset-bottom)); }
+  .toc__faixa { grid-area: faixa; } .toc__fim { grid-area: fim; } .toc__meio { grid-area: meio; gap: 0; }
+  .toc__capa:not(.toc__capa--p, .toc__capa--g) { width: 42px; height: 42px; } .toc__vol { display: none; }
+  .toc__meio .toc__barra { order: -1; } .toc__barra input[type=range] { height: 24px; }
+  .toc__ctl { justify-content: space-between; width: min(100%, 380px); margin: 0 auto; }
+  .toc__play { width: 44px; height: 44px; } .toc .icon-btn { min-width: 44px; min-height: 44px; }
   .tocg__corpo { display: block; overflow-y: auto; padding: 4px 22px 24px; }
   .tocg__agora { margin: 0 auto 24px; width: 100%; } .toc__fila { overflow: visible; }
 }

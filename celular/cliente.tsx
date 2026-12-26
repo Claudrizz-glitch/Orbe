@@ -1,5 +1,6 @@
 import { ligaDownloads } from './baixa';
 import { ligaRede } from './rede';
+import { ligaMusica } from './musica';
 import { createRoot } from 'react-dom/client';
 import { OrbeApp } from '../src/components/OrbeApp';
 import { ToastProvider } from '../src/components/ui/Toasts';
@@ -23,5 +24,5 @@ async function abre() {
 };
 ligaRede();
 // No computador o navegador já sabe baixar
-if ((window as unknown as { __orbe?: string }).__orbe === 'celular') ligaDownloads();
+if ((window as unknown as { __orbe?: string }).__orbe === 'celular') { ligaDownloads(); ligaMusica(); }
 abre().catch((e: Error) => { const d = document.getElementById('orbe')!; d.textContent = `Não foi possível abrir o ORBE deste aparelho. ${e.message}`; d.style.padding = '30px'; });
