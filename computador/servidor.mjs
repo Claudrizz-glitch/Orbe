@@ -157,7 +157,7 @@ console.log('ORBE na porta', porta);
 // ---------- cabo e cópia do dia ----------
 (function liga() {
   if (fechando || VISITA) return; const f = fs.openSync(FICHA.replace(/json$/, 'sincronia.txt'), 'w');
-  conexao = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(aqui, 'conexao.mjs')], { cwd: aqui, windowsHide: true, stdio: ['ignore', f, f, 'ipc'], env: { ...process.env, ORBE_AQUI: String(porta), ORBE_CHAVE: sincronia } }); fs.closeSync(f);
+  conexao = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(aqui, 'conexao.mjs')], { cwd: aqui, windowsHide: true, stdio: ['ignore', f, f, 'ipc'], env: { ...process.env, ORBE_AQUI: String(porta), ORBE_CHAVE: sincronia, ADB_MDNS: '0' /* só cabo: sem isto o adb procura celulares na rede e o Windows pede permissão no firewall */ } }); fs.closeSync(f);
   conexao.on('exit', (c) => { if (c && !fechando) { anota('a sincronia parou (' + c + '): religando'); setTimeout(liga, 15000).unref(); } });
 })();
 /** Uma cópia do banco por dia, conferida, em ORBE/copias. As feitas aqui ficam 30 dias; as outras não são tocadas. */
