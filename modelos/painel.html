@@ -96,6 +96,36 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute
 .cal button.sel{outline:2px solid var(--accent);outline-offset:1px}
 .cal button.today{color:var(--accent)}
 .cal button.dim{opacity:.35}
+.dcal{margin-bottom:14px}
+.dcal .cal button{aspect-ratio:auto;min-height:62px;align-items:stretch;justify-content:flex-start;padding:5px;text-align:left;overflow:hidden;min-width:0}
+.dcal .cal button.has::after{position:absolute;top:9px;right:8px}
+.dcal .cal button.over{border-color:var(--accent);background:var(--accent-soft)}
+.cn{font-size:13px;line-height:1.3;padding-left:2px}
+.tks{display:flex;flex-direction:column;gap:2px;min-width:0;font-weight:500}
+.tkc{display:block;font-size:11.5px;line-height:1.35;padding:1px 5px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:color-mix(in srgb,var(--bad) 20%,transparent);color:var(--ink,inherit);cursor:grab;touch-action:none;user-select:none}
+.tkc.ev{background:color-mix(in srgb,var(--accent) 26%,transparent)}
+.tkc.done{background:none;color:var(--muted);text-decoration:line-through}
+.tkm{font-size:11px;color:var(--muted);padding-left:5px}
+.tkn{display:none}
+.tkgh{background:var(--card);border:1px solid var(--accent);border-radius:8px;padding:5px 10px;font-size:13px;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ddois{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.ddois h3{margin-top:10px}.ddois textarea#dtext{width:100%;min-height:170px}
+.tkl{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)}
+.tkg{cursor:grab;touch-action:none;user-select:none;color:var(--dim);padding:8px 4px;font-size:16px;line-height:1}
+.tkl .ck{width:24px;height:24px;flex:none;border-radius:50%;border:2px solid var(--bad);background:none;cursor:pointer;padding:0;display:grid;place-items:center;font-size:13px;line-height:1;color:var(--bg)}
+.tkl.ev .ck{border-color:var(--accent)}
+.tkl.done .ck{background:var(--ok);border-color:var(--ok)}
+.tkt{flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:8px 2px;cursor:pointer;overflow-wrap:anywhere}
+.tkt:hover{color:var(--accent)}
+.tkl.done .tkt{color:var(--muted);text-decoration:line-through}
+.tkday .urg-add{margin-top:10px}
+.tkfe{margin-top:4px;font-size:13px;color:var(--ok);overflow-wrap:anywhere}
+.tkduo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tkduo>div{min-width:0}.tkduo input{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;color-scheme:dark}
+.tkrap{margin-top:8px}.tkev{display:flex;gap:10px;margin:14px 0 4px;cursor:pointer}
+@media(max-width:820px){.ddois{grid-template-columns:minmax(0,1fr);gap:4px}}
+@media(max-width:620px){.dcal .cal button{min-height:52px;align-items:center;padding:4px 0}.cn{padding:0}.tks{display:none}
+.tkn{display:block;font-size:11px;line-height:1;font-weight:700;padding:3px 6px;border-radius:99px;background:color-mix(in srgb,var(--bad) 28%,transparent)}.tkn.ok{background:color-mix(in srgb,var(--ok) 28%,transparent)}
+.dcal .cal button.has::after{top:4px;right:4px;width:5px;height:5px}}
 .entry{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--card2);cursor:pointer}
 .entry:hover{border-color:var(--accent)}
 .entry .when{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -242,6 +272,7 @@ dialog.pdlg{width:min(640px,94vw)}
 .urg-it .tx:focus{box-shadow:0 0 0 2px var(--accent-soft)}
 .urg-it .x{border:0;background:none;color:var(--dim);cursor:pointer;padding:0 4px;font-size:15px;line-height:1}
 .urg-it .x:hover{color:var(--bad)}
+.urg-it.ev .ck{border-color:var(--accent)}.urg-it .hr{font-size:12px;color:var(--muted)}.urg-head span{margin-right:auto}
 .urg-it.done{opacity:.6}
 .urg-it.done .tx{text-decoration:line-through}
 .urg-it.done .ck{background:var(--ok);border-color:var(--ok)}
@@ -401,7 +432,8 @@ const DEFAULT = {   // modelo vazio: os dados da pessoa ficam só no ORBE, nunca
     { id: "falta", name: "Faltantes", color: "var(--bad)", groups: [] },
     { id: "custo", name: "Custos constantes", color: "var(--fin)", groups: [] }] },
   metas: { goals: [], languages: [], belts: [], income: [], areas: [], reviews: {}, state: {}, projects: [] },
-  urgentes: [],
+  urgentes: [],   // formato antigo: ao abrir, passam para tarefas
+  tarefas: [],
   log: {}   // "AAAA-MM-DD": { it: {id: true|número}, note: "" }
 };
 
@@ -526,6 +558,7 @@ function render() {
   document.querySelectorAll("#nav button").forEach(b => b.onclick = () => { tab = b.dataset.t; render(); window.scrollTo(0,0); });
   document.getElementById("view").innerHTML = ({ hoje: vHoje, consulta: vConsulta, diario: vDiario, inventario: vInventario, repertorio: vRepertorio, metas: vMetas })[tab]();
   document.getElementById("urg").style.display = tab === "hoje" ? "" : "none";
+  if (tab === "hoje") urgRender();
   bind();
   if (tab === "hoje") hojeEncaixa();
   if (tab === "consulta") cqBind();
@@ -601,18 +634,19 @@ function vSemana() {
 }
 
 /* ---------- DIÁRIO ---------- */
-let dMonth = null, dSel = null, dQuery = "", dFilter = "todos";
+let dMonth = null, dSel = iso(today()), dQuery = "", dFilter = "todos";
 const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function diaryDays() {
-  return Object.entries(S.log).filter(([, r]) => r.note && r.note.trim()).map(([k, r]) => ({ k, r })).sort((a, b) => b.k.localeCompare(a.k));
+  const f = {}; for (const u of S.tarefas) if (u.done) (f[tkDia(u)] = f[tkDia(u)] || []).push(u.t);
+  return [...new Set([...Object.keys(S.log).filter(k => S.log[k].note && S.log[k].note.trim()), ...Object.keys(f)])].map(k => ({ k, r: peek(k), f: f[k] || [] })).sort((a, b) => b.k.localeCompare(a.k));
 }
 function matches(e) {
   if (dFilter === "importados" && e.r.src !== "diario") return false;
   if (dFilter === "meus" && e.r.src === "diario") return false;
   if (dFilter === "mes" && !e.k.startsWith(iso(dMonth).slice(0, 7))) return false;
   if (!dQuery) return true;
-  return norm(e.r.note).includes(norm(dQuery));
+  return norm((e.r.note || "") + "\n" + e.f.join("\n")).includes(norm(dQuery));
 }
 function highlight(text, q) {
   const t = esc(text);
@@ -629,39 +663,40 @@ function excerpt(text, q) {
 }
 function vDiario() {
   if (!dMonth) { dMonth = new Date(today().getFullYear(), today().getMonth(), 1); }
-  const all = diaryDays();
+  const all = diaryDays(), notas = all.filter(e => e.r.note && e.r.note.trim()), tks = tkPorDia();
   const shown = all.filter(matches);
   const matchSet = new Set(shown.map(e => e.k));
   const y = dMonth.getFullYear(), m = dMonth.getMonth();
   const first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
-  const years = [...new Set(all.map(e => e.k.slice(0, 4)).concat(String(today().getFullYear())))].sort();
+  const years = [...new Set(all.map(e => e.k.slice(0, 4)).concat(Object.keys(tks).map(k => k.slice(0, 4)), String(today().getFullYear()), String(y)))].sort();
   let cal = ["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(d => `<div class="h">${d}</div>`).join("");
   for (let i = 0; i < lead; i++) cal += `<button class="out" disabled></button>`;
   for (let d = 1; d <= days; d++) {
     const k = `${y}-${pad(m + 1)}-${pad(d)}`, r = S.log[k], has = !!(r && r.note && r.note.trim());
     const cls = [has ? "has" : "", has && r.src === "diario" ? "imp" : "", k === dSel ? "sel" : "", k === iso(today()) ? "today" : "", has && (dQuery || dFilter !== "todos") && !matchSet.has(k) ? "dim" : ""].join(" ");
-    cal += `<button class="${cls}" data-dday="${k}" title="${has ? "tem anotação" : "sem anotação"}">${d}</button>`;
+    const l = tks[k] || [], ab = l.filter(u => !u.done).length;
+    cal += `<button class="${cls}" data-dday="${k}" aria-label="${d} de ${MESES[m]}${ab ? `, ${ab} a fazer` : ""}${l.length - ab ? `, ${l.length - ab} feitas` : ""}${has ? ", tem anotação" : ""}"><span class="cn">${d}</span>${tkCel(l)}</button>`;
   }
-  const inMonth = all.filter(e => e.k.startsWith(`${y}-${pad(m + 1)}`)).length;
-  let h = `<div class="card"><div class="dayhead"><div><h2>Diário</h2><div class="muted small">${all.length} dias com anotação · ${all.filter(e => e.r.src === "diario").length} importados de #diário</div></div>
+  const inMonth = notas.filter(e => e.k.startsWith(`${y}-${pad(m + 1)}`)).length;
+  let h = `<div class="card"><div class="dayhead"><div><h2>Diário</h2><div class="muted small">${notas.length} dias com anotação · ${S.tarefas.filter(u => u.done).length} tarefas feitas · ${all.filter(e => e.r.src === "diario").length} importados de #diário</div></div>
     <div class="row"><input type="text" id="dq" placeholder="Buscar nas anotações…" value="${esc(dQuery)}" style="width:240px">
     <div class="seg2">${[["todos","Todos"],["mes","Este mês"],["meus","Escritos aqui"],["importados","Importados"]].map(([v, l]) => `<button data-df="${v}" class="${dFilter === v ? "on" : ""}">${l}</button>`).join("")}</div></div></div></div>
-  <div class="grid2"><div class="card"><div class="dayhead"><h2 style="text-transform:capitalize">${MESES[m]} de ${y}</h2>
+  <div class="dcal" data-nolivre><div class="card"><div class="dayhead"><h2 style="text-transform:capitalize">${MESES[m]} de ${y}</h2>
       <div class="daynav"><button class="btn sm" data-dm="-1">←</button><select id="dy" style="width:auto">${years.map(v => `<option ${Number(v) === y ? "selected" : ""}>${v}</option>`).join("")}</select><button class="btn sm" data-dm="0">Hoje</button><button class="btn sm" data-dm="1">→</button></div></div>
-      <p class="muted small" style="margin:4px 0 10px">${inMonth ? inMonth + " dia(s) com anotação neste mês" : "Nenhuma anotação neste mês"} · <span class="dot" style="background:var(--accent)"></span> escrita aqui · <span class="dot" style="background:var(--prat)"></span> importada</p>
-      <div class="cal">${cal}</div></div>`;
+      <p class="muted small" style="margin:4px 0 10px">${inMonth ? inMonth + " dia(s) com anotação neste mês" : "Nenhuma anotação neste mês"} · arraste uma tarefa para mudar o dia dela · <span class="dot" style="background:var(--accent)"></span> escrita aqui · <span class="dot" style="background:var(--prat)"></span> importada</p>
+      <div class="cal">${cal}</div></div></div>`;
   if (dSel) {
     const r = peek(dSel), dt = fromIso(dSel);
-    h += `<div class="card"><div class="dayhead"><div><div class="muted small">${DOW[dt.getDay()]}${r.src === "diario" ? " · importado de #diário" : ""}</div><h2>${dt.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })}</h2></div>
-      <div class="row"><button class="btn sm" data-dopen="${dSel}">Abrir o dia</button><button class="btn sm" data-dclose="1">Fechar</button></div></div>
-      <textarea id="dtext" placeholder="Escreva sobre este dia…">${esc(r.note || "")}</textarea><div class="muted small" id="dsaved" style="margin-top:6px">${(r.note || "").trim().split(/\s+/).filter(Boolean).length} palavras</div></div>`;
+    h += `<div class="card" id="dpainel"><div class="dayhead"><div><div class="muted small">${DOW[dt.getDay()]}${r.src === "diario" ? " · importado de #diário" : ""}</div><h2>${dt.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })}</h2></div>
+      <div class="row"><button class="btn sm" data-dopen="${dSel}">Abrir o dia</button><button class="btn sm" data-dclose="1">Ver registros</button></div></div>
+      <div class="ddois">${tkPainelDia(dSel)}<div><h3>Anotação</h3><textarea id="dtext" placeholder="Escreva sobre este dia…">${esc(r.note || "")}</textarea><div class="muted small" id="dsaved" style="margin-top:6px">${(r.note || "").trim().split(/\s+/).filter(Boolean).length} palavras</div></div></div></div>`;
   } else {
     h += `<div class="card"><h2>Registros${dQuery ? ` com “${esc(dQuery)}”` : ""}</h2><p class="muted small" style="margin-top:0">${shown.length} de ${all.length}. Clique num dia do calendário ou num registro para ler e editar.</p>
       ${shown.slice(0, 60).map(e => { const dt = fromIso(e.k);
-        return `<div class="entry" data-dday="${e.k}"><div class="when"><b>${dt.toLocaleDateString("pt-BR")}</b> ${DOW[dt.getDay()]}${e.r.src === "diario" ? ' <span class="pill" style="font-size:11px">#diário</span>' : ""}</div><div class="txt">${highlight(excerpt(e.r.note, dQuery), dQuery)}</div></div>`; }).join("") || '<p class="muted small">Nenhum registro encontrado.</p>'}
+        return `<div class="entry" data-dday="${e.k}"><div class="when"><b>${dt.toLocaleDateString("pt-BR")}</b> ${DOW[dt.getDay()]}${e.r.src === "diario" ? ' <span class="pill" style="font-size:11px">#diário</span>' : ""}</div>${e.r.note && e.r.note.trim() ? `<div class="txt">${highlight(excerpt(e.r.note, dQuery), dQuery)}</div>` : ""}${e.f.length ? `<div class="tkfe" data-nolivre>✓ ${highlight(e.f.join(" · "), dQuery)}</div>` : ""}</div>`; }).join("") || '<p class="muted small">Nenhum registro encontrado.</p>'}
       ${shown.length > 60 ? `<p class="muted small">Mostrando 60 de ${shown.length}. Refine a busca para ver outros.</p>` : ""}</div>`;
   }
-  return h + `</div>`;
+  return h;
 }
 
 
@@ -1555,7 +1590,8 @@ function bind() {
   };
   document.querySelectorAll("[data-it]").forEach(c => c.onchange = () => { const r = day(iso(cur)); r.it[c.dataset.it] = c.checked; save(); render(); });
   document.querySelectorAll("[data-q]").forEach(c => c.onchange = () => { day(iso(cur)).it[c.dataset.q] = c.value === "" ? null : Number(c.value); save(); render(); });
-  document.querySelectorAll("[data-dday]").forEach(b => b.onclick = () => { dSel = b.dataset.dday; const d = fromIso(dSel); dMonth = new Date(d.getFullYear(), d.getMonth(), 1); render(); });
+  document.querySelectorAll("[data-dday]").forEach(b => b.onclick = () => { const y = scrollY; dSel = b.dataset.dday; const d = fromIso(dSel); dMonth = new Date(d.getFullYear(), d.getMonth(), 1); render(); scrollTo(0, y);
+    const p = document.getElementById("dpainel"); if (p && p.getBoundingClientRect().top > innerHeight - 160) p.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "nearest" }); });
   document.querySelectorAll("[data-dm]").forEach(b => b.onclick = () => { const n = Number(b.dataset.dm); dMonth = n === 0 ? new Date(today().getFullYear(), today().getMonth(), 1) : new Date(dMonth.getFullYear(), dMonth.getMonth() + n, 1); render(); });
   const dy = document.getElementById("dy"); if (dy) dy.onchange = () => { dMonth = new Date(Number(dy.value), dMonth.getMonth(), 1); render(); };
   document.querySelectorAll("[data-df]").forEach(b => b.onclick = () => { dFilter = b.dataset.df; dSel = null; render(); });
@@ -1582,82 +1618,175 @@ function bind() {
   const ex = document.getElementById("exp");
   if (ex) ex.onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: "application/json" })); a.download = `rotina-${iso(today())}.json`; a.click(); };
   const im = document.getElementById("imp");
-  if (im) im.onchange = () => { const f = im.files[0]; if (!f) return; f.text().then(t => { const d = JSON.parse(t); if (!d || !d.pillars || !d.log) throw 0; S = d; completa(); save(); toast("Backup restaurado"); render(); }).catch(() => alert("Arquivo inválido.")); };
+  if (im) im.onchange = () => { const f = im.files[0]; if (!f) return; f.text().then(t => { const d = JSON.parse(t); if (!d || !d.pillars || !d.log) throw 0; S = d; completa(); tkMigra(); save(); toast("Backup restaurado"); render(); }).catch(() => alert("Arquivo inválido.")); };
   const zr = document.getElementById("zero");
   if (zr) zr.onclick = () => {
     if (!confirm("Apagar todos os registros do Painel (práticas e diário)? As práticas configuradas são mantidas, e a Saúde não muda.")) return;
-    S.log = {}; cur = today(); tab = "hoje"; save(); toast("Rotina zerada"); render();
+    S.log = {}; S.tarefas = S.tarefas.filter(u => !u.done); cur = today(); tab = "hoje"; save(); toast("Rotina zerada"); render();
   };
   const rs = document.getElementById("reset");
   if (rs) rs.onclick = () => { if (!confirm("Voltar os pilares à configuração original? Os registros são mantidos.")) return; const keep = Object.fromEntries(Object.entries(S).filter(([k]) => !["pillars", "weekStart"].includes(k))); S = structuredClone(DEFAULT); try { Object.assign(S, JSON.parse(localStorage.getItem("rotina-original-v1")) || {}); } catch (e) {} Object.assign(S, keep); completa(); save(); render(); };
 }
 
-/* ---------- URGENTES (topo do painel) ----------
-   Questões urgentes escritas soltas (vírgula, ponto e vírgula ou linha separam itens).
-   Feita: fica riscada por até 1 hora, com "desfazer", e depois some. */
-const URG_PRAZO = 60 * 60 * 1000;
-const urgId = () => "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-function urgLimpa() {
-  const n = S.urgentes.length, agora = Date.now();
-  S.urgentes = S.urgentes.filter(u => !u.done || agora - Date.parse(u.done) < URG_PRAZO);
-  if (S.urgentes.length !== n) save();
+/* ---------- TAREFAS (urgentes e compromissos) ----------
+   S.tarefas = [{ id, t, at, dia: "AAAA-MM-DD", hora: "HH:MM"|"", done: ISO|null, feito: dia em que foi feita, ev: compromisso }]
+   Tarefa em aberto cujo dia já passou aparece em hoje: isso é calculado na hora, não gravado, então dois
+   aparelhos nunca discordam. Compromisso (ev) fica na data dele. Feita, fica registrada no dia em que foi marcada. */
+const tkId = () => "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const hojeK = () => iso(today());
+function tkMigra() {   // urgentes de antes (sem dia) entram em hoje
+  if (!Array.isArray(S.urgentes) || !S.urgentes.length) return;
+  for (const u of S.urgentes) if (!S.tarefas.some(x => x.id === u.id)) S.tarefas.push({ id: u.id, t: u.t, at: u.at, dia: hojeK(), hora: "", done: u.done || null, feito: u.done ? iso(new Date(u.done)) : "" });
+  S.urgentes = []; save();
 }
+tkMigra();
+const tkDia = u => u.done ? (u.feito || iso(new Date(u.done))) : !u.ev && u.dia < hojeK() ? hojeK() : u.dia;
+const tkCmp = (a, b) => !!a.done - !!b.done || (a.hora || "99").localeCompare(b.hora || "99");
+function tkPorDia() { const m = {}; for (const u of S.tarefas) (m[tkDia(u)] = m[tkDia(u)] || []).push(u); for (const k in m) m[k].sort(tkCmp); return m; }
+const tkDoDia = k => S.tarefas.filter(u => tkDia(u) === k).sort(tkCmp);
+const tkCurta = k => { const d = fromIso(k); return `${DOW[d.getDay()].slice(0, 3).toLowerCase()}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`; };
+const tkQuando = k => k === hojeK() ? "hoje" : k === iso(addDays(today(), 1)) ? "amanhã" : tkCurta(k);
+const tkNova = (t, k) => {   // "15:00 dentista" ou "15h dentista" já entra com a hora
+  const m = /^(\d{1,2})(?::(\d{2})|h(\d{2})?)\s+(.+)$/.exec(t), ok = m && +m[1] < 24 && +(m[2] || m[3] || 0) < 60, at = new Date().toISOString(), passou = k < hojeK();
+  return { id: tkId(), t: (ok ? m[4] : t).slice(0, 300), at, dia: k, hora: ok ? pad(+m[1]) + ":" + (m[2] || m[3] || "00") : "", done: passou ? at : null, feito: passou ? k : "" };
+};
+const tkPartes = s => s.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
+function tkAdiciona(texto, k) { const l = tkPartes(texto); if (l.length) { S.tarefas.push(...l.map(t => tkNova(t, k))); save(); } return l.length; }
+function tkMarca(u) {
+  if (u.done) { u.done = null; u.feito = ""; }
+  else { u.done = new Date().toISOString(); u.feito = u.ev && u.dia < hojeK() ? u.dia : hojeK(); }
+  save(); tkTela(); toast(u.done ? "Feita: registrada em " + tkQuando(u.feito) : "Voltou para as pendentes");
+}
+/** Muda o dia. Devolve o motivo quando não dá. */
+function tkMuda(u, k) {
+  if (u.done) { if (k > hojeK()) return "Já foi feita: não dá para pôr em um dia que não chegou."; u.feito = k; }
+  else { if (k < hojeK() && !u.ev) return "Esse dia já passou. Marque como feita para registrar nele."; u.dia = k; }
+  save(); return "";
+}
+function tkTela() { const y = scrollY; if (tab === "diario") { render(); scrollTo(0, y); } else urgRender(); }
+function tkEdita(id) {
+  const u = S.tarefas.find(x => x.id === id); if (!u) return;
+  let d = document.getElementById("tkdlg");
+  if (!d) { d = document.createElement("dialog"); d.id = "tkdlg"; d.className = "pdlg"; d.dataset.nolivre = ""; document.body.appendChild(d); }
+  const h = hojeK(), am = iso(addDays(today(), 1)), sem = iso(addDays(today(), 7));
+  d.innerHTML = `<form method="dialog"><h2>${u.done ? "Tarefa feita" : "Tarefa"}</h2>
+    <label class="f">O que é</label><input type="text" name="t" maxlength="300" value="${esc(u.t)}">
+    <div class="tkduo"><div><label class="f">${u.done ? "Feita no dia" : "Dia"}</label><input type="date" name="dia" value="${tkDia(u)}" ${u.done ? `max="${h}"` : ""}></div><div><label class="f">Hora (opcional)</label><input type="time" name="hora" value="${u.hora || ""}"></div></div>
+    ${u.done ? "" : `<div class="row tkrap"><button type="button" class="btn sm" data-k="${h}">Hoje</button><button type="button" class="btn sm" data-k="${am}">Amanhã</button><button type="button" class="btn sm" data-k="${sem}">Em 7 dias</button></div>`}
+    <label class="tkev"><input type="checkbox" name="ev" ${u.ev ? "checked" : ""}><span>É um compromisso com data certa<br><span class="muted small">Não passa para o dia seguinte se ficar sem marcar.</span></span></label>${invPe(true)}</form>`;
+  const f = d.querySelector("form");
+  f.onclick = e => { const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.k) f.dia.value = b.dataset.k;
+    else if (b.hasAttribute("data-fecha")) d.close();
+    else if (b.hasAttribute("data-x")) { S.tarefas = S.tarefas.filter(x => x !== u); save(); d.close(); tkTela(); toast("Tarefa excluída"); } };
+  f.onsubmit = e => { e.preventDefault(); const t = f.t.value.trim(), k = f.dia.value, er = m => { f.querySelector(".ierr").textContent = m; };
+    if (!t) return er("Escreva o que é."); if (!k) return er("Escolha o dia.");
+    const ev = u.ev; u.ev = f.ev.checked; const m = k === tkDia(u) && u.ev === !!ev ? "" : tkMuda(u, k); if (m) { u.ev = ev; return er(m); }
+    u.t = t.slice(0, 300); u.hora = f.hora.value; save(); d.close(); tkTela(); toast("Salva em " + tkQuando(tkDia(u))); };
+  d.showModal();
+}
+/* Linha da tarefa no Diário */
+function tkLinha(u) {
+  return `<div class="tkl ${u.done ? "done" : ""} ${u.ev ? "ev" : ""}" data-tk="${u.id}"><span class="tkg" data-tkd="${u.id}" title="Arraste para um dia do calendário" aria-hidden="true">⠿</span><button class="ck" data-tkck aria-label="${u.done ? "Desmarcar" : "Marcar como feita"}: ${esc(u.t)}">${u.done ? "✓" : ""}</button><button class="tkt" data-tked title="Editar ou mudar o dia">${u.hora ? `<b>${u.hora}</b> ` : ""}${esc(u.t)}${!u.done && !u.ev && u.dia < hojeK() ? ` <span class="tag">desde ${tkCurta(u.dia)}</span>` : ""}</button></div>`;
+}
+function tkPainelDia(k) {
+  const l = tkDoDia(k), ab = l.filter(u => !u.done), fe = l.filter(u => u.done), passou = k < hojeK();
+  return `<div class="tkday" data-nolivre><h3>${passou ? "O que ficou marcado" : "A fazer"}</h3>${ab.map(tkLinha).join("") || `<p class="muted small">${passou ? "Nada em aberto neste dia." : "Nada pendente neste dia."}</p>`}
+    ${fe.length ? `<h3>Feitas neste dia</h3>${fe.map(tkLinha).join("")}` : ""}
+    <textarea id="tkAdd" class="urg-add" rows="1" aria-label="Nova tarefa neste dia" placeholder="${passou ? "Registrar algo que você fez neste dia e apertar Enter" : "Nova tarefa e Enter. Ex.: 15:00 dentista"}"></textarea></div>`;
+}
+/* Conteúdo de um dia do calendário */
+function tkCel(l) {
+  if (!l || !l.length) return "";
+  const ab = l.filter(u => !u.done).length, max = l.length > 4 ? 3 : 4;
+  return `<span class="tkn ${ab ? "" : "ok"}">${ab || "✓"}</span><span class="tks">${l.slice(0, max).map(u => `<span class="tkc ${u.done ? "done" : ""} ${u.ev ? "ev" : ""}" data-tkd="${u.id}" title="${esc((u.hora ? u.hora + " " : "") + u.t)}">${u.hora && !u.done ? `<b>${u.hora}</b> ` : ""}${esc(u.t)}</span>`).join("")}${l.length > max ? `<span class="tkm">+${l.length - max}</span>` : ""}</span>`;
+}
+document.addEventListener("click", e => {
+  const l = e.target.closest(".tkl"); if (!l) return; const u = S.tarefas.find(x => x.id === l.dataset.tk); if (!u) return;
+  if (e.target.closest("[data-tkck]")) tkMarca(u); else if (e.target.closest("[data-tked]")) tkEdita(u.id);
+});
+document.addEventListener("keydown", e => {
+  if (e.target.id !== "tkAdd" || e.key !== "Enter" || e.shiftKey) return;
+  e.preventDefault(); if (tkAdiciona(e.target.value, dSel)) { tkTela(); const n = document.getElementById("tkAdd"); if (n) n.focus({ preventScroll: true }); }
+});
+/* Arrastar uma tarefa para outro dia (mouse e toque). Parar em ← ou → troca o mês. */
+let tkArr = null, tkSolto = 0;
+function tkSobre(d) {
+  const b = document.elementFromPoint(d.cx, d.cy), c = b && b.closest(".cal button[data-dday]"), m = b && b.closest("[data-dm]");
+  document.querySelectorAll(".cal .over").forEach(x => x !== c && x.classList.remove("over"));
+  if (c) c.classList.add("over"); d.alvo = c ? c.dataset.dday : null;
+  if (!m) { clearTimeout(d.vira); d.vira = 0; }
+  else if (!d.vira) d.vira = setTimeout(() => { d.vira = 0; const n = Number(m.dataset.dm), y = scrollY; dMonth = n ? new Date(dMonth.getFullYear(), dMonth.getMonth() + n, 1) : new Date(today().getFullYear(), today().getMonth(), 1); render(); scrollTo(0, y); tkSobre(d); }, 650);
+}
+function tkFim() { const d = tkArr; tkArr = null; if (!d) return null; clearInterval(d.rola); clearTimeout(d.vira); if (d.ghost) d.ghost.remove(); document.body.classList.remove("invdrag"); document.querySelectorAll(".cal .over").forEach(x => x.classList.remove("over")); return d; }
+document.addEventListener("pointerdown", e => {
+  const g = e.target.closest("[data-tkd]"); if (!g || e.button > 0) return; tkFim();
+  tkArr = { id: g.dataset.tkd, pid: e.pointerId, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY };
+});
+document.addEventListener("pointermove", e => {
+  const d = tkArr; if (!d || e.pointerId !== d.pid) return; d.cx = e.clientX; d.cy = e.clientY;
+  if (!d.ghost) {
+    if (Math.hypot(d.cx - d.x, d.cy - d.y) < 6) return;
+    const u = S.tarefas.find(x => x.id === d.id); if (!u) { tkArr = null; return; }
+    d.ghost = document.createElement("div"); d.ghost.className = "ighost tkgh"; d.ghost.textContent = u.t; document.body.appendChild(d.ghost); document.body.classList.add("invdrag");
+    try { document.body.setPointerCapture(d.pid); } catch (x) {}   // o mês pode ser redesenhado no meio do arrasto
+    const cab = document.querySelector("header"), topo = Math.max(60, (cab ? cab.getBoundingClientRect().bottom : 0) + 24);
+    d.rola = setInterval(() => { const v = d.cy < topo ? -14 : d.cy > innerHeight - 60 ? 12 : 0; if (v) { scrollBy(0, v); tkSobre(d); } }, 16);
+  }
+  e.preventDefault(); d.ghost.style.left = d.cx + 10 + "px"; d.ghost.style.top = d.cy + 8 + "px"; tkSobre(d);
+}, { passive: false });
+document.addEventListener("pointerup", e => {
+  if (!tkArr || e.pointerId !== tkArr.pid) return; const d = tkFim(); if (!d.ghost) return;
+  tkSolto = Date.now(); const u = S.tarefas.find(x => x.id === d.id); if (!u || !d.alvo || d.alvo === tkDia(u)) return;
+  const m = tkMuda(u, d.alvo); if (!m) tkTela(); toast(m || "Movida para " + tkQuando(d.alvo));
+});
+document.addEventListener("pointercancel", tkFim);
+document.addEventListener("click", e => { if (Date.now() - tkSolto < 80) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+/* ---------- URGENTES DO DIA (topo do Painel) ----------
+   As tarefas do dia aberto no Painel; são as mesmas do calendário do Diário. */
 function urgRender(foco) {
-  urgLimpa();
-  const U = S.urgentes, abertas = U.filter(u => !u.done).length, agora = Date.now();
+  const k = iso(cur), U = tkDoDia(k), ab = U.filter(u => !u.done).length, fe = U.length - ab, h = k === hojeK();
   const el = document.getElementById("urg"), rascunho = (document.getElementById("urgAdd") || {}).value || "";
-  el.innerHTML = `<div class="urg-head"><h2>Urgentes</h2><span>${abertas ? abertas + (abertas > 1 ? " a tratar" : " a tratar") : "nada pendente"}</span></div>
-    ${U.length ? `<div class="urg-list">${U.map(u => {
-      const min = u.done ? Math.max(1, Math.ceil((URG_PRAZO - (agora - Date.parse(u.done))) / 60000)) : 0;
-      return `<span class="urg-it ${u.done ? "done" : ""}" data-u="${u.id}"><button class="ck" data-uck title="${u.done ? "Desmarcar" : "Marcar como feita"}" aria-label="${u.done ? "Desmarcar" : "Marcar como feita"}: ${esc(u.t)}">${u.done ? "✓" : ""}</button><span class="tx" contenteditable="plaintext-only" spellcheck="false">${esc(u.t)}</span>${u.done ? `<span class="left">some em ${min} min</span><button class="undo" data-uundo>desfazer</button>` : `<button class="x" data-ux title="Excluir" aria-label="Excluir: ${esc(u.t)}">×</button>`}</span>`; }).join("")}</div>` : ""}
-    <textarea class="urg-add" id="urgAdd" rows="1" placeholder="Escreva o que é urgente e aperte Enter. Vírgula ou nova linha separam várias questões."></textarea>`;
+  el.innerHTML = `<div class="urg-head" data-nolivre><h2>${h ? "Urgentes de hoje" : "Urgentes de " + tkCurta(k)}</h2><span>${ab ? ab + " a tratar" : "nada pendente"}${fe ? ` · ${fe} ${fe > 1 ? "feitas" : "feita"}` : ""}</span><button class="btn sm" data-ucal>Calendário</button></div>
+    ${U.length ? `<div class="urg-list" data-nolivre>${U.map(u => `<span class="urg-it ${u.done ? "done" : ""} ${u.ev ? "ev" : ""}" data-u="${u.id}"><button class="ck" data-uck title="${u.done ? "Desmarcar" : "Marcar como feita"}" aria-label="${u.done ? "Desmarcar" : "Marcar como feita"}: ${esc(u.t)}">${u.done ? "✓" : ""}</button>${u.hora ? `<b class="hr">${u.hora}</b>` : ""}<span class="tx" contenteditable="plaintext-only" spellcheck="false">${esc(u.t)}</span><button class="x" data-umv title="Mudar o dia, a hora ou excluir" aria-label="Mudar o dia, a hora ou excluir: ${esc(u.t)}">⋯</button></span>`).join("")}</div>` : ""}
+    <textarea class="urg-add" id="urgAdd" rows="1" placeholder="${k < hojeK() ? "O que você fez neste dia? Escreva e aperte Enter." : "Escreva o que é urgente e aperte Enter. Vírgula ou nova linha separam várias."}"></textarea>`;
   const ta = document.getElementById("urgAdd"); ta.value = rascunho;
   if (foco === "add") ta.focus();
-  else if (foco) { const t = el.querySelector(`[data-u="${foco}"] .tx`); if (t) t.focus(); }
-}
-function urgAdiciona(texto) {
-  const itens = texto.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
-  if (!itens.length) return 0;
-  const at = new Date().toISOString();
-  S.urgentes.push(...itens.map(t => ({ id: urgId(), t: t.slice(0, 300), at, done: null })));
-  save(); return itens.length;
 }
 document.getElementById("urg").addEventListener("click", e => {
-  const it = e.target.closest("[data-u]"); if (!it) return;
-  const u = S.urgentes.find(x => x.id === it.dataset.u); if (!u) return;
-  if (e.target.closest("[data-uck],[data-uundo]")) { u.done = u.done ? null : new Date().toISOString(); save(); urgRender(); if (u.done) toast("Feita: some em 1 hora"); }
-  else if (e.target.closest("[data-ux]")) { S.urgentes = S.urgentes.filter(x => x !== u); save(); urgRender(); toast("Questão excluída"); }
+  if (e.target.closest("[data-ucal]")) { dSel = iso(cur); dMonth = new Date(cur.getFullYear(), cur.getMonth(), 1); tab = "diario"; render(); scrollTo(0, 0); return; }
+  const it = e.target.closest("[data-u]"), u = it && S.tarefas.find(x => x.id === it.dataset.u); if (!u) return;
+  if (e.target.closest("[data-uck]")) tkMarca(u); else if (e.target.closest("[data-umv]")) tkEdita(u.id);
 });
 document.getElementById("urg").addEventListener("keydown", e => {
-  if (e.target.id === "urgAdd" && e.key === "Enter" && !e.shiftKey) {
-    e.preventDefault(); const n = urgAdiciona(e.target.value); if (n) { e.target.value = ""; urgRender("add"); }
-  } else if (e.target.classList.contains("tx") && e.key === "Enter") { e.preventDefault(); e.target.blur(); }
-  else if (e.target.classList.contains("tx") && e.key === "Escape") { e.target.blur(); }
+  if (e.target.id === "urgAdd" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (tkAdiciona(e.target.value, iso(cur))) { e.target.value = ""; urgRender("add"); } }
+  else if (e.target.classList.contains("tx") && (e.key === "Enter" || e.key === "Escape")) { e.preventDefault(); e.target.blur(); }
 });
 document.getElementById("urg").addEventListener("focusout", e => {
   if (!e.target.classList.contains("tx")) return;
-  const u = S.urgentes.find(x => x.id === e.target.closest("[data-u]").dataset.u); if (!u) return;
-  const v = e.target.textContent.trim();
-  if (!v) { S.urgentes = S.urgentes.filter(x => x !== u); save(); setTimeout(urgRender); }
-  else if (v !== u.t) {
-    const partes = v.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
-    u.t = partes.shift().slice(0, 300);
-    const i = S.urgentes.indexOf(u);
-    S.urgentes.splice(i + 1, 0, ...partes.map(t => ({ id: urgId(), t: t.slice(0, 300), at: new Date().toISOString(), done: null })));
-    save(); if (partes.length) setTimeout(urgRender);
-  }
+  const u = S.tarefas.find(x => x.id === e.target.closest("[data-u]").dataset.u); if (!u) return;
+  const p = tkPartes(e.target.textContent);
+  if (!p.length) { e.target.textContent = u.t; return; }   // para excluir, use ⋯
+  if (p.join(", ") === u.t || p.length === 1 && p[0] === u.t || e.target.textContent.trim() === u.t) return;
+  u.t = p.shift().slice(0, 300); S.tarefas.splice(S.tarefas.indexOf(u) + 1, 0, ...p.map(t => tkNova(t, tkDia(u)))); save(); if (p.length) setTimeout(urgRender);
 });
 document.getElementById("urg").addEventListener("input", e => {
   if (e.target.id === "urgAdd") { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; }
 });
-setInterval(() => { if (!document.querySelector("#urg :focus")) urgRender(); }, 60000);
+/* Virou o dia com o Painel aberto: o que ficou sem marcar passa para o novo hoje */
+let tkOntem = hojeK();
+setInterval(() => {
+  if (tkOntem === hojeK() || tkArr || document.querySelector("dialog[open]") || (document.activeElement && document.activeElement.matches("input,textarea,[contenteditable]"))) return;
+  if (iso(cur) === tkOntem) cur = today(); if (dSel === tkOntem) dSel = hojeK(); tkOntem = hojeK(); const y = scrollY; render(); scrollTo(0, y);
+}, 30000);
 /* ---------- DESLIZAR entre abas (celular) ----------
    Dedo para a esquerda: próxima aba. Para a direita: aba anterior; na primeira aba, abre os canais do ORBE. */
 (function () {
   let ini = null;
   const ignorar = el => {
     for (let e = el; e && e !== document.body; e = e.parentElement) {
-      if (e.matches && e.matches('input, textarea, select, [contenteditable], .icard, .izone, .igmove, dialog')) return true;
+      if (e.matches && e.matches('input, textarea, select, [contenteditable], .icard, .izone, .igmove, [data-tkd], dialog')) return true;
       const cs = getComputedStyle(e);
       if (/(auto|scroll)/.test(cs.overflowX) && e.scrollWidth > e.clientWidth + 2) return true;
     }
@@ -1959,7 +2088,6 @@ function rpOpen(id) {
   if (!rpEditing) setTimeout(() => rpEl("rpdTitle").focus(), 30);
 }
 
-urgRender();
 pesoAnota();
 render();
 </script>
