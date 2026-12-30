@@ -92,7 +92,6 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute
 @media(max-width:560px){.cal button{aspect-ratio:auto;min-width:0;padding:0}}
 .cal button.has{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
 .cal button.has::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
-.cal button.imp::after{background:var(--prat)}
 .cal button.sel{outline:2px solid var(--accent);outline-offset:1px}
 .cal button.today{color:var(--accent)}
 .cal button.dim{opacity:.35}
@@ -378,7 +377,7 @@ html,body{overscroll-behavior-x:none}
 .atrq{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;width:calc(100% + 12px);padding:6px;margin:0 -6px;border-radius:8px;cursor:pointer;font-size:13.5px}.atrq:hover{background:var(--line)}.atrq:focus-visible{outline:2px solid var(--accent)}
 .atrq .atrn{text-transform:none;letter-spacing:0;font-size:13.5px;color:var(--ink);min-width:0;overflow-wrap:anywhere}.atrq .atrs0{text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--muted);white-space:nowrap}.atrq .atrn i{font-style:normal;font-size:10px}.atrq .up{color:var(--ok)}.atrq .down{color:var(--bad)}
 .losg{display:flex;gap:7px;flex:none;padding:0 3px}.losg i{width:10px;height:10px;transform:rotate(45deg);border:1px solid var(--dim);border-radius:2px}.losg i.on{background:var(--accent);border-color:var(--accent)}.atrd{display:block;font-size:12px;line-height:1.35}
-#sec-projetos{margin-top:26px}
+#sec-projetos,#sec-inventario{margin-top:26px}
 .hoje{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
 .hcol{display:flex;flex-direction:column;gap:14px;min-width:0}
 .hcol>.card{margin:0}
@@ -540,7 +539,7 @@ function streak() {
    INTERFACE
    ===================================================================== */
 let tab = "hoje", cur = today();
-const TABS = [["hoje","Hoje"],["consulta","Consulta rápida"],["diario","Diário"],["inventario","Inventário"],["repertorio","Repertório"],["metas","Metas e projetos"]];
+const TABS = [["hoje","Hoje"],["diario","Diário"],["consulta","Consultas diárias"],["repertorio","Repertório"],["metas","Metas e projetos"]];
 let wkCur = today();
 
 function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1600); }
@@ -556,7 +555,7 @@ function render() {
      <div class="stat"><b>${streak()}</b><span>dias seguidos</span></div>`;
   document.getElementById("nav").innerHTML = TABS.map(([k,l]) => `<button data-t="${k}" class="${tab===k?"on":""}">${l}</button>`).join("");
   document.querySelectorAll("#nav button").forEach(b => b.onclick = () => { tab = b.dataset.t; render(); window.scrollTo(0,0); });
-  document.getElementById("view").innerHTML = ({ hoje: vHoje, consulta: vConsulta, diario: vDiario, inventario: vInventario, repertorio: vRepertorio, metas: vMetas })[tab]();
+  document.getElementById("view").innerHTML = ({ hoje: vHoje, consulta: vConsulta, diario: vDiario, repertorio: vRepertorio, metas: vMetas })[tab]();
   document.getElementById("urg").style.display = tab === "hoje" ? "" : "none";
   if (tab === "hoje") urgRender();
   bind();
@@ -642,8 +641,6 @@ function diaryDays() {
   return [...new Set([...Object.keys(S.log).filter(k => S.log[k].note && S.log[k].note.trim()), ...Object.keys(f)])].map(k => ({ k, r: peek(k), f: f[k] || [] })).sort((a, b) => b.k.localeCompare(a.k));
 }
 function matches(e) {
-  if (dFilter === "importados" && e.r.src !== "diario") return false;
-  if (dFilter === "meus" && e.r.src === "diario") return false;
   if (dFilter === "mes" && !e.k.startsWith(iso(dMonth).slice(0, 7))) return false;
   if (!dQuery) return true;
   return norm((e.r.note || "") + "\n" + e.f.join("\n")).includes(norm(dQuery));
@@ -673,27 +670,27 @@ function vDiario() {
   for (let i = 0; i < lead; i++) cal += `<button class="out" disabled></button>`;
   for (let d = 1; d <= days; d++) {
     const k = `${y}-${pad(m + 1)}-${pad(d)}`, r = S.log[k], has = !!(r && r.note && r.note.trim());
-    const cls = [has ? "has" : "", has && r.src === "diario" ? "imp" : "", k === dSel ? "sel" : "", k === iso(today()) ? "today" : "", has && (dQuery || dFilter !== "todos") && !matchSet.has(k) ? "dim" : ""].join(" ");
+    const cls = [has ? "has" : "", k === dSel ? "sel" : "", k === iso(today()) ? "today" : "", has && (dQuery || dFilter !== "todos") && !matchSet.has(k) ? "dim" : ""].join(" ");
     const l = tks[k] || [], ab = l.filter(u => !u.done).length;
     cal += `<button class="${cls}" data-dday="${k}" aria-label="${d} de ${MESES[m]}${ab ? `, ${ab} a fazer` : ""}${l.length - ab ? `, ${l.length - ab} feitas` : ""}${has ? ", tem anotação" : ""}"><span class="cn">${d}</span>${tkCel(l)}</button>`;
   }
   const inMonth = notas.filter(e => e.k.startsWith(`${y}-${pad(m + 1)}`)).length;
-  let h = `<div class="card"><div class="dayhead"><div><h2>Diário</h2><div class="muted small">${notas.length} dias com anotação · ${S.tarefas.filter(u => u.done).length} tarefas feitas · ${all.filter(e => e.r.src === "diario").length} importados de #diário</div></div>
+  let h = `<div class="card"><div class="dayhead"><div><h2>Diário</h2><div class="muted small">${notas.length} dias com anotação · ${S.tarefas.filter(u => u.done).length} tarefas feitas</div></div>
     <div class="row"><input type="text" id="dq" placeholder="Buscar nas anotações…" value="${esc(dQuery)}" style="width:240px">
-    <div class="seg2">${[["todos","Todos"],["mes","Este mês"],["meus","Escritos aqui"],["importados","Importados"]].map(([v, l]) => `<button data-df="${v}" class="${dFilter === v ? "on" : ""}">${l}</button>`).join("")}</div></div></div></div>
+    <div class="seg2">${[["todos","Todos"],["mes","Este mês"]].map(([v, l]) => `<button data-df="${v}" class="${dFilter === v ? "on" : ""}">${l}</button>`).join("")}</div></div></div></div>
   <div class="dcal" data-nolivre><div class="card"><div class="dayhead"><h2 style="text-transform:capitalize">${MESES[m]} de ${y}</h2>
       <div class="daynav"><button class="btn sm" data-dm="-1">←</button><select id="dy" style="width:auto">${years.map(v => `<option ${Number(v) === y ? "selected" : ""}>${v}</option>`).join("")}</select><button class="btn sm" data-dm="0">Hoje</button><button class="btn sm" data-dm="1">→</button></div></div>
-      <p class="muted small" style="margin:4px 0 10px">${inMonth ? inMonth + " dia(s) com anotação neste mês" : "Nenhuma anotação neste mês"} · arraste uma tarefa para mudar o dia dela · <span class="dot" style="background:var(--accent)"></span> escrita aqui · <span class="dot" style="background:var(--prat)"></span> importada</p>
+      <p class="muted small" style="margin:4px 0 10px">${inMonth ? inMonth + " dia(s) com anotação neste mês" : "Nenhuma anotação neste mês"} · arraste uma tarefa para mudar o dia dela · <span class="dot" style="background:var(--accent)"></span> tem anotação</p>
       <div class="cal">${cal}</div></div></div>`;
   if (dSel) {
     const r = peek(dSel), dt = fromIso(dSel);
-    h += `<div class="card" id="dpainel"><div class="dayhead"><div><div class="muted small">${DOW[dt.getDay()]}${r.src === "diario" ? " · importado de #diário" : ""}</div><h2>${dt.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })}</h2></div>
+    h += `<div class="card" id="dpainel"><div class="dayhead"><div><div class="muted small">${DOW[dt.getDay()]}</div><h2>${dt.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })}</h2></div>
       <div class="row"><button class="btn sm" data-dopen="${dSel}">Abrir o dia</button><button class="btn sm" data-dclose="1">Ver registros</button></div></div>
       <div class="ddois">${tkPainelDia(dSel)}<div><h3>Anotação</h3><textarea id="dtext" placeholder="Escreva sobre este dia…">${esc(r.note || "")}</textarea><div class="muted small" id="dsaved" style="margin-top:6px">${(r.note || "").trim().split(/\s+/).filter(Boolean).length} palavras</div></div></div></div>`;
   } else {
     h += `<div class="card"><h2>Registros${dQuery ? ` com “${esc(dQuery)}”` : ""}</h2><p class="muted small" style="margin-top:0">${shown.length} de ${all.length}. Clique num dia do calendário ou num registro para ler e editar.</p>
       ${shown.slice(0, 60).map(e => { const dt = fromIso(e.k);
-        return `<div class="entry" data-dday="${e.k}"><div class="when"><b>${dt.toLocaleDateString("pt-BR")}</b> ${DOW[dt.getDay()]}${e.r.src === "diario" ? ' <span class="pill" style="font-size:11px">#diário</span>' : ""}</div>${e.r.note && e.r.note.trim() ? `<div class="txt">${highlight(excerpt(e.r.note, dQuery), dQuery)}</div>` : ""}${e.f.length ? `<div class="tkfe" data-nolivre>✓ ${highlight(e.f.join(" · "), dQuery)}</div>` : ""}</div>`; }).join("") || '<p class="muted small">Nenhum registro encontrado.</p>'}
+        return `<div class="entry" data-dday="${e.k}"><div class="when"><b>${dt.toLocaleDateString("pt-BR")}</b> ${DOW[dt.getDay()]}</div>${e.r.note && e.r.note.trim() ? `<div class="txt">${highlight(excerpt(e.r.note, dQuery), dQuery)}</div>` : ""}${e.f.length ? `<div class="tkfe" data-nolivre>✓ ${highlight(e.f.join(" · "), dQuery)}</div>` : ""}</div>`; }).join("") || '<p class="muted small">Nenhum registro encontrado.</p>'}
       ${shown.length > 60 ? `<p class="muted small">Mostrando 60 de ${shown.length}. Refine a busca para ver outros.</p>` : ""}</div>`;
   }
   return h;
@@ -1329,8 +1326,8 @@ function projChips(goalId) {
 
 function vMetas() {
   const M = S.metas, n = [M.goals.filter(g => metaState(g.id).status !== "alcancada").length, M.projects.filter(p => p.status !== "concluido").length];
-  return `<div class="msubnav"><button data-msub="sec-metas">Metas<small>${n[0]}</small></button><button data-msub="sec-projetos">Projetos<small>${n[1]}</small></button><span class="mnr"><button data-mnova>+ Meta</button><button data-morg class="${mOrg ? "on" : ""}" aria-pressed="${mOrg}">${mOrg ? "Pronto" : "Organizar"}</button></span></div>
-    <section id="sec-metas">${vMetasLista()}</section><section id="sec-projetos">${vProjetos()}</section><dialog id="mdlg" class="pdlg" data-nolivre><form method="dialog" id="mform"></form></dialog>`;
+  return `<div class="msubnav"><button data-msub="sec-metas">Metas<small>${n[0]}</small></button><button data-msub="sec-projetos">Projetos<small>${n[1]}</small></button><button data-msub="sec-inventario">Inventário<small>${S.inventario.items.length}</small></button><span class="mnr"><button data-mnova>+ Meta</button><button data-morg class="${mOrg ? "on" : ""}" aria-pressed="${mOrg}">${mOrg ? "Pronto" : "Organizar"}</button></span></div>
+    <section id="sec-metas">${vMetasLista()}</section><section id="sec-projetos">${vProjetos()}</section><section id="sec-inventario">${vInventario()}</section><dialog id="mdlg" class="pdlg" data-nolivre><form method="dialog" id="mform"></form></dialog>`;
 }
 
 /* ---------- PROJETOS ---------- */
@@ -1881,7 +1878,7 @@ function cqChipsHtml() {
     tags.map(t => '<button data-cqf="' + esc(t) + '" class="' + (cqTag === t ? "on" : "") + '">#' + esc(t) + ' · ' + count[t] + '</button>').join("") + '</div>';
 }
 function vConsulta() {
-  return '<div class="card cq-new"><h2>Consulta rápida</h2><p class="muted small" style="margin:0 0 10px">Cole aqui o que precisa guardar para achar depois: horários, nomes, códigos, números, endereços. A busca acha por palavra ou só pelos números.</p>' +
+  return '<div class="card cq-new"><h2>Consultas diárias</h2><p class="muted small" style="margin:0 0 10px">Cole aqui o que precisa guardar para achar depois: horários, nomes, códigos, números, endereços. A busca acha por palavra ou só pelos números.</p>' +
     '<textarea id="cqText" placeholder="Cole ou escreva o texto…"></textarea>' +
     '<div class="cq-newrow"><input type="text" id="cqTitle" placeholder="Título (opcional: usa a 1ª linha)"><input type="text" id="cqTagsIn" placeholder="Etiquetas: ônibus, contatos…"><button class="btn primary" id="cqAdd">Guardar</button></div></div>' +
     '<div class="cq-bar"><input type="search" id="cqQ" placeholder="Buscar em tudo (nome, código, número)…" value="' + esc(cqQuery) + '"><span class="muted small" id="cqCount"></span></div>' +
