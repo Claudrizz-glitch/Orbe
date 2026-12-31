@@ -103,6 +103,7 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute
 .tks{display:flex;flex-direction:column;gap:2px;min-width:0;font-weight:500}
 .tkc{display:block;font-size:11.5px;line-height:1.35;padding:1px 5px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:color-mix(in srgb,var(--bad) 20%,transparent);color:var(--ink,inherit);cursor:grab;touch-action:none;user-select:none}
 .tkc.ev{background:color-mix(in srgb,var(--accent) 26%,transparent)}
+.tkleg{display:inline-block;width:14px;height:9px;border-radius:3px;background:color-mix(in srgb,var(--bad) 45%,transparent)}.tkleg.ev{background:color-mix(in srgb,var(--accent) 60%,transparent)}
 .tkc.done{background:none;color:var(--muted);text-decoration:line-through}
 .tkm{font-size:11px;color:var(--muted);padding-left:5px}
 .tkn{display:none}
@@ -219,7 +220,7 @@ dialog input,dialog select{width:100%}
 .alim a:hover{text-decoration:underline}
 .iseg button.on.custo{background:color-mix(in srgb,var(--fin) 15%,transparent);color:var(--fin)} .iseg button.on.falta{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .3s;pointer-events:none}
-.toast.show{opacity:1}
+.toast.show{opacity:1}.toast.show.com{pointer-events:auto;bottom:88px;display:flex;align-items:center;gap:12px;width:max-content;max-width:min(92vw,520px);z-index:60}
 .msubnav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .msubnav button{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:99px;padding:7px 14px;font-weight:600;cursor:pointer;font:inherit;font-weight:600}
 .msubnav button.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
@@ -542,7 +543,11 @@ let tab = "hoje", cur = today();
 const TABS = [["hoje","Hoje"],["diario","Diário"],["consulta","Consultas diárias"],["repertorio","Repertório"],["metas","Metas e projetos"]];
 let wkCur = today();
 
-function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1600); }
+function toast(msg, desfaz) {
+  const t = document.getElementById("toast"); t.textContent = msg; t.classList.toggle("com", !!desfaz);
+  if (desfaz) { const b = document.createElement("button"); b.className = "btn sm"; b.textContent = "Desfazer"; b.onclick = desfaz; t.append(b); }
+  t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show", "com"), desfaz ? 7000 : 1600);
+}
 
 function render() {
   const us = allUnits(), feitas = us.filter(u => unitDone(u, peek(iso(today())), today())).length;
@@ -637,7 +642,7 @@ let dMonth = null, dSel = iso(today()), dQuery = "", dFilter = "todos";
 const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function diaryDays() {
-  const f = {}; for (const u of S.tarefas) if (u.done) (f[tkDia(u)] = f[tkDia(u)] || []).push(u.t);
+  const f = {}; for (const u of S.tarefas) if (tkFeita(u)) (f[tkDia(u)] = f[tkDia(u)] || []).push(u.t);
   return [...new Set([...Object.keys(S.log).filter(k => S.log[k].note && S.log[k].note.trim()), ...Object.keys(f)])].map(k => ({ k, r: peek(k), f: f[k] || [] })).sort((a, b) => b.k.localeCompare(a.k));
 }
 function matches(e) {
@@ -671,16 +676,16 @@ function vDiario() {
   for (let d = 1; d <= days; d++) {
     const k = `${y}-${pad(m + 1)}-${pad(d)}`, r = S.log[k], has = !!(r && r.note && r.note.trim());
     const cls = [has ? "has" : "", k === dSel ? "sel" : "", k === iso(today()) ? "today" : "", has && (dQuery || dFilter !== "todos") && !matchSet.has(k) ? "dim" : ""].join(" ");
-    const l = tks[k] || [], ab = l.filter(u => !u.done).length;
+    const l = tks[k] || [], ab = l.filter(u => !tkFeita(u)).length;
     cal += `<button class="${cls}" data-dday="${k}" aria-label="${d} de ${MESES[m]}${ab ? `, ${ab} a fazer` : ""}${l.length - ab ? `, ${l.length - ab} feitas` : ""}${has ? ", tem anotação" : ""}"><span class="cn">${d}</span>${tkCel(l)}</button>`;
   }
   const inMonth = notas.filter(e => e.k.startsWith(`${y}-${pad(m + 1)}`)).length;
-  let h = `<div class="card"><div class="dayhead"><div><h2>Diário</h2><div class="muted small">${notas.length} dias com anotação · ${S.tarefas.filter(u => u.done).length} tarefas feitas</div></div>
+  let h = `<div class="card"><div class="dayhead"><div><h2>Diário</h2><div class="muted small">${notas.length} dias com anotação · ${S.tarefas.filter(tkFeita).length} tarefas feitas</div></div>
     <div class="row"><input type="text" id="dq" placeholder="Buscar nas anotações…" value="${esc(dQuery)}" style="width:240px">
     <div class="seg2">${[["todos","Todos"],["mes","Este mês"]].map(([v, l]) => `<button data-df="${v}" class="${dFilter === v ? "on" : ""}">${l}</button>`).join("")}</div></div></div></div>
   <div class="dcal" data-nolivre><div class="card"><div class="dayhead"><h2 style="text-transform:capitalize">${MESES[m]} de ${y}</h2>
       <div class="daynav"><button class="btn sm" data-dm="-1">←</button><select id="dy" style="width:auto">${years.map(v => `<option ${Number(v) === y ? "selected" : ""}>${v}</option>`).join("")}</select><button class="btn sm" data-dm="0">Hoje</button><button class="btn sm" data-dm="1">→</button></div></div>
-      <p class="muted small" style="margin:4px 0 10px">${inMonth ? inMonth + " dia(s) com anotação neste mês" : "Nenhuma anotação neste mês"} · arraste uma tarefa para mudar o dia dela · <span class="dot" style="background:var(--accent)"></span> tem anotação</p>
+      <p class="muted small" style="margin:4px 0 10px">${inMonth ? inMonth + " dia(s) com anotação neste mês" : "Nenhuma anotação neste mês"} · arraste uma tarefa para mudar o dia dela · <span class="dot" style="background:var(--accent)"></span> tem anotação · <span class="tkleg"></span> tarefa · <span class="tkleg ev"></span> evento</p>
       <div class="cal">${cal}</div></div></div>`;
   if (dSel) {
     const r = peek(dSel), dt = fromIso(dSel);
@@ -1619,16 +1624,17 @@ function bind() {
   const zr = document.getElementById("zero");
   if (zr) zr.onclick = () => {
     if (!confirm("Apagar todos os registros do Painel (práticas e diário)? As práticas configuradas são mantidas, e a Saúde não muda.")) return;
-    S.log = {}; S.tarefas = S.tarefas.filter(u => !u.done); cur = today(); tab = "hoje"; save(); toast("Rotina zerada"); render();
+    S.log = {}; S.tarefas = S.tarefas.filter(u => !tkFeita(u)); cur = today(); tab = "hoje"; save(); toast("Rotina zerada"); render();
   };
   const rs = document.getElementById("reset");
   if (rs) rs.onclick = () => { if (!confirm("Voltar os pilares à configuração original? Os registros são mantidos.")) return; const keep = Object.fromEntries(Object.entries(S).filter(([k]) => !["pillars", "weekStart"].includes(k))); S = structuredClone(DEFAULT); try { Object.assign(S, JSON.parse(localStorage.getItem("rotina-original-v1")) || {}); } catch (e) {} Object.assign(S, keep); completa(); save(); render(); };
 }
 
 /* ---------- TAREFAS (urgentes e compromissos) ----------
-   S.tarefas = [{ id, t, at, dia: "AAAA-MM-DD", hora: "HH:MM"|"", done: ISO|null, feito: dia em que foi feita, ev: compromisso }]
+   S.tarefas = [{ id, t, at, dia: "AAAA-MM-DD", hora: "HH:MM"|"", done: ISO|null, feito: dia em que foi feita, ev: evento, nao: evento que não aconteceu }]
    Tarefa em aberto cujo dia já passou aparece em hoje: isso é calculado na hora, não gravado, então dois
-   aparelhos nunca discordam. Compromisso (ev) fica na data dele. Feita, fica registrada no dia em que foi marcada. */
+   aparelhos nunca discordam. Evento (ev) fica sempre na data dele e conta como feito quando o dia termina (também
+   calculado, não gravado); desmarcar depois grava nao. Tarefa feita fica registrada no dia em que foi marcada. */
 const tkId = () => "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const hojeK = () => iso(today());
 function tkMigra() {   // urgentes de antes (sem dia) entram em hoje
@@ -1637,8 +1643,9 @@ function tkMigra() {   // urgentes de antes (sem dia) entram em hoje
   S.urgentes = []; save();
 }
 tkMigra();
-const tkDia = u => u.done ? (u.feito || iso(new Date(u.done))) : !u.ev && u.dia < hojeK() ? hojeK() : u.dia;
-const tkCmp = (a, b) => !!a.done - !!b.done || (a.hora || "99").localeCompare(b.hora || "99");
+const tkFeita = u => !!u.done || !!u.ev && !u.nao && u.dia < hojeK();
+const tkDia = u => u.ev ? u.dia : u.done ? (u.feito || iso(new Date(u.done))) : u.dia < hojeK() ? hojeK() : u.dia;
+const tkCmp = (a, b) => tkFeita(a) - tkFeita(b) || (a.hora || "99").localeCompare(b.hora || "99");
 function tkPorDia() { const m = {}; for (const u of S.tarefas) (m[tkDia(u)] = m[tkDia(u)] || []).push(u); for (const k in m) m[k].sort(tkCmp); return m; }
 const tkDoDia = k => S.tarefas.filter(u => tkDia(u) === k).sort(tkCmp);
 const tkCurta = k => { const d = fromIso(k); return `${DOW[d.getDay()].slice(0, 3).toLowerCase()}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`; };
@@ -1650,14 +1657,17 @@ const tkNova = (t, k) => {   // "15:00 dentista" ou "15h dentista" já entra com
 const tkPartes = s => s.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
 function tkAdiciona(texto, k) { const l = tkPartes(texto); if (l.length) { S.tarefas.push(...l.map(t => tkNova(t, k))); save(); } return l.length; }
 function tkMarca(u) {
-  if (u.done) { u.done = null; u.feito = ""; }
-  else { u.done = new Date().toISOString(); u.feito = u.ev && u.dia < hojeK() ? u.dia : hojeK(); }
-  save(); tkTela(); toast(u.done ? "Feita: registrada em " + tkQuando(u.feito) : "Voltou para as pendentes");
+  const antes = { done: u.done, feito: u.feito, nao: u.nao }, de = tkDia(u), volta = () => { Object.assign(u, antes); save(); tkTela(); toast("Desfeito"); };
+  if (tkFeita(u)) { u.done = null; u.feito = ""; u.nao = !!u.ev && u.dia < hojeK(); }
+  else { u.done = new Date().toISOString(); u.feito = u.ev ? u.dia : hojeK(); u.nao = false; }
+  save(); tkTela(); const para = tkDia(u);
+  toast(!u.done ? (u.nao ? "Marcado como não feito" : para === de ? "Voltou para as pendentes" : "Voltou para " + tkQuando(para)) : para === de ? "Feita" : `Feita: saiu de ${tkQuando(de)} e ficou registrada em ${tkQuando(para)}`, volta);
 }
 /** Muda o dia. Devolve o motivo quando não dá. */
 function tkMuda(u, k) {
-  if (u.done) { if (k > hojeK()) return "Já foi feita: não dá para pôr em um dia que não chegou."; u.feito = k; }
-  else { if (k < hojeK() && !u.ev) return "Esse dia já passou. Marque como feita para registrar nele."; u.dia = k; }
+  if (u.ev) { u.dia = k; u.nao = false; if (u.done) { if (k > hojeK()) { u.done = null; u.feito = ""; } else u.feito = k; } }
+  else if (u.done) { if (k > hojeK()) return "Já foi feita: não dá para pôr em um dia que não chegou."; u.feito = k; }
+  else { if (k < hojeK()) return "Esse dia já passou. Marque como feita para registrar nele."; u.dia = k; }
   save(); return "";
 }
 function tkTela() { const y = scrollY; if (tab === "diario") { render(); scrollTo(0, y); } else urgRender(); }
@@ -1666,11 +1676,11 @@ function tkEdita(id) {
   let d = document.getElementById("tkdlg");
   if (!d) { d = document.createElement("dialog"); d.id = "tkdlg"; d.className = "pdlg"; d.dataset.nolivre = ""; document.body.appendChild(d); }
   const h = hojeK(), am = iso(addDays(today(), 1)), sem = iso(addDays(today(), 7));
-  d.innerHTML = `<form method="dialog"><h2>${u.done ? "Tarefa feita" : "Tarefa"}</h2>
+  d.innerHTML = `<form method="dialog"><h2>${u.ev ? "Evento" : tkFeita(u) ? "Tarefa feita" : "Tarefa"}</h2>
     <label class="f">O que é</label><input type="text" name="t" maxlength="300" value="${esc(u.t)}">
-    <div class="tkduo"><div><label class="f">${u.done ? "Feita no dia" : "Dia"}</label><input type="date" name="dia" value="${tkDia(u)}" ${u.done ? `max="${h}"` : ""}></div><div><label class="f">Hora (opcional)</label><input type="time" name="hora" value="${u.hora || ""}"></div></div>
+    <div class="tkduo"><div><label class="f">${u.done && !u.ev ? "Feita no dia" : "Dia"}</label><input type="date" name="dia" value="${tkDia(u)}"></div><div><label class="f">Hora (opcional)</label><input type="time" name="hora" value="${u.hora || ""}"></div></div>
     ${u.done ? "" : `<div class="row tkrap"><button type="button" class="btn sm" data-k="${h}">Hoje</button><button type="button" class="btn sm" data-k="${am}">Amanhã</button><button type="button" class="btn sm" data-k="${sem}">Em 7 dias</button></div>`}
-    <label class="tkev"><input type="checkbox" name="ev" ${u.ev ? "checked" : ""}><span>É um compromisso com data certa<br><span class="muted small">Não passa para o dia seguinte se ficar sem marcar.</span></span></label>${invPe(true)}</form>`;
+    <label class="tkev"><input type="checkbox" name="ev" ${u.ev ? "checked" : ""}><span>É um evento<br><span class="muted small">Fica sempre neste dia e se marca sozinho quando o dia termina.</span></span></label>${invPe(true)}</form>`;
   const f = d.querySelector("form");
   f.onclick = e => { const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.k) f.dia.value = b.dataset.k;
@@ -1678,16 +1688,20 @@ function tkEdita(id) {
     else if (b.hasAttribute("data-x")) { S.tarefas = S.tarefas.filter(x => x !== u); save(); d.close(); tkTela(); toast("Tarefa excluída"); } };
   f.onsubmit = e => { e.preventDefault(); const t = f.t.value.trim(), k = f.dia.value, er = m => { f.querySelector(".ierr").textContent = m; };
     if (!t) return er("Escreva o que é."); if (!k) return er("Escolha o dia.");
-    const ev = u.ev; u.ev = f.ev.checked; const m = k === tkDia(u) && u.ev === !!ev ? "" : tkMuda(u, k); if (m) { u.ev = ev; return er(m); }
+    const antes = { ...u }, dia = tkDia(u), ev = f.ev.checked;
+    if (!!u.ev !== ev || k !== dia) {
+      if (u.ev && !ev && tkFeita(u) && !u.done) { u.done = new Date().toISOString(); u.feito = u.dia; }   // evento que já passou vira tarefa feita naquele dia
+      u.ev = ev; const m = tkMuda(u, k); if (m) { Object.assign(u, antes); return er(m); }
+    }
     u.t = t.slice(0, 300); u.hora = f.hora.value; save(); d.close(); tkTela(); toast("Salva em " + tkQuando(tkDia(u))); };
   d.showModal();
 }
 /* Linha da tarefa no Diário */
 function tkLinha(u) {
-  return `<div class="tkl ${u.done ? "done" : ""} ${u.ev ? "ev" : ""}" data-tk="${u.id}"><span class="tkg" data-tkd="${u.id}" title="Arraste para um dia do calendário" aria-hidden="true">⠿</span><button class="ck" data-tkck aria-label="${u.done ? "Desmarcar" : "Marcar como feita"}: ${esc(u.t)}">${u.done ? "✓" : ""}</button><button class="tkt" data-tked title="Editar ou mudar o dia">${u.hora ? `<b>${u.hora}</b> ` : ""}${esc(u.t)}${!u.done && !u.ev && u.dia < hojeK() ? ` <span class="tag">desde ${tkCurta(u.dia)}</span>` : ""}</button></div>`;
+  return `<div class="tkl ${tkFeita(u) ? "done" : ""} ${u.ev ? "ev" : ""}" data-tk="${u.id}"><span class="tkg" data-tkd="${u.id}" title="Arraste para um dia do calendário" aria-hidden="true">⠿</span><button class="ck" data-tkck aria-label="${tkFeita(u) ? "Desmarcar" : "Marcar como feita"}: ${esc(u.t)}">${tkFeita(u) ? "✓" : ""}</button><button class="tkt" data-tked title="Editar ou mudar o dia">${u.hora ? `<b>${u.hora}</b> ` : ""}${esc(u.t)}${u.ev ? ` <span class="tag">evento${u.nao ? " · não feito" : ""}</span>` : !u.done && u.dia < hojeK() ? ` <span class="tag">desde ${tkCurta(u.dia)}</span>` : ""}</button></div>`;
 }
 function tkPainelDia(k) {
-  const l = tkDoDia(k), ab = l.filter(u => !u.done), fe = l.filter(u => u.done), passou = k < hojeK();
+  const l = tkDoDia(k), ab = l.filter(u => !tkFeita(u)), fe = l.filter(tkFeita), passou = k < hojeK();
   return `<div class="tkday" data-nolivre><h3>${passou ? "O que ficou marcado" : "A fazer"}</h3>${ab.map(tkLinha).join("") || `<p class="muted small">${passou ? "Nada em aberto neste dia." : "Nada pendente neste dia."}</p>`}
     ${fe.length ? `<h3>Feitas neste dia</h3>${fe.map(tkLinha).join("")}` : ""}
     <textarea id="tkAdd" class="urg-add" rows="1" aria-label="Nova tarefa neste dia" placeholder="${passou ? "Registrar algo que você fez neste dia e apertar Enter" : "Nova tarefa e Enter. Ex.: 15:00 dentista"}"></textarea></div>`;
@@ -1695,8 +1709,8 @@ function tkPainelDia(k) {
 /* Conteúdo de um dia do calendário */
 function tkCel(l) {
   if (!l || !l.length) return "";
-  const ab = l.filter(u => !u.done).length, max = l.length > 4 ? 3 : 4;
-  return `<span class="tkn ${ab ? "" : "ok"}">${ab || "✓"}</span><span class="tks">${l.slice(0, max).map(u => `<span class="tkc ${u.done ? "done" : ""} ${u.ev ? "ev" : ""}" data-tkd="${u.id}" title="${esc((u.hora ? u.hora + " " : "") + u.t)}">${u.hora && !u.done ? `<b>${u.hora}</b> ` : ""}${esc(u.t)}</span>`).join("")}${l.length > max ? `<span class="tkm">+${l.length - max}</span>` : ""}</span>`;
+  const ab = l.filter(u => !tkFeita(u)).length, max = l.length > 4 ? 3 : 4;
+  return `<span class="tkn ${ab ? "" : "ok"}">${ab || "✓"}</span><span class="tks">${l.slice(0, max).map(u => `<span class="tkc ${tkFeita(u) ? "done" : ""} ${u.ev ? "ev" : ""}" data-tkd="${u.id}" title="${esc((u.hora ? u.hora + " " : "") + u.t)}">${u.hora && !tkFeita(u) ? `<b>${u.hora}</b> ` : ""}${esc(u.t)}</span>`).join("")}${l.length > max ? `<span class="tkm">+${l.length - max}</span>` : ""}</span>`;
 }
 document.addEventListener("click", e => {
   const l = e.target.closest(".tkl"); if (!l) return; const u = S.tarefas.find(x => x.id === l.dataset.tk); if (!u) return;
@@ -1743,10 +1757,10 @@ document.addEventListener("click", e => { if (Date.now() - tkSolto < 80) { e.sto
 /* ---------- URGENTES DO DIA (topo do Painel) ----------
    As tarefas do dia aberto no Painel; são as mesmas do calendário do Diário. */
 function urgRender(foco) {
-  const k = iso(cur), U = tkDoDia(k), ab = U.filter(u => !u.done).length, fe = U.length - ab, h = k === hojeK();
+  const k = iso(cur), U = tkDoDia(k), ab = U.filter(u => !tkFeita(u)).length, fe = U.length - ab, h = k === hojeK();
   const el = document.getElementById("urg"), rascunho = (document.getElementById("urgAdd") || {}).value || "";
   el.innerHTML = `<div class="urg-head" data-nolivre><h2>${h ? "Urgentes de hoje" : "Urgentes de " + tkCurta(k)}</h2><span>${ab ? ab + " a tratar" : "nada pendente"}${fe ? ` · ${fe} ${fe > 1 ? "feitas" : "feita"}` : ""}</span><button class="btn sm" data-ucal>Calendário</button></div>
-    ${U.length ? `<div class="urg-list" data-nolivre>${U.map(u => `<span class="urg-it ${u.done ? "done" : ""} ${u.ev ? "ev" : ""}" data-u="${u.id}"><button class="ck" data-uck title="${u.done ? "Desmarcar" : "Marcar como feita"}" aria-label="${u.done ? "Desmarcar" : "Marcar como feita"}: ${esc(u.t)}">${u.done ? "✓" : ""}</button>${u.hora ? `<b class="hr">${u.hora}</b>` : ""}<span class="tx" contenteditable="plaintext-only" spellcheck="false">${esc(u.t)}</span><button class="x" data-umv title="Mudar o dia, a hora ou excluir" aria-label="Mudar o dia, a hora ou excluir: ${esc(u.t)}">⋯</button></span>`).join("")}</div>` : ""}
+    ${U.length ? `<div class="urg-list" data-nolivre>${U.map(u => `<span class="urg-it ${tkFeita(u) ? "done" : ""} ${u.ev ? "ev" : ""}" data-u="${u.id}"><button class="ck" data-uck title="${tkFeita(u) ? "Desmarcar" : "Marcar como feita"}" aria-label="${tkFeita(u) ? "Desmarcar" : "Marcar como feita"}: ${esc(u.t)}">${tkFeita(u) ? "✓" : ""}</button>${u.hora ? `<b class="hr">${u.hora}</b>` : ""}<span class="tx" contenteditable="plaintext-only" spellcheck="false">${esc(u.t)}</span><button class="x" data-umv title="Mudar o dia, a hora ou excluir" aria-label="Mudar o dia, a hora ou excluir: ${esc(u.t)}">⋯</button></span>`).join("")}</div>` : ""}
     <textarea class="urg-add" id="urgAdd" rows="1" placeholder="${k < hojeK() ? "O que você fez neste dia? Escreva e aperte Enter." : "Escreva o que é urgente e aperte Enter. Vírgula ou nova linha separam várias."}"></textarea>`;
   const ta = document.getElementById("urgAdd"); ta.value = rascunho;
   if (foco === "add") ta.focus();
