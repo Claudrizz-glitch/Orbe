@@ -118,6 +118,12 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute
 .tkt:hover{color:var(--accent)}
 .tkl.done .tkt{color:var(--muted);text-decoration:line-through}
 .tkday .urg-add{margin-top:10px}
+.mes{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.mesh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin-bottom:8px}.mesh h3{margin:0}
+.mesl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.mesi{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:3px 10px 3px 8px;border:1px solid var(--line);border-radius:99px;background:var(--card2)}
+.mesi .ck{width:22px;height:22px;flex:none;border-radius:50%;border:2px solid var(--fin);background:none;cursor:pointer;padding:0;display:grid;place-items:center;font-size:12px;line-height:1;color:var(--bg)}
+.mesi.done .ck{background:var(--ok);border-color:var(--ok)}.mesi.done .mest{color:var(--muted);text-decoration:line-through}
+.mest{min-width:0;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:6px 2px;cursor:pointer;overflow-wrap:anywhere}
 .tkfe{margin-top:4px;font-size:13px;color:var(--ok);overflow-wrap:anywhere}
 .tkduo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tkduo>div{min-width:0}.tkduo input{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;color-scheme:dark}
 .tkrap{margin-top:8px}.tkev{display:flex;gap:10px;margin:14px 0 4px;cursor:pointer}
@@ -428,11 +434,11 @@ const DEFAULT = {   // modelo vazio: os dados da pessoa ficam só no ORBE, nunca
   ],
   inventario: { groups: [], items: [], quadros: [
     { id: "tenho", name: "Inventário", color: "var(--ok)", groups: [] },
-    { id: "falta", name: "Faltantes", color: "var(--bad)", groups: [] },
-    { id: "custo", name: "Custos constantes", color: "var(--fin)", groups: [] }] },
+    { id: "falta", name: "Faltantes", color: "var(--bad)", groups: [] }] },
   metas: { goals: [], languages: [], belts: [], income: [], areas: [], reviews: {}, state: {}, projects: [] },
   urgentes: [],   // formato antigo: ao abrir, passam para tarefas
   tarefas: [],
+  mensais: [],    // tarefas de todo mês: uma lista só, com a marca de cada mês
   log: {}   // "AAAA-MM-DD": { it: {id: true|número}, note: "" }
 };
 
@@ -681,7 +687,7 @@ function vDiario() {
   <div class="dcal" data-nolivre><div class="card"><div class="dayhead"><h2 style="text-transform:capitalize">${MESES[m]} de ${y}</h2>
       <div class="daynav"><button class="btn sm" data-dm="-1">←</button><select id="dy" style="width:auto">${years.map(v => `<option ${Number(v) === y ? "selected" : ""}>${v}</option>`).join("")}</select><button class="btn sm" data-dm="0">Hoje</button><button class="btn sm" data-dm="1">→</button></div></div>
       <p class="muted small" style="margin:4px 0 10px">${inMonth ? inMonth + " dia(s) com anotação neste mês" : "Nenhuma anotação neste mês"} · arraste uma tarefa para mudar o dia dela · <span class="dot" style="background:var(--accent)"></span> tem anotação</p>
-      <div class="cal">${cal}</div></div></div>`;
+      <div class="cal">${cal}</div>${mesBloco(`${y}-${pad(m + 1)}`)}</div></div>`;
   if (dSel) {
     const r = peek(dSel), dt = fromIso(dSel);
     h += `<div class="card" id="dpainel"><div class="dayhead"><div><div class="muted small">${DOW[dt.getDay()]}</div><h2>${dt.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })}</h2></div>
@@ -1615,11 +1621,11 @@ function bind() {
   const ex = document.getElementById("exp");
   if (ex) ex.onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: "application/json" })); a.download = `rotina-${iso(today())}.json`; a.click(); };
   const im = document.getElementById("imp");
-  if (im) im.onchange = () => { const f = im.files[0]; if (!f) return; f.text().then(t => { const d = JSON.parse(t); if (!d || !d.pillars || !d.log) throw 0; S = d; completa(); tkMigra(); save(); toast("Backup restaurado"); render(); }).catch(() => alert("Arquivo inválido.")); };
+  if (im) im.onchange = () => { const f = im.files[0]; if (!f) return; f.text().then(t => { const d = JSON.parse(t); if (!d || !d.pillars || !d.log) throw 0; S = d; completa(); tkMigra(); mesMigra(); save(); toast("Backup restaurado"); render(); }).catch(() => alert("Arquivo inválido.")); };
   const zr = document.getElementById("zero");
   if (zr) zr.onclick = () => {
     if (!confirm("Apagar todos os registros do Painel (práticas e diário)? As práticas configuradas são mantidas, e a Saúde não muda.")) return;
-    S.log = {}; S.tarefas = S.tarefas.filter(u => !u.done); cur = today(); tab = "hoje"; save(); toast("Rotina zerada"); render();
+    S.log = {}; S.tarefas = S.tarefas.filter(u => !u.done); for (const m of S.mensais) m.feitos = {}; cur = today(); tab = "hoje"; save(); toast("Rotina zerada"); render();
   };
   const rs = document.getElementById("reset");
   if (rs) rs.onclick = () => { if (!confirm("Voltar os pilares à configuração original? Os registros são mantidos.")) return; const keep = Object.fromEntries(Object.entries(S).filter(([k]) => !["pillars", "weekStart"].includes(k))); S = structuredClone(DEFAULT); try { Object.assign(S, JSON.parse(localStorage.getItem("rotina-original-v1")) || {}); } catch (e) {} Object.assign(S, keep); completa(); save(); render(); };
@@ -1682,6 +1688,48 @@ function tkEdita(id) {
     u.t = t.slice(0, 300); u.hora = f.hora.value; save(); d.close(); tkTela(); toast("Salva em " + tkQuando(tkDia(u))); };
   d.showModal();
 }
+/* ---------- TAREFAS DO MÊS ----------
+   S.mensais = [{ id, t, nota, feitos: { "AAAA-MM": ISO } }]
+   Uma lista só para todos os meses: nome, observação e exclusão valem em todos; a marca de feita é de cada mês.
+   Aparecem só no Diário, nunca em Urgentes nem num dia do calendário. */
+function mesMigra() {   // o antigo quadro "Custos constantes" do Inventário virou esta lista
+  const V = S.inventario; if (!V || !V.quadros || !V.quadros.some(q => q.id === "custo")) return;
+  for (const i of V.items) if (i.status === "custo" && !S.mensais.some(m => m.id === i.id)) S.mensais.push({ id: i.id, t: i.name, nota: i.note || i.group || "", feitos: {} });
+  V.items = V.items.filter(i => i.status !== "custo"); V.quadros = V.quadros.filter(q => q.id !== "custo"); save();
+}
+function mesBloco(k) {
+  const l = S.mensais, n = l.filter(m => m.feitos[k]).length;
+  return `<div class="mes" data-mes="${k}"><div class="mesh"><h3>Tarefas do mês</h3><span class="muted small">${l.length ? `${n} de ${l.length} ${n === 1 ? "feita" : "feitas"} · ` : ""}a lista vale para todos os meses</span></div>
+    ${l.length ? `<div class="mesl">${l.map(m => `<div class="mesi ${m.feitos[k] ? "done" : ""}" data-mesi="${m.id}"><button class="ck" data-mesck aria-label="${m.feitos[k] ? "Desmarcar" : "Marcar como feita"}: ${esc(m.t)}">${m.feitos[k] ? "✓" : ""}</button><button class="mest" data-mesed title="Editar em todos os meses">${esc(m.t)}${m.nota ? ` <span class="muted small">${esc(m.nota)}</span>` : ""}</button></div>`).join("")}</div>` : ""}
+    <textarea id="mesAdd" class="urg-add" rows="1" aria-label="Nova tarefa de todo mês" placeholder="Nova tarefa de todo mês e Enter"></textarea></div>`;
+}
+function mesEdita(id) {
+  const u = S.mensais.find(x => x.id === id); if (!u) return;
+  let d = document.getElementById("tkdlg");
+  if (!d) { d = document.createElement("dialog"); d.id = "tkdlg"; d.className = "pdlg"; d.dataset.nolivre = ""; document.body.appendChild(d); }
+  d.innerHTML = `<form method="dialog"><h2>Tarefa do mês</h2><p class="muted small" style="margin:0">O que mudar aqui vale para todos os meses.</p>
+    <label class="f">O que é</label><input type="text" name="t" maxlength="300" value="${esc(u.t)}">
+    <label class="f">Observação (opcional)</label><input type="text" name="nota" maxlength="200" placeholder="Ex.: valor, dia do vencimento" value="${esc(u.nota || "")}">${invPe(true)}</form>`;
+  const f = d.querySelector("form");
+  f.onclick = e => { const b = e.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-fecha")) d.close();
+    else if (b.hasAttribute("data-x")) { S.mensais = S.mensais.filter(x => x !== u); save(); d.close(); tkTela(); toast("Excluída de todos os meses"); } };
+  f.onsubmit = e => { e.preventDefault(); const t = f.t.value.trim(); if (!t) { f.querySelector(".ierr").textContent = "Escreva o que é."; return; }
+    u.t = t; u.nota = f.nota.value.trim(); save(); d.close(); tkTela(); toast("Salva em todos os meses"); };
+  d.showModal();
+}
+document.addEventListener("click", e => {
+  const l = e.target.closest(".mesi"); if (!l) return; const u = S.mensais.find(x => x.id === l.dataset.mesi), k = l.closest("[data-mes]").dataset.mes; if (!u) return;
+  if (e.target.closest("[data-mesed]")) return mesEdita(u.id);
+  if (!e.target.closest("[data-mesck]")) return;
+  if (u.feitos[k]) delete u.feitos[k]; else u.feitos[k] = new Date().toISOString();
+  save(); tkTela(); toast((u.feitos[k] ? "Feita em " : "Em aberto em ") + MESES[Number(k.slice(5)) - 1].toLowerCase());
+});
+document.addEventListener("keydown", e => {
+  if (e.target.id !== "mesAdd" || e.key !== "Enter" || e.shiftKey) return;
+  e.preventDefault(); const l = tkPartes(e.target.value); if (!l.length) return;
+  S.mensais.push(...l.map(t => ({ id: tkId(), t: t.slice(0, 300), nota: "", feitos: {} }))); save(); tkTela(); const n = document.getElementById("mesAdd"); if (n) n.focus({ preventScroll: true });
+});
 /* Linha da tarefa no Diário */
 function tkLinha(u) {
   return `<div class="tkl ${u.done ? "done" : ""} ${u.ev ? "ev" : ""}" data-tk="${u.id}"><span class="tkg" data-tkd="${u.id}" title="Arraste para um dia do calendário" aria-hidden="true">⠿</span><button class="ck" data-tkck aria-label="${u.done ? "Desmarcar" : "Marcar como feita"}: ${esc(u.t)}">${u.done ? "✓" : ""}</button><button class="tkt" data-tked title="Editar ou mudar o dia">${u.hora ? `<b>${u.hora}</b> ` : ""}${esc(u.t)}${!u.done && !u.ev && u.dia < hojeK() ? ` <span class="tag">desde ${tkCurta(u.dia)}</span>` : ""}</button></div>`;
@@ -1816,6 +1864,7 @@ if (S.inventario && !S.inventario.quadros) {
   for (const i of V.items) i.gid = (gs.find(g => g.name === i.group) || {}).id || "";
   save();
 }
+mesMigra();
 /* =====================================================================
    CONSULTA RÁPIDA — textos para guardar e achar depois (nomes, códigos, números)
    ===================================================================== */
